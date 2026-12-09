@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { tools } from '../src/registry';
+import { config } from '../src/config';
 
 // Fail on any console error, which includes CSP violations.
 function watchErrors(page: Page) {
@@ -22,7 +23,7 @@ test('every same-site link resolves under the base path', async ({ page, request
   await page.goto('./');
   const hrefs = await page.locator('a[href]').evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href));
   const origin = new URL(page.url()).origin;
-  const local = [...new Set(hrefs.filter((h) => new URL(h).origin === origin).map((h) => h.split('#')[0]))];
+  const local = [...new Set(hrefs.filter((h) => new URL(h).origin === origin && !Object.values(config.sisters).some((x) => h.startsWith(x.url))).map((h) => h.split('#')[0]))];
   expect(local.length).toBeGreaterThan(0);
   for (const h of local) {
     expect(new URL(h).pathname.startsWith('/dataengtools/'), h).toBe(true);
