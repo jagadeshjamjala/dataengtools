@@ -1,0 +1,29 @@
+# DataEngTools
+
+Browser tools for the problems data engineers hit every day. Static, free, no login.
+The build brief (phases, "Done when" lists) lives outside the repo; work one phase at a time,
+commit, then stop for review. The name and URLs live only in `src/config.ts`.
+
+## Standing rules
+- **User data never leaves the browser.** No backend, analytics on input, AI calls or third-party scripts. Enforced by the CSP (`connect-src 'self'`, set in `astro.config.ts`). Self-host fonts, WASM and workers.
+- **Never put user input in a URL, localStorage or a log.** Only favorites, recents (tool IDs) and theme may be stored, via `src/lib/prefs.ts` (try/catch).
+- **Tool logic is pure TypeScript with no DOM access**, under `src/tools/<id>/logic/`, and has Vitest tests. UI only calls it.
+- **Never overclaim.** A finding is "certain" only when the input proves it. Otherwise say "check this" and why.
+- **Render user input as text**, never as HTML (no `dangerouslySetInnerHTML`, no `set:html` on input).
+- Every tool has a "Try an example" button, a copy-result button, and works on a 375px phone.
+- Keyboard accessible, visible focus, light and dark themes. Never use color alone to carry severity.
+- Fixtures are invented (customers, orders). No employer or client SQL, names or data in this repo.
+- No new dependency without stating why.
+
+## Layout
+- `src/config.ts` name, site/base, sister links · `src/registry.ts` the single list of tools
+- `src/lib/detect.ts` paste-box detection (pure) · `src/lib/prefs.ts` stored prefs + ranking/search (pure parts tested)
+- `src/components/` Home (paste box + grouped cards, opens a tool in place with input in memory), CommandPalette, ToolCard, ToolShell, ToolMount
+- Adding a tool: one registry entry + `src/tools/<id>/ui.tsx` (default export, prop `initialInput`). Set `status: 'live'` to publish it. Tools hosted elsewhere set `href` and get no page.
+- Never invent URLs for SQL Flow Diagram, SkillSpider or DE Anatomy: ask the owner.
+
+## Commands
+`pnpm dev` · `pnpm test` (Vitest) · `pnpm build` (astro check + build) · `pnpm e2e` (Playwright on the built site, under the base path; build first).
+- Playwright is pinned to 1.56.1: newer Chromium builds don't support macOS 13, which the owner runs.
+- Astro 7 `astro preview` detaches without a TTY, so `pnpm e2e` starts/stops it itself.
+- `astro check` needs TypeScript 6 (pinned).

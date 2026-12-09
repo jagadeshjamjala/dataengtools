@@ -1,0 +1,81 @@
+import { expect, test, type Page } from '@playwright/test';
+import { tools } from '../src/registry';
+
+// Fail on any console error, which includes CSP violations.
+function watchErrors(page: Page) {
+  const errors: string[] = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(e.message));
+  return errors;
+}
+
+test('home loads under the base path with no console or CSP errors', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('./');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText("Tools for the data day you're actually having.");
+  await expect(page.locator('meta[http-equiv="content-security-policy"]')).toHaveAttribute('content', /connect-src 'self'/);
+  await page.waitForLoadState('networkidle');
+  expect(errors).toEqual([]);
+});
+
+test('every same-site link resolves under the base path', async ({ page, request }) => {
+  await page.goto('./');
+  const hrefs = await page.locator('a[href]').evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href));
+  const local = [...new Set(hrefs.filter((h) => h.startsWith('http://localhost')).map((h) => h.split('#')[0]))];
+  expect(local.length).toBeGreaterThan(0);
+  for (const h of local) {
+    expect(new URL(h).pathname.startsWith('/dataengtools/'), h).toBe(true);
+    expect((await request.get(h)).status(), h).toBe(200);
+  }
+  expect((await request.get('sitemap.xml')).status()).toBe(200);
+});
+
+test('soon tools are not clickable', async ({ page }) => {
+  await page.goto('./');
+  for (const t of tools.filter((t) => t.status === 'soon')) {
+    const card = page.locator('.card', { hasText: t.name });
+    await expect(card.getByText('Soon')).toBeVisible();
+    await expect(card.locator('a')).toHaveCount(0);
+  }
+});
+
+test('palette works by keyboard alone', async ({ page }) => {
+  await page.goto('./');
+  await page.waitForLoadState('networkidle');
+  await page.keyboard.press('ControlOrMeta+k');
+  const input = page.getByRole('combobox', { name: 'Search tools' });
+  await expect(input).toBeFocused();
+  await page.keyboard.type('airflow');
+  await expect(page.getByRole('option')).toHaveCount(1);
+  await expect(page.getByRole('option')).toContainText('Backfill Planner');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('option').nth(1)).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('dialog.palette')).not.toBeVisible();
+  // Reachable by Tab too, not only the shortcut.
+  await page.getByRole('button', { name: /Search tools/ }).focus();
+  await page.keyboard.press('Enter');
+  await expect(input).toBeFocused();
+});
+
+test('paste box suggests a tool with a reason, without redirecting', async ({ page }) => {
+  await page.goto('./');
+  await page.waitForLoadState('networkidle');
+  await page.getByLabel('Paste SQL or a command, or drop files.').fill('SEL * FROM orders');
+  await expect(page.getByText('Looks like Teradata SQL (SEL).')).toBeVisible();
+  await expect(page).toHaveURL(/\/dataengtools\/$/);
+  await page.getByLabel('Paste SQL or a command, or drop files.').fill('hello');
+  await expect(page.getByText('Nothing specific recognized.')).toBeVisible();
+});
+
+test('fits a 375px phone and toggles theme', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto('./');
+  await page.waitForLoadState('networkidle');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await page.getByRole('button', { name: /Switch to (dark|light) theme/ }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', /dark|light/);
+});

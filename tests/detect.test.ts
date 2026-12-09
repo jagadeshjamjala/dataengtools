@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest';
+import { detect } from '../src/lib/detect';
+import { tools } from '../src/registry';
+
+const ids = (r: ReturnType<typeof detect>) => r.map((s) => s.toolId);
+
+describe('detect', () => {
+  it('two CSV/Parquet files -> mismatch', () => {
+    expect(ids(detect({ files: [{ name: 'a.csv' }, { name: 'b.PARQUET' }] }))).toEqual(['mismatch']);
+    expect(ids(detect({ files: [{ name: 'a.csv' }] }))).toEqual([]);
+    expect(ids(detect({ files: [{ name: 'a.csv' }, { name: 'b.txt' }] }))).toEqual([]);
+  });
+
+  it.each([
+    'CREATE MULTISET TABLE t (a INT)',
+    'CREATE VOLATILE TABLE t AS (SELECT 1) WITH DATA',
+    'SEL a FROM t',
+    'select ZEROIFNULL(x) from t',
+    'name VARCHAR(10) NOT CASESPECIFIC',
+  ])('Teradata signal -> landmines: %s', (sql) => {
+    const r = detect({ text: sql });
+    expect(ids(r)[0]).toBe('migration-landmines');
+    expect(r[0].reason).toMatch(/Teradata/);
+  });
+
+  it.each([
+    'SELECT * FROM [dbo].[orders]',
+    'SELECT GETDATE()',
+    'SELECT * FROM orders WITH (NOLOCK)',
+    'SELECT TOP 10 * FROM orders',
+  ])('SQL Server signal -> landmines: %s', (sql) => {
+    const r = detect({ text: sql });
+    expect(ids(r)[0]).toBe('migration-landmines');
+    expect(r[0].reason).toMatch(/SQL Server/);
+  });
+
+  it('QUALIFY alone is not a Teradata signal', () => {
+    expect(ids(detect({ text: 'SELECT * FROM t QUALIFY ROW_NUMBER() OVER (ORDER BY a) = 1' }))).toEqual([]);
+  });
+
+  it('words merely containing SEL do not trigger', () => {
+    expect(ids(detect({ text: 'SELECT a FROM vessel' }))).toEqual([]);
+  });
+
+  it.each([
+    'airflow dags backfill -s 2026-01-01 -e 2026-02-01 my_dag',
+    'dbt run --select orders',
+    'dbt build -s +customers',
+    'from 2026-01-01 to 2026-04-01',
+  ])('backfill signal -> backfill-planner: %s', (cmd) => {
+    expect(ids(detect({ text: cmd }))).toContain('backfill-planner');
+  });
+
+  it('one date is not enough for backfill', () => {
+    expect(ids(detect({ text: 'since 2026-01-01' }))).toEqual([]);
+  });
+
+  it('other SQL with WITH ... AS ( -> flow diagram, then landmines', () => {
+    expect(ids(detect({ text: 'WITH recent AS (SELECT * FROM orders) SELECT * FROM recent' }))).toEqual([
+      'sql-flow-diagram',
+      'migration-landmines',
+    ]);
+  });
+
+  it('Teradata SQL with a CTE suggests landmines first, not the flow diagram', () => {
+    expect(ids(detect({ text: 'WITH x AS (SEL a FROM t) SEL * FROM x' }))).toEqual(['migration-landmines']);
+  });
+
+  it('nothing recognized -> no suggestions, no throw', () => {
+    expect(detect({ text: 'hello world' })).toEqual([]);
+    expect(detect({})).toEqual([]);
+  });
+
+  it('every suggested id exists in the registry', () => {
+    const all = [
+      detect({ files: [{ name: 'a.csv' }, { name: 'b.csv' }] }),
+      detect({ text: 'SEL 1; dbt run; WITH a AS (SELECT 1) SELECT 1' }),
+      detect({ text: 'WITH a AS (SELECT 1) SELECT 1' }),
+    ].flat();
+    for (const s of all) expect(tools.map((t) => t.id)).toContain(s.toolId);
+  });
+});

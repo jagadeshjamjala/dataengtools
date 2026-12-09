@@ -1,0 +1,7 @@
+---
+import Base from '../layouts/Base.astro';
+import Home from '../components/Home';
+---
+<Base>
+  <Home client:load base={import.meta.env.BASE_URL} />
+</Base>

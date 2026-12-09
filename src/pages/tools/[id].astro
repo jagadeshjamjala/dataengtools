@@ -1,0 +1,14 @@
+---
+import Base from '../../layouts/Base.astro';
+import ToolMount from '../../components/ToolMount';
+import { tools } from '../../registry';
+
+// Only live tools built in this repo get a page; tools hosted elsewhere link out.
+export function getStaticPaths() {
+  return tools.filter((t) => t.status === 'live' && !t.href).map((t) => ({ params: { id: t.id }, props: { tool: t } }));
+}
+const { tool } = Astro.props;
+---
+<Base title={tool.name} description={tool.oneLiner}>
+  <ToolMount client:load toolId={tool.id} />
+</Base>

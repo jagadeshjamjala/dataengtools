@@ -1,0 +1,56 @@
+// Paste-box detection: pure, no DOM. Returns ranked suggestions with a reason; never decides for the user.
+
+export type Suggestion = { toolId: string; reason: string };
+export type PasteInput = { text?: string; files?: { name: string }[] };
+
+const TERADATA: [RegExp, string][] = [
+  [/\bMULTISET\b/i, 'MULTISET'],
+  [/\bVOLATILE\s+TABLE\b/i, 'VOLATILE TABLE'],
+  [/(^|[\s;(])SEL\s/i, 'SEL'],
+  [/\bZEROIFNULL\s*\(/i, 'ZEROIFNULL'],
+  [/\bNOT\s+CASESPECIFIC\b/i, 'NOT CASESPECIFIC'],
+];
+// QUALIFY is deliberately absent: Snowflake, BigQuery and Databricks have it too.
+
+const SQLSERVER: [RegExp, string][] = [
+  [/\[dbo\]\./i, '[dbo].'],
+  [/\bGETDATE\s*\(\s*\)/i, 'GETDATE()'],
+  [/\bNOLOCK\b/i, 'NOLOCK'],
+  [/\bSELECT\s+TOP\b/i, 'SELECT TOP'],
+];
+
+const BACKFILL: [RegExp, string][] = [
+  [/\bairflow\b[^\n]*\bbackfill\b/i, 'an Airflow backfill command'],
+  [/\bdbt\s+(run|build)\b/i, 'a dbt run/build command'],
+];
+const DATE = /\b\d{4}-\d{2}-\d{2}\b/g;
+const CTE = /\bWITH\s+(RECURSIVE\s+)?[\w"`[\]]+\s*(\([^)]*\)\s*)?AS\s*\(/i;
+
+const hits = (text: string, rules: [RegExp, string][]) => rules.filter(([re]) => re.test(text)).map(([, label]) => label);
+
+const isDataFile = (name: string) => /\.(csv|parquet)$/i.test(name);
+
+export function detect({ text = '', files = [] }: PasteInput): Suggestion[] {
+  const out: Suggestion[] = [];
+
+  if (files.length === 2 && files.every((f) => isDataFile(f.name))) {
+    out.push({ toolId: 'mismatch', reason: 'Two data files: compare them and find out why they differ.' });
+  }
+
+  const td = hits(text, TERADATA);
+  const ms = hits(text, SQLSERVER);
+  if (td.length) out.push({ toolId: 'migration-landmines', reason: `Looks like Teradata SQL (${td.join(', ')}).` });
+  else if (ms.length) out.push({ toolId: 'migration-landmines', reason: `Looks like SQL Server SQL (${ms.join(', ')}).` });
+
+  const bf = hits(text, BACKFILL);
+  const dates = text.match(DATE) ?? [];
+  if (bf.length) out.push({ toolId: 'backfill-planner', reason: `Found ${bf[0]}.` });
+  else if (new Set(dates).size >= 2) out.push({ toolId: 'backfill-planner', reason: `Found two dates (${dates[0]}, ${dates[1]}).` });
+
+  if (!td.length && !ms.length && CTE.test(text)) {
+    out.push({ toolId: 'sql-flow-diagram', reason: 'SQL with CTEs: see how the steps connect.' });
+    out.push({ toolId: 'migration-landmines', reason: 'Migrating this SQL? Check it for silent result changes.' });
+  }
+
+  return out;
+}

@@ -1,0 +1,42 @@
+---
+import { config, suggestToolUrl } from '../config';
+import CommandPalette from '../components/CommandPalette';
+import ThemeToggle from '../components/ThemeToggle';
+import '../styles.css';
+
+interface Props { title?: string; description?: string }
+const { title, description = config.description } = Astro.props;
+const base = import.meta.env.BASE_URL;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title ? `${title} · ${config.name}` : `${config.name}: ${config.tagline}`}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
+    <link rel="canonical" href={new URL(Astro.url.pathname, config.site)} />
+    <script is:inline>
+      // Theme before paint, to avoid a flash. Only 'light' | 'dark' is ever stored.
+      try { const t = localStorage.getItem('det:theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top">
+      <a class="brand" href={base}>{config.name}</a>
+      <div class="top-actions">
+        <CommandPalette client:idle base={base} />
+        <ThemeToggle client:idle />
+      </div>
+    </header>
+    <main id="main"><slot /></main>
+    <footer class="foot">
+      <a href={config.repo}>GitHub</a>
+      <a href={config.sisters.tube.url}>{config.sisters.tube.name}</a>
+      <a href={config.sisters.reads.url}>{config.sisters.reads.name}</a>
+      <a href={suggestToolUrl}>Suggest a tool</a>
+    </footer>
+  </body>
+</html>
