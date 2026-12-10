@@ -31,11 +31,13 @@ export default function BackfillPlanner({ initialInput }: ToolUIProps) {
   const [bTo, setBTo] = useState('18:00');
   const [copied, setCopied] = useState('');
   const [zones, setZones] = useState<string[]>(['UTC']);
+  const [ready, setReady] = useState(false); // set after hydration; tests wait for data-ready
 
   // Browser time zone and today's date only after hydration, so server and client HTML match.
   useEffect(() => {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
     setZones(browserZones());
+    setReady(true);
     setV((x) => ({ ...x, timeZone: tz || 'UTC' }));
     setRunDate(formatWall(Date.now(), tz || 'UTC').slice(0, 10));
   }, []);
@@ -58,7 +60,7 @@ export default function BackfillPlanner({ initialInput }: ToolUIProps) {
   const f = (name: string) => `${id}-${name}`;
 
   return (
-    <div className="bp">
+    <div className="bp" data-ready={ready || undefined}>
       <form className="bp-form" onSubmit={(e) => e.preventDefault()}>
         <fieldset>
           <legend>Range</legend>

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 async function open(page: Page) {
   await page.goto('tools/backfill-planner/');
-  await page.locator('astro-island:not([ssr]) .bp').first().waitFor();
+  await page.locator('.bp[data-ready]').waitFor();
   await expect(page.getByLabel('Start running on')).not.toHaveValue(''); // the mount effect has run
 }
 

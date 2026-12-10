@@ -1,4 +1,4 @@
-import { useDeferredValue, useId, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useId, useMemo, useState } from 'react';
 import type { ToolUIProps } from '../../components/ToolMount';
 import { sqlDialect } from '../../lib/detect';
 import { analyze, noFindingsMessage, severityLabel, sourceName, toMarkdown, where, type Finding } from './logic/analyze';
@@ -13,6 +13,8 @@ export default function MigrationLandmines({ initialInput }: ToolUIProps) {
   const [sql, setSql] = useState(initialInput?.text ?? '');
   const [ddl, setDdl] = useState('');
   const [copied, setCopied] = useState('');
+  const [ready, setReady] = useState(false); // set after hydration; tests wait for data-ready
+  useEffect(() => setReady(true), []);
   const dSql = useDeferredValue(sql);
   const dDdl = useDeferredValue(ddl);
   const report = useMemo(() => (dSql.trim() ? analyze(source, dSql, dDdl) : null), [source, dSql, dDdl]);
@@ -35,7 +37,7 @@ export default function MigrationLandmines({ initialInput }: ToolUIProps) {
   };
 
   return (
-    <div className="lm">
+    <div className="lm" data-ready={ready || undefined}>
       <fieldset className="lm-source">
         <legend>Source dialect (target: Snowflake)</legend>
         {(['teradata', 'sqlserver'] as const).map((s) => (

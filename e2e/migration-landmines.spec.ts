@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 // The page is server-rendered; wait until React has hydrated the tool before interacting.
 async function open(page: Page) {
   await page.goto('tools/migration-landmines/');
-  await page.locator('astro-island:not([ssr]) .lm').first().waitFor();
+  await page.locator('.lm[data-ready]').waitFor();
 }
 
 const ACCEPTANCE = `SEL store_id,
