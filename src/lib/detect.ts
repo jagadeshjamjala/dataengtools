@@ -28,6 +28,11 @@ const CTE = /\bWITH\s+(RECURSIVE\s+)?[\w"`[\]]+\s*(\([^)]*\)\s*)?AS\s*\(/i;
 
 const hits = (text: string, rules: [RegExp, string][]) => rules.filter(([re]) => re.test(text)).map(([, label]) => label);
 
+/** Which source dialect the SQL looks like, if any. */
+export function sqlDialect(text: string): 'teradata' | 'sqlserver' | null {
+  return hits(text, TERADATA).length ? 'teradata' : hits(text, SQLSERVER).length ? 'sqlserver' : null;
+}
+
 const isDataFile = (name: string) => /\.(csv|parquet)$/i.test(name);
 
 export function detect({ text = '', files = [] }: PasteInput): Suggestion[] {

@@ -22,6 +22,12 @@ commit, then stop for review. The name and URLs live only in `src/config.ts`.
 - Adding a tool: one registry entry + `src/tools/<id>/ui.tsx` (default export, prop `initialInput`). Set `status: 'live'` to publish it. Tools hosted elsewhere set `href` and get no page.
 - Never invent URLs for SQL Flow Diagram, SkillSpider or DE Anatomy: ask the owner.
 
+## Migration Landmines (src/tools/migration-landmines)
+- `logic/tokenize.ts` drops comments and keeps strings as tokens, so rules match tokens and never fire inside a comment or string. `logic/ctx.ts` classifies operands (int/dec/str) using DDL from `logic/ddl.ts`.
+- Rules live in `rules/teradata.ts` and `rules/sqlserver.ts` (shared detectors in `rules/detectors.ts`, evidence URLs in `rules/docs.ts`). Only `verified: true` rules ship; set it only with a vendor-docs link or a Snowflake trial run. TD07 is unverified (Snowflake side undocumented).
+- Noisy rules return `grouped: true` hits, which `logic/analyze.ts` collapses into one low-ranked finding.
+- Adding a rule: add it to the rule table plus fires / must-not-fire cases in `tests/landmines.test.ts` (the comment/string checks are generated).
+
 ## Commands
 `pnpm dev` · `pnpm test` (Vitest) · `pnpm build` (astro check + build) · `pnpm e2e` (Playwright on the built site, under the base path; build first).
 - Playwright is pinned to 1.56.1: newer Chromium builds don't support macOS 13, which the owner runs.

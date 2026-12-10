@@ -26,7 +26,7 @@ export const tools: Tool[] = [
     oneLiner: 'Find the SQL that will run fine and return the wrong answer.',
     moment: 'migrating',
     keywords: ['teradata', 'sql server', 'snowflake', 'migration', 'dialect', 'tsql'],
-    status: 'soon',
+    status: 'live',
   },
   {
     id: 'mismatch',
