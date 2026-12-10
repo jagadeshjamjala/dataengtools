@@ -47,6 +47,7 @@ function Files({ initial }: { initial?: File[] }) {
       .then(async (m) => {
         engineMod.current = m;
         await m.startEngine(BASE, (pct) => setEngine({ state: 'loading', pct }));
+        await m.keepOffline(BASE).catch(() => {}); // before "ready", so nothing is fetched once files arrive
         setEngine({ state: 'ready', pct: 1 });
       })
       .catch((e) => setEngine({ state: 'error', pct: 0, error: String(e?.message ?? e) }));

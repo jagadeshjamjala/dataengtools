@@ -1,0 +1,43 @@
+name: New landmine
+description: SQL that runs on both engines but returns a different answer
+title: "Landmine: "
+labels: [landmine]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use invented tables and values (customers, orders). Please don't paste employer or client SQL or data.
+  - type: dropdown
+    id: source
+    attributes:
+      label: Source dialect
+      options: [Teradata, SQL Server, Other (say which below)]
+    validations:
+      required: true
+  - type: textarea
+    id: sql
+    attributes:
+      label: SQL
+      description: The smallest query that shows the difference.
+      render: sql
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected (what the source returns)
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual (what Snowflake returns)
+    validations:
+      required: true
+  - type: input
+    id: evidence
+    attributes:
+      label: Evidence link
+      description: Vendor docs for either side, or say "ran it on <engine and version>".
+    validations:
+      required: true

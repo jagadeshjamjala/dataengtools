@@ -25,6 +25,22 @@ export function startEngine(base: string, onProgress: (fraction: number) => void
   return engine;
 }
 
+/** Ask the service worker to keep the engine for offline use. Resolves when cached, or quietly if there's no worker. */
+export async function keepOffline(base: string): Promise<void> {
+  const reg = await navigator.serviceWorker?.getRegistration(base).catch(() => undefined);
+  const sw = reg?.active;
+  if (!sw) return;
+  const abs = (p: string) => new URL(`${base}duckdb/${p}`, location.href).href;
+  // Extension path must match the pinned DuckDB version (see scripts/copy-duckdb.mjs).
+  const urls = ['duckdb-browser-eh.worker.js', 'duckdb-eh.wasm', 'extensions/v1.4.3/wasm_eh/parquet.duckdb_extension.wasm'].map(abs);
+  await new Promise<void>((resolve) => {
+    const ch = new MessageChannel();
+    ch.port1.onmessage = () => resolve();
+    sw.postMessage({ type: 'cache', urls }, [ch.port2]);
+    setTimeout(resolve, 15000);
+  });
+}
+
 const quote = (id: string) => `"${id.replace(/"/g, '""')}"`;
 
 /** Reads a CSV or Parquet file into text columns. CSV is read as all VARCHAR so values like 00123 survive. */

@@ -84,3 +84,27 @@ test('fits a 375px phone and toggles theme', async ({ page }) => {
   await page.getByRole('button', { name: /Switch to (dark|light) theme/ }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', /dark|light/);
 });
+
+test('every page in the sitemap fits a 375px phone', async ({ page, request }) => {
+  const xml = await (await request.get('sitemap.xml')).text();
+  const pages = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
+  expect(pages.length).toBeGreaterThanOrEqual(4);
+  await page.setViewportSize({ width: 375, height: 800 });
+  for (const p of pages) {
+    await page.goto(p.replace(/^\/dataengtools\//, './'));
+    await page.waitForLoadState('networkidle');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), p).toBeLessThanOrEqual(375);
+  }
+});
+
+test('every page has a title, description and a share image that exists', async ({ page, request }) => {
+  const xml = await (await request.get('sitemap.xml')).text();
+  for (const loc of [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname.replace(/^\/dataengtools\//, './'))) {
+    await page.goto(loc);
+    expect(await page.title(), loc).toMatch(/DataEngTools/);
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /.{40,}/);
+    const img = await page.locator('meta[property="og:image"]').getAttribute('content');
+    expect(img, loc).toMatch(/^https:\/\/.+\/og\/[a-z-]+\.png$/);
+    expect((await request.get('og/' + img!.split('/og/')[1])).status(), img!).toBe(200);
+  }
+});

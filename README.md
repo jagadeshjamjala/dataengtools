@@ -1,14 +1,57 @@
 # DataEngTools
 
-Free browser tools for the problems data engineers hit every day. Runs in your browser; nothing is uploaded.
+Free browser tools for the problems data engineers hit every day. No login, no upload.
 
-https://jagadeshjamjala.github.io/dataengtools/
+**https://jagadeshjamjala.github.io/dataengtools/**
+
+| Tool | What it does |
+|---|---|
+| [Migration Landmines](https://jagadeshjamjala.github.io/dataengtools/tools/migration-landmines/) | Finds Teradata or SQL Server SQL that will run fine on Snowflake and return a different answer. Each finding says what each engine does, shows a tiny example, a fix, and the vendor docs behind it. |
+| [Backfill Planner](https://jagadeshjamjala.github.io/dataengtools/tools/backfill-planner/) | Chunks a date range, estimates the duration and finish time (around a blackout window), and writes Airflow 2, Airflow 3, dbt or rerun-safe SQL for each chunk. |
+| [Why Don't They Match?](https://jagadeshjamjala.github.io/dataengtools/tools/mismatch/) | Compares two CSV or Parquet files and explains why rows differ: spaces, NULL vs blank, case, leading zeros, date formats, time zones, rounding, truncation, sign or scale. What it can't explain, it says so. |
+
+Paste SQL, a command, or drop two files on the home page and it suggests the right tool.
+
+## Privacy
+
+Your SQL and files never leave your browser. There is no backend, no analytics on what you paste, no AI calls and
+no third-party scripts. A Content Security Policy (`connect-src 'self'`) blocks the page's scripts from connecting
+to any other site. Pasted input is never put in a URL, in storage or in a log; only favorite tools,
+recently used tools and your theme are stored.
+
+**Check it yourself:** open your browser's developer tools, go to the **Network** tab, then paste SQL or drop files.
+Nothing is sent. (Why Don't They Match? loads its file engine from this site when the tool opens, before you choose
+any files; after that the Network tab stays empty.)
+
+## Offline
+
+After one visit while online, the home page and every tool work offline (tested in `e2e/offline.spec.ts`).
+
+## Develop
 
 ```sh
 pnpm install
-pnpm dev        # local site
-pnpm test       # unit tests
-pnpm build && pnpm e2e   # smoke tests on the built site
+pnpm dev                 # local site
+pnpm test                # unit tests (Vitest)
+pnpm build && pnpm e2e   # browser tests on the built site (Playwright)
+pnpm og                  # re-render share images after renaming a tool
 ```
 
-MIT licensed.
+Tool logic is pure TypeScript under `src/tools/<id>/logic/` with tests in `tests/`. See [CLAUDE.md](CLAUDE.md)
+for the layout and the rules every change follows.
+
+## Add a landmine rule
+
+1. Confirm the behavior on both sides in vendor docs (or by running the example on a Snowflake trial).
+2. Add the rule to `src/tools/migration-landmines/rules/teradata.ts` or `sqlserver.ts`: what each engine does, a
+   tiny example with both results, the fix, the evidence links in `rules/docs.ts`, and a `detect` function that
+   matches tokens (shared detectors are in `rules/detectors.ts`). Set `verified: true` only with evidence.
+3. Add a case that must fire and one that must not to `tests/landmines.test.ts`. The comment and string checks are
+   generated for you.
+
+Found SQL that migrated silently wrong and isn't caught? [Report a landmine](https://github.com/jagadeshjamjala/dataengtools/issues/new?template=new-landmine.yml).
+More in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+MIT

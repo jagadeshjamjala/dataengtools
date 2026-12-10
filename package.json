@@ -6,10 +6,11 @@
   "packageManager": "pnpm@12.21.0",
   "scripts": {
     "dev": "node scripts/copy-duckdb.mjs && astro dev",
-    "build": "node scripts/copy-duckdb.mjs && astro check && astro build",
+    "build": "node scripts/copy-duckdb.mjs && astro check && astro build && node --experimental-strip-types scripts/build-sw.mjs",
     "preview": "astro preview",
     "test": "vitest run",
-    "e2e": "sh -c 'astro preview --background --port 4321 && playwright test \"$@\"; s=$?; astro preview stop; exit $s' --"
+    "e2e": "sh -c 'astro preview --background --port 4321 && playwright test \"$@\"; s=$?; astro preview stop; exit $s' --",
+    "og": "node --experimental-strip-types scripts/og-images.mjs"
   },
   "dependencies": {
     "@astrojs/react": "^7.1.9",

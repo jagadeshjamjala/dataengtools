@@ -9,6 +9,6 @@ export function getStaticPaths() {
 }
 const { tool } = Astro.props;
 ---
-<Base title={tool.name} description={tool.oneLiner}>
+<Base title={tool.name} description={`${tool.oneLiner} Free, runs in your browser, nothing is uploaded.`} image={tool.id}>
   <ToolMount client:load toolId={tool.id} />
 </Base>
