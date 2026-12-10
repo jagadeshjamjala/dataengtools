@@ -1,0 +1,79 @@
+import { expect, test, type Page } from '@playwright/test';
+
+async function open(page: Page) {
+  await page.goto('tools/mismatch/');
+  await page.locator('.mm[data-ready]').waitFor();
+  await expect(page.getByText('File engine ready')).toBeVisible({ timeout: 30_000 });
+}
+const csv = (name: string, text: string) => ({ name, mimeType: 'text/csv', buffer: Buffer.from(text) });
+
+test('example: causes are explained, unexplained shown, no console or CSP errors', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(e.message));
+  await open(page);
+  await page.getByRole('button', { name: 'Try an example' }).click();
+  await page.getByRole('button', { name: 'Compare', exact: true }).click();
+  const report = page.getByRole('region', { name: 'Report' });
+  await expect(report.getByRole('heading', { name: /differ in updated_at.*time zone shift/ })).toBeVisible();
+  await expect(report.getByText(/differ in zip_code.*leading zeros/)).toBeVisible();
+  await expect(report.getByText(/key only match after trimming spaces/)).toBeVisible();
+  await expect(report.getByText(/Duplicate keys: 0 in A.*1 in B/)).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('dropped files cause zero network requests; Parquet loads without the CDN', async ({ page }) => {
+  await open(page);
+  const requests: string[] = [];
+  page.on('request', (r) => requests.push(r.url()));
+  await page.getByLabel('File A (CSV or Parquet)').setInputFiles(['e2e/fixtures/customers.parquet', 'e2e/fixtures/customers.csv']);
+  await expect(page.getByText(/customers\.parquet: 3 rows, 4 columns/)).toBeVisible();
+  await page.getByRole('button', { name: 'Compare', exact: true }).click();
+  const report = page.getByRole('region', { name: 'Report' });
+  await expect(report.getByText(/differ in zip_code\. 1 \(100%\) leading zeros/)).toBeVisible();
+  await expect(report.getByText(/differ in customer_name\. 1 \(100%\) upper\/lower case/)).toBeVisible();
+  expect(requests).toEqual([]);
+});
+
+test('two 100,000-row CSVs finish in under 10 seconds', async ({ page }) => {
+  test.setTimeout(60_000);
+  const n = 100_000;
+  const rows = (f: (i: number) => string) => ['order_id,customer_name,status,amount,updated_at', ...Array.from({ length: n }, (_, i) => f(i))].join('\n');
+  const a = rows((i) => `${i},Customer ${i},Shipped,${(i / 7).toFixed(3)},2026-01-01 ${String(i % 24).padStart(2, '0')}:00:00`);
+  const b = rows((i) => `${i},Customer ${i}${i % 10 ? '' : ' '},${i % 3 ? 'Shipped' : 'SHIPPED'},${(i / 7).toFixed(2)},2026-01-01 ${String((i % 24 + 5) % 24).padStart(2, '0')}:00:00`);
+  await open(page);
+  const t0 = Date.now();
+  await page.getByLabel('File A (CSV or Parquet)').setInputFiles([csv('a.csv', a), csv('b.csv', b)]);
+  await expect(page.getByText('a.csv: 100,000 rows')).toBeVisible({ timeout: 20_000 });
+  await page.getByRole('button', { name: 'Compare', exact: true }).click();
+  await expect(page.getByRole('heading', { name: /differ in updated_at/ })).toBeVisible({ timeout: 20_000 });
+  const ms = Date.now() - t0;
+  console.log(`100k rows: ${ms} ms`);
+  expect(ms).toBeLessThan(10_000);
+});
+
+test('no-export mode builds profiling SQL', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: "Can't export data?" }).click();
+  await expect(page.locator('pre')).toContainText("SELECT 'row_count' AS metric");
+  await page.getByLabel('Table').fill('orders; DROP TABLE x');
+  await expect(page.getByRole('alert')).toContainText('Table is required');
+});
+
+test('home hands two dropped files to the tool', async ({ page }) => {
+  await page.goto('./');
+  await page.waitForLoadState('networkidle');
+  await page.getByText('Choose files').setInputFiles(['e2e/fixtures/customers.parquet', 'e2e/fixtures/customers.csv']);
+  await page.getByRole('button', { name: "Open Why Don't They Match?" }).click();
+  await expect(page).toHaveURL(/\/tools\/mismatch\/$/);
+  await expect(page.getByText(/customers\.csv: 3 rows, 4 columns/)).toBeVisible({ timeout: 30_000 });
+});
+
+test('fits a 375px phone', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await open(page);
+  await page.getByRole('button', { name: 'Try an example' }).click();
+  await page.getByRole('button', { name: 'Compare', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Report' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});

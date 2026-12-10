@@ -34,7 +34,7 @@ export const tools: Tool[] = [
     oneLiner: 'Not just which rows differ. Why.',
     moment: 'numbers-wrong',
     keywords: ['diff', 'compare', 'csv', 'parquet', 'reconcile', 'mismatch'],
-    status: 'soon',
+    status: 'live',
   },
   {
     id: 'backfill-planner',

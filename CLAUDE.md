@@ -32,6 +32,11 @@ commit, then stop for review. The name and URLs live only in `src/config.ts`.
 - Dates are integers (days since epoch) in `logic/dates.ts`: never Date objects or UTC, so DST can't move them. Only the blackout window uses a time zone (`logic/zone.ts`, Intl only).
 - Command syntax and end-date inclusivity are checked against the docs linked in `logic/plan.ts`. Airflow 2 and dbt don't document end inclusivity: the UI says what is assumed.
 
+## Why Don't They Match? (src/tools/mismatch)
+- `logic/compare.ts` is pure: tables are columnar text (`Cell[][]`). Causes are tested in the brief's order; the first that makes a pair equal claims it; the rest is always shown as Unexplained.
+- `engine.ts` (dynamically imported) loads DuckDB-Wasm 1.32.0 ("eh", single-threaded) from `public/duckdb/`, copied at build by `scripts/copy-duckdb.mjs` with the vendored, hash-pinned Parquet extension (`vendor/duckdb-extensions/`). Never fetch extensions from DuckDB's CDN. Bump the package and the extension together.
+- The engine, the Parquet extension and `compare.worker.ts` all load when the tool opens, so nothing is fetched after files are dropped.
+
 ## Commands
 `pnpm dev` · `pnpm test` (Vitest) · `pnpm build` (astro check + build) · `pnpm e2e` (Playwright on the built site, under the base path; build first).
 - Playwright is pinned to 1.56.1: newer Chromium builds don't support macOS 13, which the owner runs.

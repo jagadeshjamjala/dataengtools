@@ -5,14 +5,15 @@
   "license": "MIT",
   "packageManager": "pnpm@12.21.0",
   "scripts": {
-    "dev": "astro dev",
-    "build": "astro check && astro build",
+    "dev": "node scripts/copy-duckdb.mjs && astro dev",
+    "build": "node scripts/copy-duckdb.mjs && astro check && astro build",
     "preview": "astro preview",
     "test": "vitest run",
     "e2e": "sh -c 'astro preview --background --port 4321 && playwright test \"$@\"; s=$?; astro preview stop; exit $s' --"
   },
   "dependencies": {
     "@astrojs/react": "^7.1.9",
+    "@duckdb/duckdb-wasm": "1.32.0",
     "astro": "^7.4.14",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

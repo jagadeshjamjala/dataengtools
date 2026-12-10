@@ -12,11 +12,14 @@ function watchErrors(page: Page) {
 
 test('home loads under the base path with no console or CSP errors', async ({ page }) => {
   const errors = watchErrors(page);
+  const urls: string[] = [];
+  page.on('request', (r) => urls.push(r.url()));
   await page.goto('./');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText("Tools for the data day you're actually having.");
   await expect(page.locator('meta[http-equiv="content-security-policy"]')).toHaveAttribute('content', /connect-src 'self'/);
   await page.waitForLoadState('networkidle');
   expect(errors).toEqual([]);
+  expect(urls.filter((u) => /duckdb|engine/.test(u))).toEqual([]); // the file engine loads only on the mismatch tool
 });
 
 test('every same-site link resolves under the base path', async ({ page, request }) => {

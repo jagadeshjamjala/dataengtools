@@ -117,3 +117,19 @@ kbd { font-size: 0.75em; border: 1px solid var(--line); border-radius: 4px; padd
 .bp-table th, .bp-table td { border: 1px solid var(--line); padding: 0.2rem 0.6rem; text-align: left; }
 .bp-checklist { list-style: none; padding: 0; }
 .bp-checklist li { margin: 0.3rem 0; }
+
+/* Why Don't They Match? */
+.mm-mode { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
+.mm-mode .btn[aria-pressed='true'] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.mm-files { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); margin-bottom: 0.75rem; }
+.mm-drop input[type='file'] { max-width: 100%; }
+.mm-setup, .mm-report { overflow-x: auto; }
+.mm-col { border: 1px solid var(--line); border-radius: 8px; padding: 0.5rem 1rem; margin: 0.75rem 0; background: var(--card); overflow-wrap: anywhere; }
+.mm-col h3 { font-size: 1rem; }
+.mm-causes { padding-left: 1.1rem; }
+.mm-cause { margin-bottom: 0.6rem; }
+.mm-cause p { margin: 0.2rem 0; }
+.mm-val { white-space: pre-wrap; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+.mm-samples { margin: 0.4rem 0; }
+.mm-finding { border-left: 4px solid var(--accent); padding-left: 0.75rem; margin: 0.75rem 0; }
+.mm-noexport { grid-template-columns: 1fr; }
