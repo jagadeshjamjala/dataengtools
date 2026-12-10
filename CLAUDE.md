@@ -28,6 +28,10 @@ commit, then stop for review. The name and URLs live only in `src/config.ts`.
 - Noisy rules return `grouped: true` hits, which `logic/analyze.ts` collapses into one low-ranked finding.
 - Adding a rule: add it to the rule table plus fires / must-not-fire cases in `tests/landmines.test.ts` (the comment/string checks are generated).
 
+## Backfill Planner (src/tools/backfill-planner)
+- Dates are integers (days since epoch) in `logic/dates.ts`: never Date objects or UTC, so DST can't move them. Only the blackout window uses a time zone (`logic/zone.ts`, Intl only).
+- Command syntax and end-date inclusivity are checked against the docs linked in `logic/plan.ts`. Airflow 2 and dbt don't document end inclusivity: the UI says what is assumed.
+
 ## Commands
 `pnpm dev` · `pnpm test` (Vitest) · `pnpm build` (astro check + build) · `pnpm e2e` (Playwright on the built site, under the base path; build first).
 - Playwright is pinned to 1.56.1: newer Chromium builds don't support macOS 13, which the owner runs.

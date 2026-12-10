@@ -99,3 +99,21 @@ kbd { font-size: 0.75em; border: 1px solid var(--line); border-radius: 4px; padd
 .lm-code li.hit { background: color-mix(in srgb, var(--focus) 18%, transparent); }
 .lm-code .ln { min-width: 3.5rem; padding-right: 0.75rem; text-align: right; color: var(--muted); user-select: none; }
 .lm-code li.hit .ln { color: var(--fg); font-weight: 700; }
+
+/* Backfill Planner */
+.bp-form { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); margin: 1rem 0; }
+.bp-form fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 0.75rem 1rem; display: grid; gap: 0.25rem; min-width: 0; }
+.bp-form legend { font-weight: 600; }
+.bp-form label { margin-top: 0.4rem; font-size: 0.9rem; }
+.bp-form input, .bp-form select { font: inherit; padding: 0.4rem; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--fg); min-width: 0; width: 100%; }
+.bp-form input[type='checkbox'] { width: auto; }
+.bp-check { display: flex; gap: 0.4rem; align-items: center; }
+.bp-pair { display: flex; gap: 0.4rem; align-items: center; }
+.bp-errors { border: 2px solid #b91c1c; border-radius: 8px; padding: 0.25rem 1rem; margin: 1rem 0; }
+.bp-warn { padding-left: 1.2rem; }
+.bp-note { border-left: 4px solid var(--line); padding-left: 0.75rem; }
+.bp-pre { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 0.75rem; font-size: 0.8rem; max-height: 24rem; }
+.bp-table { border-collapse: collapse; font-size: 0.9rem; }
+.bp-table th, .bp-table td { border: 1px solid var(--line); padding: 0.2rem 0.6rem; text-align: left; }
+.bp-checklist { list-style: none; padding: 0; }
+.bp-checklist li { margin: 0.3rem 0; }

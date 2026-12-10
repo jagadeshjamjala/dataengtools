@@ -42,7 +42,7 @@ export const tools: Tool[] = [
     oneLiner: 'Know how long the backfill takes, and how to rerun it safely, before you start.',
     moment: 'backfilling',
     keywords: ['airflow', 'dbt', 'backfill', 'rerun', 'chunks', 'microbatch'],
-    status: 'soon',
+    status: 'live',
   },
   {
     id: 'sql-flow-diagram',
