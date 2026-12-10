@@ -12,13 +12,14 @@ const DEFAULTS: Inputs = { ...(EXAMPLE as Inputs), timeZone: 'UTC' };
 const OUTPUTS: [Output, string][] = [['airflow2', 'Airflow 2'], ['airflow3', 'Airflow 3'], ['dbt', 'dbt microbatch'], ['sql', 'Plain SQL']];
 const CHUNKS: [ChunkSize, string][] = [['day', '1 day'], ['week', '7 days'], ['month', '1 month']];
 
-const zones = (() => {
+// Browser-only: Node and the browser can ship different zone lists, which would break hydration.
+const browserZones = () => {
   try {
     return (Intl as unknown as { supportedValuesOf(k: string): string[] }).supportedValuesOf('timeZone');
   } catch {
     return ['UTC'];
   }
-})();
+};
 
 export default function BackfillPlanner({ initialInput }: ToolUIProps) {
   const id = useId();
@@ -29,10 +30,12 @@ export default function BackfillPlanner({ initialInput }: ToolUIProps) {
   const [bFrom, setBFrom] = useState('08:00');
   const [bTo, setBTo] = useState('18:00');
   const [copied, setCopied] = useState('');
+  const [zones, setZones] = useState<string[]>(['UTC']);
 
   // Browser time zone and today's date only after hydration, so server and client HTML match.
   useEffect(() => {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    setZones(browserZones());
     setV((x) => ({ ...x, timeZone: tz || 'UTC' }));
     setRunDate(formatWall(Date.now(), tz || 'UTC').slice(0, 10));
   }, []);
