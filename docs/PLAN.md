@@ -278,9 +278,8 @@ Accounts, backend, AI features, live database connections, other migration targe
 
 ## Status and how to resume (updated 2026-12-11)
 
-**Phases 0 to 5 are deployed. Phase 6 (Radar v1) is committed locally and NOT pushed: it waits for Jagadesh to
-review the 10 profiles** (`src/radar/profiles/`). After approval: tick the last Phase 6 box, `git push`.
-Then Phase 7.
+**Phases 0 to 6 are built, tested and deployed** (Phase 6: Radar v1, 10 profiles approved by Jagadesh).
+**Next is Phase 7:** Radar to 25+ profiles, "I want to solve…" chips, Lab ↔ Radar cross-links.
 
 - Live site: https://jagadeshjamjala.github.io/dataengtools/
 - Repo: https://github.com/jagadeshjamjala/dataengtools (branch `main`; every push runs tests and deploys)
@@ -385,7 +384,7 @@ after 180 days. First 10: DuckDB, PostgreSQL, dlt, dbt Core, SQLMesh, Airflow, D
 Done when:
 - [x] A profile with a missing required field fails the build (tested)
 - [x] Search and filters work by keyboard and on a 375px phone
-- [ ] Every license field links to the real license file; Jagadesh reviewed the batch
+- [x] Every license field links to the real license file; Jagadesh reviewed the batch (approved 2026-12-11)
 
 ### Phase 7: Radar to 25+, "I want to solve…", cross-links
 Done when:
