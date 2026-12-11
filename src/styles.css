@@ -138,3 +138,16 @@ kbd { font-size: 0.75em; border: 1px solid var(--line); border-radius: 4px; padd
 .mm-samples { margin: 0.4rem 0; }
 .mm-finding { border-left: 4px solid var(--accent); padding-left: 0.75rem; margin: 0.75rem 0; }
 .mm-noexport { grid-template-columns: 1fr; }
+
+/* Radar */
+.rd-controls { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; margin: 1rem 0; }
+.rd-controls label { display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; font-size: 0.9rem; }
+.rd-controls input, .rd-controls select { font: inherit; padding: 0.4rem 0.5rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); max-width: 100%; }
+.rd-controls label:first-child { flex: 1 1 14rem; }
+.rd .card h2 { font-size: 1.1rem; margin: 0; }
+.small { font-size: 0.9rem; }
+.profile h2 { font-size: 1.1rem; margin-top: 1.5rem; }
+.facts { display: grid; grid-template-columns: minmax(6rem, 11rem) 1fr; gap: 0.4rem 1rem; }
+.facts dt { font-weight: 600; }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.verified { margin-top: 2rem; font-size: 0.9rem; }

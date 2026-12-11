@@ -1,0 +1,30 @@
+import type { Profile } from '../types';
+
+export default {
+  id: 'sqlmesh',
+  name: 'SQLMesh',
+  category: 'transformation',
+  website: 'https://sqlmesh.readthedocs.io/en/stable/',
+  repo: 'https://github.com/SQLMesh/sqlmesh',
+  docs: 'https://sqlmesh.readthedocs.io/en/stable/',
+  problem: 'Transform data in the warehouse with SQL or Python models, and see which models a change affects before you apply it.',
+  replaceOrComplement: 'An alternative to dbt for in-warehouse transformation. Like dbt, it does not extract or load data.',
+  useCase: 'Change a model and preview which downstream tables change, and how, before deploying.',
+  tryFirst: 'Follow the quickstart on DuckDB, edit a model, then run sqlmesh plan to see the impact.',
+  whenNot: 'If your team already runs dbt well, switching may cost more than it saves; its community and package ecosystem are smaller.',
+  difficulty: 'intermediate',
+  interfaces: ['sql', 'python'],
+  execution: ['local', 'self-hosted'],
+  license: {
+    name: 'Apache-2.0',
+    file: 'https://github.com/SQLMesh/sqlmesh/blob/main/LICENSE',
+    osiApproved: true,
+    kind: 'permissive',
+    freeEdition: true,
+    commercial: 'None mentioned in the repository. It is a Linux Foundation project.',
+    restrictions: 'None.',
+  },
+  solves: ['transform-warehouse'],
+  verified: '2026-12-11',
+  sources: ['https://github.com/SQLMesh/sqlmesh/blob/main/LICENSE', 'https://github.com/SQLMesh/sqlmesh'],
+} satisfies Profile;

@@ -1,0 +1,30 @@
+import type { Profile } from '../types';
+
+export default {
+  id: 'great-expectations',
+  name: 'Great Expectations (GX Core)',
+  category: 'quality',
+  website: 'https://greatexpectations.io/',
+  repo: 'https://github.com/fivetran/great_expectations',
+  docs: 'https://docs.greatexpectations.io/',
+  problem: "Declare tests for your data, such as 'order_id is never null', and validate each batch against them.",
+  replaceOrComplement: 'Complements transformation tests (such as dbt tests) with a larger library of checks. It reports problems; it does not fix data.',
+  useCase: "Validate each day's orders file before loading it, and stop the pipeline if amounts are negative.",
+  tryFirst: 'pip install great_expectations and validate a pandas DataFrame against two expectations.',
+  whenNot: 'Heavy for a few simple checks; SQL assertions or dbt tests may be enough.',
+  difficulty: 'intermediate',
+  interfaces: ['python'],
+  execution: ['local', 'self-hosted'],
+  license: {
+    name: 'Apache-2.0',
+    file: 'https://github.com/fivetran/great_expectations/blob/develop/LICENSE',
+    osiApproved: true,
+    kind: 'permissive',
+    freeEdition: true,
+    commercial: 'GX Cloud is a paid hosted product, with a free Developer option.',
+    restrictions: 'None.',
+  },
+  solves: ['validate-quality'],
+  verified: '2026-12-11',
+  sources: ['https://github.com/fivetran/great_expectations/blob/develop/LICENSE', 'https://greatexpectations.io/pricing'],
+} satisfies Profile;

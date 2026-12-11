@@ -14,3 +14,6 @@ export const config = {
 } as const;
 
 export const suggestToolUrl = `${config.repo}/issues/new?title=${encodeURIComponent('Tool suggestion: ')}`;
+export const radarSuggestUrl = `${config.repo}/issues/new?template=radar-suggest.yml`;
+// Only the profile id (never user input) goes in the URL.
+export const radarOutdatedUrl = (id: string) => `${config.repo}/issues/new?template=radar-outdated.yml&title=${encodeURIComponent(`Outdated: ${id}`)}`;

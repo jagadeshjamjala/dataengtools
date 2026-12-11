@@ -1,0 +1,18 @@
+name: Report outdated Radar information
+description: A license, edition, link or description on a Radar profile is wrong or has changed
+title: "Outdated: "
+labels: [radar, outdated]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What is wrong or out of date?
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source
+      description: Link to the license file, pricing or docs page that shows the current information.
+    validations:
+      required: true

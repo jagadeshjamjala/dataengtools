@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: '0 6 1 * *' # monthly rebuild, so Radar "may be out of date" badges follow the calendar
 
 permissions:
   contents: read

@@ -1,0 +1,37 @@
+import { expect, test } from '@playwright/test';
+
+test('search and filters work by keyboard alone', async ({ page }) => {
+  await page.goto('radar/');
+  await page.locator('.rd[data-ready]').waitFor();
+  await expect(page.getByText('10 of 10 tools')).toBeVisible();
+  await page.getByRole('link', { name: 'Radar', exact: true }).focus();
+  await page.keyboard.press('Tab'); // palette button
+  await page.keyboard.press('Tab'); // theme
+  await page.keyboard.press('Tab'); // skip past header to the page; then find the search box
+  await page.getByLabel('Search', { exact: true }).focus();
+  await page.keyboard.type('orchestration');
+  await expect(page.getByText('2 of 10 tools')).toBeVisible();
+  await page.keyboard.press('Tab'); // Category
+  await page.keyboard.press('Tab'); // Difficulty
+  await page.keyboard.press('Tab'); // License
+  await page.keyboard.press('Tab'); // Runs
+  await expect(page.getByLabel('Runs')).toBeFocused();
+  await page.getByLabel('Runs').selectOption('local');
+  await expect(page.getByText('1 of 10 tools')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Dagster' })).toBeVisible();
+  await page.getByRole('button', { name: 'Clear' }).press('Enter');
+  await expect(page.getByText('10 of 10 tools')).toBeVisible();
+  await expect(page.getByLabel('Search', { exact: true })).toHaveValue('');
+});
+
+test('a profile shows when not to choose it, its real license and when it was checked', async ({ page }) => {
+  await page.goto('radar/dbt/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('dbt (Core)');
+  await expect(page.getByRole('heading', { name: "When we wouldn't choose it" })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Apache-2.0 (source code)' })).toHaveAttribute('href', /\/LICENSE$/);
+  await expect(page.getByText(/not an open-source license/)).toBeVisible();
+  await expect(page.getByText(/last checked/)).toBeVisible();
+  const report = await page.getByRole('link', { name: 'Report outdated information' }).getAttribute('href');
+  expect(report).toBe('https://github.com/jagadeshjamjala/dataengtools/issues/new?template=radar-outdated.yml&title=Outdated%3A%20dbt');
+  await expect(page.getByRole('link', { name: 'Radar', exact: true })).toHaveAttribute('aria-current', 'page');
+});

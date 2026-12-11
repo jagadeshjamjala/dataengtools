@@ -2,7 +2,7 @@
 
 Discover. Understand. Build. Practical tools for the problems data engineers hit every day. No login, no upload.
 
-**DE Tools Lab** has small tools for real engineering problems. A curated, honest guide to open-source tools (**DE Tools Radar**) is being built.
+**DE Tools Lab** has small tools for real engineering problems. **[DE Tools Radar](https://jagadeshjamjala.github.io/dataengtools/radar/)** is a curated guide to open-source tools: what each solves, when not to choose it, and its real license (checked against the license file, with free tiers kept separate from open source).
 
 **https://jagadeshjamjala.github.io/dataengtools/**
 

@@ -17,7 +17,7 @@ const out = new URL('../public/og/', import.meta.url).pathname;
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch();
 const p = await browser.newPage({ viewport: { width: 1200, height: 630 } });
-const items = [['home', config.tagline, config.description], ['lab', 'DE Tools Lab', 'Small tools for real engineering problems. Each one explains the reason, not just the difference.'], ...tools.filter((t) => t.status === 'live' && !t.href).map((t) => [t.id, t.name, t.oneLiner])];
+const items = [['home', config.tagline, config.description], ['radar', 'DE Tools Radar', "Open-source data tools: what each solves, when not to choose it, and its real license."], ['lab', 'DE Tools Lab', 'Small tools for real engineering problems. Each one explains the reason, not just the difference.'], ...tools.filter((t) => t.status === 'live' && !t.href).map((t) => [t.id, t.name, t.oneLiner])];
 for (const [id, title, line] of items) {
   await p.setContent(page(title, line));
   await p.screenshot({ path: `${out}${id}.png` });

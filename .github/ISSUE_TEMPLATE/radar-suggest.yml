@@ -1,0 +1,27 @@
+name: Suggest a tool for the Radar
+description: An open-source data engineering tool worth a profile
+title: "Radar: "
+labels: [radar]
+body:
+  - type: input
+    id: repo
+    attributes:
+      label: Source repository
+      description: Link to the repository.
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does it solve?
+      description: In the words you'd use when you hit the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: whennot
+    attributes:
+      label: When wouldn't you choose it?
+  - type: textarea
+    id: experience
+    attributes:
+      label: Your experience with it (optional)

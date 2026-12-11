@@ -23,6 +23,11 @@ resume). Work one phase at a time, commit, then stop for review. The name and UR
 - Adding a tool: one registry entry + `src/tools/<id>/ui.tsx` (default export, prop `initialInput`). Set `status: 'live'` to publish it. Tools hosted elsewhere set `href` and get no page.
 - Never invent URLs for SQL Flow Diagram, SkillSpider or DE Anatomy: ask the owner.
 
+## Radar (src/radar)
+- One typed file per tool in `profiles/<id>.ts` (id = file name). `index.ts` validates every profile on import (`logic/validate.ts`), so a bad profile fails the build. Search/filter/staleness are pure in `logic/search.ts`.
+- License facts come from the project's actual license file; paid editions from the vendor's own page. Record both in `sources` and set `verified` to the check date. `osiApproved` only with kind permissive/copyleft. Never state an edition boundary you didn't read.
+- New or changed profiles are reviewed by the owner before they are pushed.
+
 ## Migration Landmines (src/tools/migration-landmines)
 - `logic/tokenize.ts` drops comments and keeps strings as tokens, so rules match tokens and never fire inside a comment or string. `logic/ctx.ts` classifies operands (int/dec/str) using DDL from `logic/ddl.ts`.
 - Rules live in `rules/teradata.ts` and `rules/sqlserver.ts` (shared detectors in `rules/detectors.ts`, evidence URLs in `rules/docs.ts`). Only `verified: true` rules ship; set it only with a vendor-docs link or a Snowflake trial run. TD07 is unverified (Snowflake side undocumented).

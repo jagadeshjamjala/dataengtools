@@ -1,0 +1,17 @@
+---
+import Base from '../../layouts/Base.astro';
+import RadarDirectory from '../../components/RadarDirectory';
+import { profiles } from '../../radar';
+import { radarSuggestUrl } from '../../config';
+const base = import.meta.env.BASE_URL;
+const today = new Date().toISOString().slice(0, 10);
+---
+<Base title="DE Tools Radar" description="A curated, honest guide to open-source data engineering tools: what each solves, when not to choose it, and its real license." image="radar">
+  <h1>DE Tools Radar</h1>
+  <p class="lead">Discover. Evaluate. Experiment. What each tool solves, what it can replace or complement,
+    and <strong>when we wouldn't choose it</strong>.</p>
+  <p class="muted">Licenses are checked against each project's license file and kept separate from free tiers:
+    "free to use" and "open source" are not the same thing. Each profile shows when it was last checked.{" "}
+    <a href={radarSuggestUrl}>Suggest a tool</a>.</p>
+  <RadarDirectory client:load profiles={profiles} base={base} today={today} />
+</Base>

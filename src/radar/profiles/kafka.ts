@@ -1,0 +1,30 @@
+import type { Profile } from '../types';
+
+export default {
+  id: 'kafka',
+  name: 'Apache Kafka',
+  category: 'streaming',
+  website: 'https://kafka.apache.org/',
+  repo: 'https://github.com/apache/kafka',
+  docs: 'https://kafka.apache.org/documentation/',
+  problem: 'A durable, distributed log for streaming events between systems at high volume.',
+  replaceOrComplement: 'A common backbone for event streaming. It is not a database for ad-hoc queries.',
+  useCase: 'Stream order events from an application to the warehouse and to other services within seconds.',
+  tryFirst: 'Follow the quickstart: start one broker locally, create a topic, then produce and consume a message.',
+  whenNot: 'Not necessary for every pipeline that runs often; a scheduled batch is simpler and cheaper to operate.',
+  difficulty: 'advanced',
+  interfaces: ['api'],
+  execution: ['self-hosted', 'cloud'],
+  license: {
+    name: 'Apache-2.0',
+    file: 'https://github.com/apache/kafka/blob/trunk/LICENSE',
+    osiApproved: true,
+    kind: 'permissive',
+    freeEdition: true,
+    commercial: 'None from the project (Apache Software Foundation). Several companies sell managed Kafka.',
+    restrictions: 'None.',
+  },
+  solves: ['stream-events'],
+  verified: '2026-12-11',
+  sources: ['https://github.com/apache/kafka/blob/trunk/LICENSE', 'https://kafka.apache.org/'],
+} satisfies Profile;

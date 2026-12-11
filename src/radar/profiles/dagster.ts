@@ -1,0 +1,30 @@
+import type { Profile } from '../types';
+
+export default {
+  id: 'dagster',
+  name: 'Dagster',
+  category: 'orchestration',
+  website: 'https://dagster.io/',
+  repo: 'https://github.com/dagster-io/dagster',
+  docs: 'https://docs.dagster.io/',
+  problem: 'Orchestrate pipelines around the data assets they produce (tables, files, models), with lineage and testing built in.',
+  replaceOrComplement: 'An alternative to Airflow, organized around data assets rather than tasks.',
+  useCase: 'Define each warehouse table as an asset and rebuild only what is out of date.',
+  tryFirst: 'Follow the quickstart and materialize your first assets in the local UI.',
+  whenNot: 'More than you need for a single scheduled script. If your team already runs Airflow well, migrating is a big project.',
+  difficulty: 'intermediate',
+  interfaces: ['python', 'gui'],
+  execution: ['local', 'self-hosted', 'cloud'],
+  license: {
+    name: 'Apache-2.0',
+    file: 'https://github.com/dagster-io/dagster/blob/master/LICENSE',
+    osiApproved: true,
+    kind: 'permissive',
+    freeEdition: true,
+    commercial: 'Dagster+ is a paid hosted version with additional features.',
+    restrictions: 'None.',
+  },
+  solves: ['schedule-pipeline', 'track-lineage'],
+  verified: '2026-12-11',
+  sources: ['https://github.com/dagster-io/dagster/blob/master/LICENSE', 'https://dagster.io/pricing'],
+} satisfies Profile;

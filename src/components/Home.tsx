@@ -74,6 +74,19 @@ export default function Home({ base }: { base: string }) {
         <p className="muted">Small tools for real engineering problems. Each one explains the reason, not just the difference.</p>
         <ToolGroups base={base} level={3} />
       </section>
+      <section aria-labelledby="radar-h" className="section">
+        <h2 id="radar-h">
+          <a href={`${base}radar/`}>DE Tools Radar</a>
+        </h2>
+        <p className="muted">
+          A curated guide to open-source data engineering tools: what each solves, when not to choose it, and its real license.
+        </p>
+        <p>
+          <a className="btn" href={`${base}radar/`}>
+            Browse the Radar
+          </a>
+        </p>
+      </section>
     </>
   );
 }

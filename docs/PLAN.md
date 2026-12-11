@@ -278,8 +278,9 @@ Accounts, backend, AI features, live database connections, other migration targe
 
 ## Status and how to resume (updated 2026-12-11)
 
-**Phases 0 to 5 are built, tested, committed and deployed.** Phase 5 started the Lab + Radar restructure
-(see "Restructure: Lab + Radar" below); **next is Phase 6, Radar v1.**
+**Phases 0 to 5 are deployed. Phase 6 (Radar v1) is committed locally and NOT pushed: it waits for Jagadesh to
+review the 10 profiles** (`src/radar/profiles/`). After approval: tick the last Phase 6 box, `git push`.
+Then Phase 7.
 
 - Live site: https://jagadeshjamjala.github.io/dataengtools/
 - Repo: https://github.com/jagadeshjamjala/dataengtools (branch `main`; every push runs tests and deploys)
@@ -376,14 +377,14 @@ Done when:
 - [x] All existing browser tests pass at the new URLs; home passes phone, CSP and offline checks
 
 ### Phase 6: Radar v1 (10 profiles)
-Schema-validated profile files (`src/content/radar/<id>.yaml`): problem, replace/complement, use case, try first,
+Typed profile files (`src/radar/profiles/<id>.ts`, validated at build by `src/radar/logic/validate.ts`; TS instead of YAML avoids a parser dependency): problem, replace/complement, use case, try first,
 **when I wouldn't choose this**, difficulty, interfaces, execution, license (name, file link, OSI-approved, kind,
 free edition, commercial features, restrictions), sources, last verified. Search (name, category, problem),
 filters (difficulty, license kind, execution), "Suggest a tool" and "Report outdated info" forms, a stale badge
 after 180 days. First 10: DuckDB, PostgreSQL, dlt, dbt Core, SQLMesh, Airflow, Dagster, Great Expectations, Kafka, Iceberg.
 Done when:
-- [ ] A profile with a missing required field fails the build (tested)
-- [ ] Search and filters work by keyboard and on a 375px phone
+- [x] A profile with a missing required field fails the build (tested)
+- [x] Search and filters work by keyboard and on a 375px phone
 - [ ] Every license field links to the real license file; Jagadesh reviewed the batch
 
 ### Phase 7: Radar to 25+, "I want to solve…", cross-links
