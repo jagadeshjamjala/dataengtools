@@ -1,8 +1,8 @@
 # DataEngTools
 
 Browser tools for the problems data engineers hit every day. Static, free, no login.
-The build brief (phases, "Done when" lists) lives outside the repo; work one phase at a time,
-commit, then stop for review. The name and URLs live only in `src/config.ts`.
+The build brief, its "Done when" lists and the current status are in `docs/PLAN.md` (read its last section to
+resume). Work one phase at a time, commit, then stop for review. The name and URLs live only in `src/config.ts`.
 
 ## Standing rules
 - **User data never leaves the browser.** No backend, analytics on input, AI calls or third-party scripts. Enforced by the CSP (`connect-src 'self'`, set in `astro.config.ts`). Self-host fonts, WASM and workers.

@@ -1,0 +1,356 @@
+# DataEngTools: build brief for Claude Code
+
+Browser tools for the problems data engineers hit every day. Static, free, no login.
+"DataEngTools" is a working name; keep it in one config value so it can change.
+
+## How to work from this file
+
+1. Read this whole file, then start Phase 0 only.
+2. Build one phase at a time. Each phase ends with its "Done when" list passing, a commit, and a stop for review.
+3. Phase 0 creates `CLAUDE.md` containing the Standing rules below, so later sessions keep to them.
+4. If something here proves wrong or impossible, say so and propose a change. Do not work around it silently.
+
+## Standing rules
+
+- **User data never leaves the browser.** No backend, analytics on input, AI calls or third-party scripts. Enforce with a CSP: `connect-src 'self'`. Self-host fonts, WASM and workers.
+- **Never put user input in a URL, localStorage or a log.** Only favorites, recents (tool IDs) and theme may be stored; wrap storage in try/catch.
+- **Tool logic is pure TypeScript with no DOM access**, under `src/tools/<id>/logic/`, and has Vitest tests. UI only calls it.
+- **Never overclaim.** A finding is "certain" only when the input proves it. Otherwise say "check this" and why.
+- **Render user input as text**, never as HTML.
+- Every tool has a "Try an example" button, a copy-result button, and works on a 375px phone.
+- Keyboard accessible, visible focus, light and dark themes. Never use color alone to carry severity.
+- Fixtures are invented (customers, orders). No employer or client SQL, names or data in this repo.
+- No new dependency without stating why.
+
+## Stack
+
+| Need | Choice | Why |
+|---|---|---|
+| Site | Astro + TypeScript, static output | A real, indexable page per tool |
+| Tool UI | React islands | SQL Flow Diagram is already React |
+| Tests | Vitest; Playwright for one smoke test per tool | Logic is the risky part |
+| File engine | DuckDB-Wasm, loaded only on the mismatch tool | Other pages stay light |
+| Hosting | GitHub Pages via GitHub Actions | Same as DataEngReads |
+| License | MIT | |
+
+If no custom domain is set, GitHub Pages serves from `/<repo>/`: set Astro `site` and `base` from config and test built links under that path.
+
+## Structure
+
+```
+src/
+  config.ts              site name, tagline, sister-site links
+  registry.ts            the single list of tools
+  pages/index.astro
+  pages/tools/[id].astro
+  components/            PasteBox, CommandPalette, ToolCard, ToolShell
+  lib/detect.ts          paste-box detection (pure)
+  tools/
+    migration-landmines/ ui.tsx  logic/  rules/  fixtures/
+    backfill-planner/    ui.tsx  logic/
+    mismatch/            ui.tsx  logic/
+```
+
+```ts
+type Tool = {
+  id: string; name: string;
+  oneLiner: string;                 // the problem, in the user's words
+  moment: 'migrating' | 'numbers-wrong' | 'backfilling' | 'understanding' | 'learning';
+  keywords: string[];               // for search
+  status: 'live' | 'soon';
+  href?: string;                    // set only for tools hosted elsewhere
+};
+```
+
+Adding a tool means one registry entry plus one folder. Homepage, search and sitemap all read the registry.
+
+---
+
+## Phase 0: the hub
+
+**Homepage, top to bottom**
+
+1. Headline: "Tools for the data day you're actually having."
+2. Paste box: "Paste SQL or a command, or drop files." Below it: "Runs in your browser. Nothing is uploaded."
+3. Tools grouped by moment: "I'm migrating", "Numbers don't match", "I'm backfilling", "What does this query do?", "I'm learning".
+4. Footer: GitHub, DataEngTube, DataEngReads, "Suggest a tool" (GitHub issue).
+
+**Paste-box detection** returns ranked suggestions with a reason. The user clicks one; never auto-redirect. Input is handed over in memory, so open the tool on the same page without a full reload.
+
+| Input | Suggests |
+|---|---|
+| Two CSV/Parquet files | Why Don't They Match? |
+| `MULTISET`, `VOLATILE TABLE`, `SEL `, `ZEROIFNULL`, `NOT CASESPECIFIC` | Migration Landmines (Teradata) |
+| `[dbo].`, `GETDATE()`, `NOLOCK`, `SELECT TOP` | Migration Landmines (SQL Server) |
+| `airflow ... backfill`, `dbt run/build`, or two dates | Backfill Planner |
+| Other SQL with `WITH ... AS (` | SQL Flow Diagram, then Landmines |
+| Nothing recognized | Show all tools; no error |
+
+QUALIFY is not a Teradata signal: Snowflake, BigQuery and Databricks have it too.
+
+SQL Flow Diagram, SkillSpider and DE Anatomy start as link cards. **Ask Jagadesh for their URLs; do not invent them.** A tool hosted elsewhere cannot receive pasted input, so its suggestion just opens it.
+
+**Search:** Ctrl/Cmd+K opens a palette over the registry. Favorites and recents float to the top.
+
+**Done when**
+- [x] Site deploys from `main`, and links work under the configured base path
+- [x] Every detection row above has a test
+- [x] Palette works by keyboard alone
+- [x] CSP is active with no console violations
+- [x] Unbuilt tools show as "soon" and are not clickable
+
+---
+
+## Phase 1: Migration Landmines (flagship)
+
+**Promise:** "Find the SQL that will run fine and return the wrong answer."
+
+It is not a converter. Syntax that fails loudly is out of scope. v1 is Teradata or SQL Server **to Snowflake only**.
+
+**Input:** source dialect, SQL, and optional `CREATE TABLE` DDL. DDL supplies column types, which lets "check" findings become "certain".
+
+**Output:** findings in line order, each with: line highlight, severity, confidence, what the source does, what Snowflake does, a tiny example with both results, a suggested fix, and a docs link. Plus "Copy as Markdown" for a PR comment. If nothing fires: "No known landmines found. This checks N rules; it isn't proof the query is equivalent."
+
+**Approach:** a tokenizer that understands comments, strings, quoted identifiers, parentheses and line numbers. Rules match tokens, never raw text, so nothing fires inside a comment or string. No full parser in v1.
+
+```ts
+type Rule = {
+  id: string; source: 'teradata' | 'sqlserver'; title: string;
+  severity: 'wrong-numbers' | 'wrong-rows' | 'subtle';
+  sourceBehavior: string; targetBehavior: string;
+  example: { sql: string; source: string; target: string };
+  fix: string; docs: string;
+  verified: boolean;      // true only after the behavior is confirmed (see below)
+  detect(ctx: Ctx): { line: number; confidence: 'certain' | 'check'; why: string }[];
+};
+```
+
+**Only rules with `verified: true` ship.** To verify: find it in official vendor docs, or run the example on a Snowflake trial. Put the evidence link in `docs`. TD01 to TD07 and their shared SQL Server counterparts are the best documented; confirm every one regardless.
+
+### Teradata rules
+
+| ID | Detect | Teradata | Snowflake | Fix |
+|---|---|---|---|---|
+| TD01 | Integer / integer | `7/2` = 3 | 3.500000 | `TRUNC(a/b)` |
+| TD02 | Decimal cast to INTEGER | 1.6 gives 1 (truncates) | 2 (rounds) | `TRUNC(x)` before the cast |
+| TD03 | Window aggregate with ORDER BY and no frame | Whole partition | Running total | State the frame explicitly |
+| TD04 | `CREATE SET TABLE`, or neither SET nor MULTISET | INSERT-SELECT silently drops duplicate rows | Keeps them | Dedupe explicitly with DISTINCT/QUALIFY |
+| TD05 | String equality, join, GROUP BY, DISTINCT | Case-insensitive by default in Teradata session mode | Case-sensitive | `UPPER()` both sides, or COLLATE |
+| TD06 | String equality on CHAR/VARCHAR | Trailing spaces ignored | Significant | `RTRIM()` both sides |
+| TD07 | UNION / UNION ALL with strings | First SELECT sets the width; later values may truncate | Not truncated | Cast explicitly to the intended width |
+| TD08 | `SAMPLE n` | 100 = 100 rows; 0.1 = 10% | `SAMPLE (100)` = 100 percent | `SAMPLE (100 ROWS)` |
+| TD09 | Ascending ORDER BY, especially ROW_NUMBER + QUALIFY | NULLs first | NULLs last | Add `NULLS FIRST` |
+| TD10 | PRIMARY KEY / UNIQUE / UNIQUE PRIMARY INDEX | Enforced | Not enforced on standard tables | Add a duplicate test |
+
+TD04: neither keyword means SET in Teradata mode but MULTISET in ANSI mode, so that case is always "check".
+
+### SQL Server rules
+
+| ID | Detect | SQL Server | Snowflake | Fix |
+|---|---|---|---|---|
+| MS01 | Integer / integer | `7/2` = 3 | 3.500000 | `TRUNC(a/b)` |
+| MS02 | Decimal cast to INT | Truncates | Rounds | `TRUNC(x)` before the cast |
+| MS03 | String equality, join, GROUP BY | Usually case-insensitive (depends on collation) | Case-sensitive | `UPPER()` or COLLATE |
+| MS04 | String equality | Trailing spaces ignored | Significant | `RTRIM()` both sides |
+| MS05 | PRIMARY KEY / UNIQUE | Enforced | Not enforced on standard tables | Add a duplicate test |
+| MS06 | Ascending ORDER BY | NULLs first | NULLs last | Add `NULLS FIRST` |
+| MS07 | `LEN(x)` | Ignores trailing spaces | Counts them | `LEN(RTRIM(x))` |
+| MS08 | `CONCAT(a, b)` | NULL becomes empty string | Any NULL makes the result NULL | `COALESCE(x, '')` per argument |
+| MS09 | `DATEDIFF(week, ...)` | Weeks start Sunday | Monday by default | Set WEEK_START, or rewrite |
+| MS10 | `DATEPART(weekday, ...)` | Sunday = 1 (US default) | Sunday = 0 by default | Adjust, or set WEEK_START |
+
+**Noise control.** TD05, TD06, TD09, MS03, MS04 and MS06 match nearly every query. Collapse each into a single grouped finding with a line count, ranked below specific findings. Raise it only when the ordering picks rows (ROW_NUMBER with QUALIFY or TOP) or when DDL shows a string column.
+
+**Confidence examples:** `7/2` is certain. `qty/days` is "check" without DDL, certain if DDL says both are INTEGER, and silent if either is DECIMAL.
+
+**Done when**
+- [x] Each shipped rule has tests for: fires, must not fire, and inside a comment/string (must not fire)
+- [x] The test below reports TD01, TD03 and TD09, with correct lines
+- [x] 2,000 lines analyze in under 1 second without freezing the page
+- [x] Malformed SQL produces partial results, never a crash
+
+```sql
+SEL store_id,
+    7/2 AS half_week,
+    SUM(sales) OVER (PARTITION BY store_id ORDER BY sale_dt) AS total
+FROM sales  -- don't flag 9/4 in here
+QUALIFY ROW_NUMBER() OVER (PARTITION BY store_id ORDER BY returned_dt) = 1;
+```
+
+---
+
+## Phase 2: Backfill Planner
+
+**Promise:** "Know how long the backfill takes, and how to rerun it safely, before you start."
+
+**Inputs:** start date, end date (exclusive, and labeled so), chunk (day / 7 days / month), minutes per chunk, parallel chunks, target table, date column, output (Airflow 2, Airflow 3, dbt microbatch, plain SQL), and an optional "don't run between" window with time zone.
+
+**Outputs**
+
+1. Chunks, estimated duration, finish time.
+2. Copyable commands per chunk.
+3. Rerun-safe SQL: delete the chunk's range, then insert it, in one transaction, using `>= start AND < end`.
+4. Checklist: downstream jobs paused, source retention covers the range, schema unchanged across the range, row counts by chunk compared, alerts muted, then restored.
+5. Warnings: parallel chunks with delete/insert can lock or conflict; partial last chunk; blackout window pushes the finish.
+
+**Rules**
+- Duration = `ceil(chunks / parallel) * minutes`. Label it an estimate.
+- Dates are calendar dates; never convert through UTC. Only the blackout window uses a time zone.
+- A chunk starts only if it can finish before the blackout window. If no chunk can ever fit, say so.
+- Check Airflow 2, Airflow 3 and dbt syntax, and whether each end date is inclusive, against current docs. Comment the link in code.
+- Accept only `[A-Za-z0-9_.$"]` in table and column names, since output is SQL people will run.
+
+**Done when**
+- [x] 2026-01-01 to 2026-04-01 (exclusive), 7-day chunks, 20 min, 3 parallel gives 13 chunks, last one 6 days, 100 minutes
+- [x] Tests cover leap day, month-end, a DST change, and start >= end
+- [x] Chunks never overlap or leave gaps (property test)
+
+---
+
+## Phase 3: Why Don't They Match?
+
+**Promise:** "Not just which rows differ. Why."
+
+**Inputs:** two files (CSV or Parquet). User confirms key columns (suggest unique ones) and column mapping (match names ignoring case).
+
+**Load CSV as all VARCHAR**, so `00123` survives. Cast only while testing a cause.
+
+**Analysis**
+
+1. Schema: columns on one side only.
+2. Duplicate keys on each side: report them and exclude from value comparison, or one duplicate inflates every count.
+3. Keys on one side only. Retry after trimming, uppercasing and stripping leading zeros; if they then match, that is the finding.
+4. For keys on both sides, test each differing column for the causes below, in order. The first that makes the pair equal claims the row.
+5. The rest is "Unexplained", with samples. Always show it; never force a cause.
+
+| Order | Cause | Test |
+|---|---|---|
+| 1 | Trailing/leading spaces | Equal after trim |
+| 2 | NULL vs blank | One NULL, the other empty or a literal 'NULL' |
+| 3 | Case | Equal after lower() |
+| 4 | Leading zeros | Equal after stripping, both digits only |
+| 5 | Date format | Same instant once parsed; ambiguous day/month is "possible" |
+| 6 | Time zone shift | One constant offset, a multiple of 15 min, on at least 80% of the column's differing timestamps. Two offsets an hour apart = daylight saving |
+| 7 | Rounding | Equal at the coarser side's scale |
+| 8 | Truncated text | One is a prefix of the other, and the shorter length is the column's max on that side |
+| 9 | Sign or scale | Constant factor of -1, 100 or 1000 on at least 80% |
+
+**Result reads like:** "430 rows differ in `updated_at`. 412 (96%) are exactly 5 hours apart: likely UTC vs Eastern. 18 unexplained." Then samples and a fix.
+
+**No-export mode:** for people who can't export data. Enter table, keys and columns; get SQL for both systems (row count, distinct keys, NULLs, min/max/sum per column) to run and compare.
+
+**DuckDB-Wasm cautions**
+- Dynamically import it; show load progress.
+- GitHub Pages cannot set cross-origin isolation headers, so use a single-threaded bundle.
+- Parquet support may be an extension fetched at runtime from DuckDB's servers, which the CSP will block. Self-host a matching version, or ship CSV first. Do not loosen the CSP.
+- Run in a worker. Warn above 200 MB total; fail with a clear message, not a frozen tab.
+- Quote identifiers and bind values: column names come from files.
+
+**Done when**
+- [x] A fixture pair per cause is identified correctly, plus one pair with two causes mixed
+- [x] An all-random pair reports 100% unexplained
+- [x] Two 100,000-row CSVs finish in under 10 seconds on a laptop
+- [x] Network tab shows zero requests after files are dropped
+
+---
+
+## Phase 4: launch
+
+- Title, description and share image per tool page
+- README: what it is, privacy promise and how to verify it (Network tab), how to add a rule
+- CONTRIBUTING with a "new landmine" issue template: SQL, expected, actual, evidence link
+- Service worker for offline use. Don't claim "works offline" until it is tested
+- Phone check on every page
+
+Launch after Phase 1 if you like. Phases 2 and 3 then become their own announcements.
+
+## Not in v1
+
+Accounts, backend, AI features, live database connections, other migration targets, payments, sponsor slots.
+
+## Ask Jagadesh before or during Phase 0
+
+1. Final name and domain, and repo name. **Answered:** DataEngTools, repo `jagadeshjamjala/dataengtools` (public), no custom domain yet, so base path `/dataengtools/`.
+2. URLs for SQL Flow Diagram, SkillSpider, DE Anatomy. **Still open:** they show as "soon" cards until the URLs are given.
+3. Can the SQL dialect skill's rules be reused as a source for Phase 1? **Answered:** yes, as a source. Every rule still needs a vendor-docs link before `verified: true`.
+
+---
+
+## Status and how to resume (updated 2026-12-10)
+
+**All five phases (0 to 4) are built, tested, committed and deployed.**
+
+- Live site: https://jagadeshjamjala.github.io/dataengtools/
+- Repo: https://github.com/jagadeshjamjala/dataengtools (branch `main`; every push runs tests and deploys)
+- Local folder: `~/detools`
+- To resume with Claude Code: open `~/detools` and say "Read CLAUDE.md and docs/PLAN.md, then <what you want>".
+  `CLAUDE.md` holds the standing rules and code layout; this file holds the brief and its status.
+
+### Commands
+
+```sh
+pnpm install
+pnpm dev                 # local site (also copies the DuckDB engine into public/duckdb)
+pnpm test                # 176 unit tests (Vitest)
+pnpm build && pnpm e2e   # 25 browser tests on the built site (Playwright)
+pnpm og                  # re-render share images after renaming a tool or changing a one-liner
+```
+
+### What each phase delivered
+
+**Phase 0, hub.** Astro 7 + React islands, static on GitHub Pages. The paste box suggests tools with a reason
+and never redirects. Clicking a suggestion opens the tool on the same page with the input handed over in memory.
+Ctrl/Cmd+K palette (favorites and recents first), light/dark theme, a CSP generated by Astro's `security.csp`,
+and a sitemap built from the registry. The name and URLs live only in `src/config.ts`.
+
+**Phase 1, Migration Landmines.** A token-based engine (comments dropped, strings kept as tokens, so nothing fires
+inside either) and DDL-aware confidence. 20 rules written; **19 verified and shipped**. Noisy rules (TD05/06/09,
+MS03/04/06) collapse into one low-ranked grouped finding unless DDL or row-picking ORDER BY raises them.
+Copy as Markdown contains no user SQL. Evidence links are in `src/tools/migration-landmines/rules/docs.ts`.
+
+**Phase 2, Backfill Planner.** Calendar dates are integers (never Date or UTC), so DST can't move them. Day,
+7-day and month chunks; the estimate is `ceil(chunks / parallel) * minutes`. Finish time is computed around a
+blackout window in a chosen time zone, and the tool says so when no chunk can fit. It writes Airflow 2, Airflow 3
+or dbt commands, rerun-safe delete+insert SQL, the checklist and warnings. Table and column names are restricted
+to `[A-Za-z0-9_.$"]`. A pasted Airflow or dbt command pre-fills the form.
+
+**Phase 3, Why Don't They Match?** DuckDB-Wasm 1.32.0 (single-threaded "eh" build), self-hosted along with a
+vendored, SHA-256-pinned Parquet extension, so DuckDB's CDN is never used. CSV loads as all VARCHAR. The
+comparison is pure TypeScript in a Web Worker. It reports duplicate keys, keys on one side only (with
+trim/case/zero normalization) and the nine causes in order, and always shows Unexplained. No-export mode writes
+profiling SQL. Measured: two 100,000-row CSVs in about 3 s; zero requests after files are dropped.
+
+**Phase 4, launch.** Per-page title, description and share image (`public/og/`). A service worker
+(`scripts/build-sw.mjs`) precaches the site; the mismatch tool caches the engine when it opens. **Offline use is
+tested** (`e2e/offline.spec.ts`). Every sitemap page passes a 375px phone check. README, CONTRIBUTING, and a
+"New landmine" issue form with a `landmine` label.
+
+### Departures from the brief (deliberate, so not silent)
+
+- `Rule.docs` is `string[]`, not `string`, so each rule cites evidence for both engines.
+- Rule `detect()` hits may carry `input: 'ddl'` and `grouped: true` (for noise control).
+- Playwright is pinned to **1.56.1** and the CI build job runs on **ubuntu-24.04**: newer Playwright builds don't support macOS 13.
+- `astro check` needs TypeScript 6, which is pinned. Astro 7's `astro preview` runs in the background without a terminal, so `pnpm e2e` starts and stops it itself.
+- Each tool sets `data-ready` on its root after hydration, and the browser tests wait for it. Without this the tests flaked on CI.
+- Key suggestion falls back to nearly unique columns (at least 90% distinct, no NULLs) when no column is fully unique.
+
+### Open items (need Jagadesh)
+
+1. **URLs for SQL Flow Diagram, SkillSpider, DE Anatomy.** Set `href` and `status: 'live'` in `src/registry.ts`, and check their one-liners, which are placeholders.
+2. **TD07 (UNION truncation) is unshipped.** Run `SELECT 'ab' UNION ALL SELECT 'abcdef';` on Snowflake; if it returns `abcdef`, set `verified: true` in `rules/teradata.ts`.
+3. **Weaker evidence:** TD01/02/05/06 rely on Snowflake's Teradata migration docs, and TD04/08/10 on search excerpts of docs.teradata.com. Six docs.teradata.com links could not be loaded from this machine. MS07 is inferred from the RTRIMMED_LENGTH page.
+4. **Airflow 2 `-e` and dbt `--event-time-end`** have undocumented end-date inclusivity. The UI states the assumption and says to dry-run first. Airflow 3 commands use `--reprocess-behavior completed`; confirm that default.
+
+### Known limits (not done, or not tested)
+
+- Only Chromium is tested; Safari and Firefox are untested.
+- Behavior with files over 200 MB is untested (the tool only warns).
+- Commands assume a daily Airflow schedule.
+- The no-export SQL hasn't been run on a real warehouse.
+- The blackout window is untested in time zones with 30-minute offsets.
+- A click or keystroke in the first moment before a tool page has hydrated can be lost.
+
+### Ideas for later (not in v1)
+
+Other migration targets (BigQuery, Databricks), more source dialects (Oracle, from the dialect skill), a custom
+domain (`config.site` / `config.base` plus a CNAME), and a fourth tool through the registry and one folder.
