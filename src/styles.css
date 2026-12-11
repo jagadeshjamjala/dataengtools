@@ -30,6 +30,11 @@ h2 { font-size: 1.15rem; margin: 2rem 0 0.75rem; }
 .top { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; justify-content: space-between; padding: 0.75rem 1rem; border-bottom: 1px solid var(--line); }
 .brand { font-weight: 700; text-decoration: none; color: var(--fg); }
 .top-actions { display: flex; gap: 0.5rem; }
+.top nav { margin-right: auto; display: flex; gap: 1rem; }
+.top nav a { color: var(--fg); text-decoration: none; padding: 0.25rem 0; }
+.top nav a[aria-current='page'] { text-decoration: underline; text-underline-offset: 0.3em; font-weight: 600; }
+.lead { font-size: 1.1rem; max-width: 60ch; }
+.section > h2 a { color: inherit; }
 .foot { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; padding: 2rem 1rem; border-top: 1px solid var(--line); margin-top: 3rem; }
 
 .btn { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.8rem; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--fg); font: inherit; cursor: pointer; min-height: 2.5rem; }

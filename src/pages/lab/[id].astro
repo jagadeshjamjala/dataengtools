@@ -1,11 +1,11 @@
 ---
 import Base from '../../layouts/Base.astro';
 import ToolMount from '../../components/ToolMount';
-import { tools } from '../../registry';
+import { pagedTools } from '../../registry';
 
 // Only live tools built in this repo get a page; tools hosted elsewhere link out.
 export function getStaticPaths() {
-  return tools.filter((t) => t.status === 'live' && !t.href).map((t) => ({ params: { id: t.id }, props: { tool: t } }));
+  return pagedTools().map((t) => ({ params: { id: t.id }, props: { tool: t } }));
 }
 const { tool } = Astro.props;
 ---

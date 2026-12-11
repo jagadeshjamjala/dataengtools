@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 async function open(page: Page) {
-  await page.goto('tools/backfill-planner/');
+  await page.goto('lab/backfill-planner/');
   await page.locator('.bp[data-ready]').waitFor();
   await expect(page.getByLabel('Start running on')).not.toHaveValue(''); // the mount effect has run
 }
@@ -40,7 +40,7 @@ test('home hands a pasted Airflow command to the planner', async ({ page }) => {
   await page.waitForLoadState('networkidle');
   await page.getByLabel('Paste SQL or a command, or drop files.').fill('airflow dags backfill -s 2026-01-01 -e 2026-01-31 orders_daily');
   await page.getByRole('button', { name: 'Open Backfill Planner' }).click();
-  await expect(page).toHaveURL(/\/tools\/backfill-planner\/$/);
+  await expect(page).toHaveURL(/\/lab\/backfill-planner\/$/);
   await expect(page.getByLabel('Start running on')).not.toHaveValue('');
   await expect(page.getByLabel('End date (exclusive: not included)')).toHaveValue('2026-02-01');
   await expect(page.getByLabel('Output')).toHaveValue('airflow2');

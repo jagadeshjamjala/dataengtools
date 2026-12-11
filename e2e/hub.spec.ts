@@ -15,7 +15,7 @@ test('home loads under the base path with no console or CSP errors', async ({ pa
   const urls: string[] = [];
   page.on('request', (r) => urls.push(r.url()));
   await page.goto('./');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText("Tools for the data day you're actually having.");
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Discover. Understand. Build.');
   await expect(page.locator('meta[http-equiv="content-security-policy"]')).toHaveAttribute('content', /connect-src 'self'/);
   await page.waitForLoadState('networkidle');
   expect(errors).toEqual([]);
@@ -107,4 +107,16 @@ test('every page has a title, description and a share image that exists', async 
     expect(img, loc).toMatch(/^https:\/\/.+\/og\/[a-z-]+\.png$/);
     expect((await request.get('og/' + img!.split('/og/')[1])).status(), img!).toBe(200);
   }
+});
+
+test('old /tools/ links land on the Lab page, and /lab/ lists every live tool', async ({ page }) => {
+  for (const t of tools.filter((t) => t.status === 'live' && !t.href)) {
+    await page.goto(`tools/${t.id}/`);
+    await expect(page).toHaveURL(new RegExp(`/dataengtools/lab/${t.id}/$`));
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(t.name);
+  }
+  await page.goto('lab/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('DE Tools Lab');
+  await expect(page.getByRole('link', { name: 'Lab', exact: true })).toHaveAttribute('aria-current', 'page');
+  for (const t of tools.filter((t) => t.status === 'live')) await expect(page.getByRole('link', { name: t.name, exact: true })).toBeVisible();
 });

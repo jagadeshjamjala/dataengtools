@@ -1,14 +1,16 @@
 # DataEngTools
 
-Free browser tools for the problems data engineers hit every day. No login, no upload.
+Discover. Understand. Build. Practical tools for the problems data engineers hit every day. No login, no upload.
+
+**DE Tools Lab** has small tools for real engineering problems. A curated, honest guide to open-source tools (**DE Tools Radar**) is being built.
 
 **https://jagadeshjamjala.github.io/dataengtools/**
 
-| Tool | What it does |
+| Lab tool | What it does |
 |---|---|
-| [Migration Landmines](https://jagadeshjamjala.github.io/dataengtools/tools/migration-landmines/) | Finds Teradata or SQL Server SQL that will run fine on Snowflake and return a different answer. Each finding says what each engine does, shows a tiny example, a fix, and the vendor docs behind it. |
-| [Backfill Planner](https://jagadeshjamjala.github.io/dataengtools/tools/backfill-planner/) | Chunks a date range, estimates the duration and finish time (around a blackout window), and writes Airflow 2, Airflow 3, dbt or rerun-safe SQL for each chunk. |
-| [Why Don't They Match?](https://jagadeshjamjala.github.io/dataengtools/tools/mismatch/) | Compares two CSV or Parquet files and explains why rows differ: spaces, NULL vs blank, case, leading zeros, date formats, time zones, rounding, truncation, sign or scale. What it can't explain, it says so. |
+| [Migration Landmines](https://jagadeshjamjala.github.io/dataengtools/lab/migration-landmines/) | Finds Teradata or SQL Server SQL that will run fine on Snowflake and return a different answer. Each finding says what each engine does, shows a tiny example, a fix, and the vendor docs behind it. |
+| [Backfill Planner](https://jagadeshjamjala.github.io/dataengtools/lab/backfill-planner/) | Chunks a date range, estimates the duration and finish time (around a blackout window), and writes Airflow 2, Airflow 3, dbt or rerun-safe SQL for each chunk. |
+| [Why Don't They Match?](https://jagadeshjamjala.github.io/dataengtools/lab/mismatch/) | Compares two CSV or Parquet files and explains why rows differ: spaces, NULL vs blank, case, leading zeros, date formats, time zones, rounding, truncation, sign or scale. What it can't explain, it says so. |
 
 Paste SQL, a command, or drop two files on the home page and it suggests the right tool.
 

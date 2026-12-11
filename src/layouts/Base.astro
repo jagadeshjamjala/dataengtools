@@ -38,6 +38,7 @@ const base = import.meta.env.BASE_URL;
     <a class="skip" href="#main">Skip to content</a>
     <header class="top">
       <a class="brand" href={base}>{config.name}</a>
+      <nav aria-label="Sections"><a href={`${base}lab/`} aria-current={Astro.url.pathname.startsWith(`${base}lab/`) ? 'page' : undefined}>Lab</a></nav>
       <div class="top-actions">
         <CommandPalette client:idle base={base} />
         <ThemeToggle client:idle />

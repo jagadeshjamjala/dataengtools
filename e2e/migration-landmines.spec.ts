@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 // The page is server-rendered; wait until React has hydrated the tool before interacting.
 async function open(page: Page) {
-  await page.goto('tools/migration-landmines/');
+  await page.goto('lab/migration-landmines/');
   await page.locator('.lm[data-ready]').waitFor();
 }
 
@@ -54,13 +54,13 @@ test('home hands pasted SQL to the tool in memory, without a reload or the SQL i
   await page.evaluate(() => ((window as unknown as { marker: number }).marker = 42));
   await page.getByLabel('Paste SQL or a command, or drop files.').fill(ACCEPTANCE);
   await page.getByRole('button', { name: 'Open Migration Landmines' }).click();
-  await expect(page).toHaveURL(/\/dataengtools\/tools\/migration-landmines\/$/);
+  await expect(page).toHaveURL(/\/dataengtools\/lab\/migration-landmines\/$/);
   await expect(page.getByLabel('SQL', { exact: true })).toHaveValue(ACCEPTANCE);
   await expect(page.locator('.lm-finding:not(.grouped)')).toHaveCount(3);
   expect(await page.evaluate(() => (window as unknown as { marker?: number }).marker)).toBe(42); // same document
   expect(page.url()).not.toContain('SEL');
   await page.goBack();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText("Tools for the data day you're actually having.");
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Discover. Understand. Build.');
 });
 
 test('fits a 375px phone', async ({ page }) => {

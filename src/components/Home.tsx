@@ -1,21 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { config } from '../config';
-import { moments, toolById, tools, toolUrl } from '../registry';
+import { toolById, toolUrl } from '../registry';
 import { detect } from '../lib/detect';
-import { getFavorites, toggleFavorite } from '../lib/prefs';
 import PasteBox, { type PasteValue } from './PasteBox';
-import ToolCard from './ToolCard';
+import ToolGroups from './ToolGroups';
 import ToolMount, { hasUI } from './ToolMount';
 
 export default function Home({ base }: { base: string }) {
   const [input, setInput] = useState<PasteValue>({ text: '', files: [] });
   const [opened, setOpened] = useState<string | null>(null);
-  const [favs, setFavs] = useState<string[]>([]);
   const suggestions = useMemo(() => detect(input), [input]);
   const hasInput = input.text.trim() !== '' || input.files.length > 0;
 
   useEffect(() => {
-    setFavs(getFavorites());
     // Back button closes a tool opened in place.
     const onPop = () => setOpened(null);
     addEventListener('popstate', onPop);
@@ -37,6 +34,7 @@ export default function Home({ base }: { base: string }) {
   return (
     <>
       <h1>{config.tagline}</h1>
+      <p className="lead">{config.description}</p>
       <PasteBox value={input} onChange={setInput} />
       {hasInput && (
         <section aria-live="polite" className="suggest">
@@ -69,30 +67,13 @@ export default function Home({ base }: { base: string }) {
           )}
         </section>
       )}
-      {moments.map((m) => {
-        const list = tools.filter((t) => t.moment === m.id);
-        return (
-          list.length > 0 && (
-            <section key={m.id} aria-labelledby={`m-${m.id}`}>
-              <h2 id={`m-${m.id}`}>{m.label}</h2>
-              <ul className="cards">
-                {list.map((t) => (
-                  <ToolCard
-                    key={t.id}
-                    tool={t}
-                    base={base}
-                    favorite={favs.includes(t.id)}
-                    onToggleFavorite={() => {
-                      toggleFavorite(t.id);
-                      setFavs(getFavorites());
-                    }}
-                  />
-                ))}
-              </ul>
-            </section>
-          )
-        );
-      })}
+      <section aria-labelledby="lab-h" className="section">
+        <h2 id="lab-h">
+          <a href={`${base}lab/`}>DE Tools Lab</a>
+        </h2>
+        <p className="muted">Small tools for real engineering problems. Each one explains the reason, not just the difference.</p>
+        <ToolGroups base={base} level={3} />
+      </section>
     </>
   );
 }

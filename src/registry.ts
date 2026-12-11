@@ -75,5 +75,8 @@ export const toolById = (id: string) => tools.find((t) => t.id === id);
 /** Where a tool opens, or null if it can't be opened yet. */
 export function toolUrl(t: Tool, base: string): string | null {
   if (t.status !== 'live') return null;
-  return t.href ?? `${base}tools/${t.id}/`;
+  return t.href ?? `${base}lab/${t.id}/`;
 }
+
+/** Tools with a page in this repo. Their pre-Lab URLs (/tools/<id>/) redirect, so shared links keep working. */
+export const pagedTools = () => tools.filter((t) => t.status === 'live' && !t.href);

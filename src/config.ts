@@ -1,8 +1,8 @@
 // Single place for names and URLs, so the site can be renamed by editing this file.
 export const config = {
   name: 'DataEngTools',
-  tagline: "Tools for the data day you're actually having.",
-  description: 'Free browser tools for the problems data engineers hit every day. Runs in your browser; nothing is uploaded.',
+  tagline: 'Discover. Understand. Build.',
+  description: 'Practical tools for the problems data engineers hit every day. Free, no login, and nothing you paste or drop leaves your browser.',
   // GitHub Pages without a custom domain serves from /<repo>/. With a custom domain: site = 'https://domain', base = '/'.
   site: 'https://jagadeshjamjala.github.io',
   base: '/dataengtools/',

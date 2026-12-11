@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 async function open(page: Page) {
-  await page.goto('tools/mismatch/');
+  await page.goto('lab/mismatch/');
   await page.locator('.mm[data-ready]').waitFor();
   await expect(page.getByText('File engine ready')).toBeVisible({ timeout: 30_000 });
 }
@@ -65,7 +65,7 @@ test('home hands two dropped files to the tool', async ({ page }) => {
   await page.waitForLoadState('networkidle');
   await page.getByText('Choose files').setInputFiles(['e2e/fixtures/customers.parquet', 'e2e/fixtures/customers.csv']);
   await page.getByRole('button', { name: "Open Why Don't They Match?" }).click();
-  await expect(page).toHaveURL(/\/tools\/mismatch\/$/);
+  await expect(page).toHaveURL(/\/lab\/mismatch\/$/);
   await expect(page.getByText(/customers\.csv: 3 rows, 4 columns/)).toBeVisible({ timeout: 30_000 });
 });
 

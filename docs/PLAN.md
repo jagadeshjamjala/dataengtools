@@ -276,9 +276,10 @@ Accounts, backend, AI features, live database connections, other migration targe
 
 ---
 
-## Status and how to resume (updated 2026-12-10)
+## Status and how to resume (updated 2026-12-11)
 
-**All five phases (0 to 4) are built, tested, committed and deployed.**
+**Phases 0 to 5 are built, tested, committed and deployed.** Phase 5 started the Lab + Radar restructure
+(see "Restructure: Lab + Radar" below); **next is Phase 6, Radar v1.**
 
 - Live site: https://jagadeshjamjala.github.io/dataengtools/
 - Repo: https://github.com/jagadeshjamjala/dataengtools (branch `main`; every push runs tests and deploys)
@@ -354,3 +355,65 @@ tested** (`e2e/offline.spec.ts`). Every sitemap page passes a 375px phone check.
 
 Other migration targets (BigQuery, Databricks), more source dialects (Oracle, from the dialect skill), a custom
 domain (`config.site` / `config.base` plus a CNAME), and a fourth tool through the registry and one folder.
+
+---
+
+## Restructure: Lab + Radar (decided 2026-12-11)
+
+Source: `DE_Tools_Lab_and_Radar_Strategy.pdf` (owner's strategy). Decisions:
+**A1, no AI** (explanations come from templates; findings are plain data, so an opt-in AI layer can be added later
+as its own phase); name stays **DataEngTools**; **Migration Landmines and Backfill Planner stay** in the Lab;
+Radar starts from the PDF's 25 minus Floci (no URL), licenses verified against the actual LICENSE files, and
+**each batch reviewed by Jagadesh before it publishes**. The standing rules (no AI calls, CSP) are unchanged.
+
+Site: `/` home (paste box + both sections) · `/lab/` and `/lab/<id>/` tools · `/radar/` and `/radar/<id>/`
+profiles · old `/tools/<id>/` URLs redirect.
+
+### Phase 5: Lab + Radar shell (no new tools)
+Done when:
+- [x] Tools live at `/lab/<id>/`; every old `/tools/<id>/` URL lands on the new page
+- [x] `/lab/` index lists the Lab tools by moment; header links to it
+- [x] All existing browser tests pass at the new URLs; home passes phone, CSP and offline checks
+
+### Phase 6: Radar v1 (10 profiles)
+Schema-validated profile files (`src/content/radar/<id>.yaml`): problem, replace/complement, use case, try first,
+**when I wouldn't choose this**, difficulty, interfaces, execution, license (name, file link, OSI-approved, kind,
+free edition, commercial features, restrictions), sources, last verified. Search (name, category, problem),
+filters (difficulty, license kind, execution), "Suggest a tool" and "Report outdated info" forms, a stale badge
+after 180 days. First 10: DuckDB, PostgreSQL, dlt, dbt Core, SQLMesh, Airflow, Dagster, Great Expectations, Kafka, Iceberg.
+Done when:
+- [ ] A profile with a missing required field fails the build (tested)
+- [ ] Search and filters work by keyboard and on a 375px phone
+- [ ] Every license field links to the real license file; Jagadesh reviewed the batch
+
+### Phase 7: Radar to 25+, "I want to solve…", cross-links
+Done when:
+- [ ] 25 or more verified profiles (reviewed in batches)
+- [ ] Each "I want to solve…" choice returns at least one profile
+- [ ] Each Lab tool lists at least 2 related Radar profiles; matching profiles link "Try it in the Lab"
+
+### Phase 8: File Difference Investigator (upgrade of Why Don't They Match?)
+JSON/NDJSON input (DuckDB reads it), type-mismatch findings, per-column distribution shift, and where a numeric
+difference is concentrated (for example in duplicate keys). Old URL redirects.
+Done when:
+- [ ] Fixture pairs for JSON, a type mismatch and a distribution shift each pass
+- [ ] 100,000 rows still under 10 s; zero requests after files are dropped
+
+### Phase 9: Join Explosion Detective
+Two inputs + join keys → rows before/after, relationship (1:1, 1:N, N:1, N:M), duplicate keys with fan-out,
+unmatched rows per side, inflation of a chosen numeric column, grain mismatch in plain words; plus a no-files mode
+that writes the checks as SQL.
+Done when:
+- [ ] A fixture per relationship type; an inflated-revenue fixture reports the exact inflation
+- [ ] 100,000 × 10,000 rows in under 10 s
+
+### Phase 10: Pipeline Error Translator (catalog, no AI)
+Known errors (Airflow, Spark, Snowflake, Postgres, dbt, Python) as data files: pattern, plain meaning, likely
+causes each with what would confirm it, diagnostic steps, fixed example, doc link.
+Done when:
+- [ ] About 40 errors, each with a doc link and a test
+- [ ] An unknown error gets an honest "not recognized" answer with the context that would help
+
+### Later (not in the MVP)
+Optional AI explanation layer (user's own key, findings only), CSV Health Check, Data Quality Rule Generator,
+Tool Comparison, Alternative Finder, Stack Builder, Experiments.

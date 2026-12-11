@@ -19,6 +19,7 @@ resume). Work one phase at a time, commit, then stop for review. The name and UR
 - `src/config.ts` name, site/base, sister links · `src/registry.ts` the single list of tools
 - `src/lib/detect.ts` paste-box detection (pure) · `src/lib/prefs.ts` stored prefs + ranking/search (pure parts tested)
 - `src/components/` Home (paste box + grouped cards, opens a tool in place with input in memory), CommandPalette, ToolCard, ToolShell, ToolMount
+- Site sections: Lab (`/lab/<id>/`, the tools; old `/tools/<id>/` URLs redirect via `astro.config.ts`) and Radar (open-source directory, Phase 6+). No AI in either (owner's decision A1).
 - Adding a tool: one registry entry + `src/tools/<id>/ui.tsx` (default export, prop `initialInput`). Set `status: 'live'` to publish it. Tools hosted elsewhere set `href` and get no page.
 - Never invent URLs for SQL Flow Diagram, SkillSpider or DE Anatomy: ask the owner.
 
