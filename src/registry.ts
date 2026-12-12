@@ -47,6 +47,19 @@ export const tools: Tool[] = [
     ],
   },
   {
+    id: 'join-explosion',
+    name: 'Join Explosion Detective',
+    oneLiner: 'Why did the join multiply my rows, or inflate revenue?',
+    moment: 'numbers-wrong',
+    keywords: ['join', 'fan-out', 'fanout', 'duplicates', 'cardinality', 'grain', 'inflated', 'many-to-many', 'row count'],
+    status: 'live',
+    related: [
+      { id: 'dbt', why: "Its unique and relationships tests catch repeated and orphan keys before they reach a join." },
+      { id: 'duckdb', why: 'Run the same checks yourself with SQL on local files, using the queries from "Can\'t export data?".' },
+      { id: 'great-expectations', why: 'Add a uniqueness expectation on the join key so a new duplicate fails the pipeline instead of the dashboard.' },
+    ],
+  },
+  {
     id: 'backfill-planner',
     name: 'Backfill Planner',
     oneLiner: 'Know how long the backfill takes, and how to rerun it safely, before you start.',

@@ -278,8 +278,9 @@ Accounts, backend, AI features, live database connections, other migration targe
 
 ## Status and how to resume (updated 2026-12-11)
 
-**Phases 0 to 8 are built, tested and deployed** (Radar: 27 profiles approved by Jagadesh; Phase 8 upgraded
-Why Don't They Match? into the File Difference Investigator). **Next is Phase 9:** Join Explosion Detective.
+**Phases 0 to 9 are built, tested and deployed** (Radar: 27 profiles approved by Jagadesh; Phase 8 upgraded
+Why Don't They Match? into the File Difference Investigator). Phase 9 added the Join Explosion Detective (`/lab/join-explosion/`).
+**Next is Phase 10:** Pipeline Error Translator.
 
 - Live site: https://jagadeshjamjala.github.io/dataengtools/
 - Repo: https://github.com/jagadeshjamjala/dataengtools (branch `main`; every push runs tests and deploys)
@@ -404,8 +405,8 @@ Two inputs + join keys → rows before/after, relationship (1:1, 1:N, N:1, N:M),
 unmatched rows per side, inflation of a chosen numeric column, grain mismatch in plain words; plus a no-files mode
 that writes the checks as SQL.
 Done when:
-- [ ] A fixture per relationship type; an inflated-revenue fixture reports the exact inflation
-- [ ] 100,000 × 10,000 rows in under 10 s
+- [x] A fixture per relationship type; an inflated-revenue fixture reports the exact inflation
+- [x] 100,000 × 10,000 rows in under 10 s
 
 ### Phase 10: Pipeline Error Translator (catalog, no AI)
 Known errors (Airflow, Spark, Snowflake, Postgres, dbt, Python) as data files: pattern, plain meaning, likely

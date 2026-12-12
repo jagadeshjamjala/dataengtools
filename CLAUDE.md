@@ -29,6 +29,10 @@ resume). Work one phase at a time, commit, then stop for review. The name and UR
 - New or changed profiles are reviewed by the owner before they are pushed.
 - Lab ↔ Radar links live only in `registry.ts` (`related` on a tool, with a `why`); profile pages derive "Try it in the Lab" from it. Every live Lab tool needs 2+ related profiles and every problem chip 1+ profile (tested).
 
+## Join Explosion Detective (src/tools/join-explosion)
+- `logic/analyze.ts` is pure and exact: rows after = Σ left×right per key; NULL keys never match (kept by LEFT, dropped by INNER). Relationship is judged on keys that actually match. Measure is from the left table: after = before + duplicates + (INNER) unmatched.
+- Reuses the mismatch tool's engine (`../mismatch/engine`), types and fixtures helpers; no worker (analysis is a single hash pass).
+
 ## Migration Landmines (src/tools/migration-landmines)
 - `logic/tokenize.ts` drops comments and keeps strings as tokens, so rules match tokens and never fire inside a comment or string. `logic/ctx.ts` classifies operands (int/dec/str) using DDL from `logic/ddl.ts`.
 - Rules live in `rules/teradata.ts` and `rules/sqlserver.ts` (shared detectors in `rules/detectors.ts`, evidence URLs in `rules/docs.ts`). Only `verified: true` rules ship; set it only with a vendor-docs link or a Snowflake trial run. TD07 is unverified (Snowflake side undocumented).

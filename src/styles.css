@@ -164,3 +164,11 @@ kbd { font-size: 0.75em; border: 1px solid var(--line); border-radius: 4px; padd
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 .mm-nested { margin-top: 2rem; padding-left: 1rem; border-left: 3px solid var(--line); }
 .mm-nested h2 { font-size: 1.15rem; }
+/* Join Explosion Detective */
+.je-keys { border: 0; padding: 0; margin: 0 0 1rem; }
+.je-keys legend { font-weight: 600; margin-bottom: 0.5rem; }
+.je-key { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 0.5rem; }
+.je-key select, .je-options select { font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); max-width: 100%; }
+.je-options { display: flex; flex-wrap: wrap; gap: 1rem; }
+.je-options label { display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; }
+.je-head { font-size: 1.1rem; }

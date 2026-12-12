@@ -9,6 +9,7 @@ Discover. Understand. Build. Practical tools for the problems data engineers hit
 | Lab tool | What it does |
 |---|---|
 | [Migration Landmines](https://jagadeshjamjala.github.io/dataengtools/lab/migration-landmines/) | Finds Teradata or SQL Server SQL that will run fine on Snowflake and return a different answer. Each finding says what each engine does, shows a tiny example, a fix, and the vendor docs behind it. |
+| [Join Explosion Detective](https://jagadeshjamjala.github.io/dataengtools/lab/join-explosion/) | Give it the two tables and the join keys. It tells you exactly how many rows the join adds or drops, the relationship (1:1, 1:N, N:1, N:M), which keys fan out, why the right table repeats keys (history, exact duplicates), and how much a total like revenue is inflated. Also writes the same checks as SQL. |
 | [Backfill Planner](https://jagadeshjamjala.github.io/dataengtools/lab/backfill-planner/) | Chunks a date range, estimates the duration and finish time (around a blackout window), and writes Airflow 2, Airflow 3, dbt or rerun-safe SQL for each chunk. |
 | [File Difference Investigator](https://jagadeshjamjala.github.io/dataengtools/lab/mismatch/) | Compares two CSV, Parquet or JSON files and explains why rows differ: spaces, NULL vs blank, case, leading zeros, date formats, time zones, rounding, truncation, sign or scale. It also reports type mismatches, shifts in NULL rates and averages, and exactly where a numeric total's difference comes from. What it can't explain, it says so. |
 
