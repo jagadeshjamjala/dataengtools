@@ -8,3 +8,7 @@ updates:
     directory: /
     schedule: { interval: monthly }
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: '@playwright/test' # pinned: newer Chromium doesn't support macOS 13
+      - dependency-name: typescript # pinned: astro check needs TypeScript 6
+        update-types: ['version-update:semver-major']
