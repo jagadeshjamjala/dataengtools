@@ -2,6 +2,7 @@
 import { isNum, parseTs, scaleOf } from './parse';
 import type { Cell, Pair, Table } from './types';
 import { columnProfiles, typeMismatches, type ColumnProfile, type TypeMismatch } from './profile';
+import { childTable, itemKey, listColumns, POSITION } from './nested';
 
 export type Sample = { key: string[]; a: Cell; b: Cell };
 export type CauseId = 'spaces' | 'null-blank' | 'case' | 'leading-zeros' | 'date-format' | 'time-zone' | 'rounding' | 'truncated' | 'sign-scale';
@@ -20,6 +21,8 @@ export type Report = {
   types: TypeMismatch[];
   profiles: ColumnProfile[];
   totals: Breakdown[];
+  /** Columns holding lists of objects, compared item by item. itemKey is a field name, or '#' for list position. */
+  nested: { a: string; b: string; itemKey: string; report: Report }[];
 };
 
 const SAMPLES = 5;
@@ -97,7 +100,7 @@ const NORMALIZERS: [KeyFix['reason'], (v: string) => string][] = [
   ['combined', (v) => { const t = v.trim().toUpperCase(); return /^\d+$/.test(t) ? t.replace(/^0+(?=\d)/, '') : t; }],
 ];
 
-export function compare(a: Table, b: Table, keys: Pair[], mapping: Pair[]): Report {
+export function compare(a: Table, b: Table, keys: Pair[], mapping: Pair[], depth = 0): Report {
   const mappedA = new Set(mapping.map((p) => p[0]));
   const mappedB = new Set(mapping.map((p) => p[1]));
   const schema = { onlyA: a.columns.filter((c) => !mappedA.has(c)), onlyB: b.columns.filter((c) => !mappedB.has(c)) };
@@ -144,9 +147,12 @@ export function compare(a: Table, b: Table, keys: Pair[], mapping: Pair[]): Repo
   }
 
   const keyCols = new Set(keys.map((k) => k[0]));
+  // Lists of objects are compared item by item below instead of as one block of text (two levels deep at most).
+  const lists = depth < 2 ? listColumns(a, b, mapping, keyCols) : [];
+  const listCols = new Set(lists.map((l) => l[0]));
   const columns: ColumnResult[] = [];
   for (const [ca, cb] of mapping) {
-    if (keyCols.has(ca)) continue;
+    if (keyCols.has(ca) || listCols.has(ca)) continue;
     const va = a.data[a.columns.indexOf(ca)];
     const vb = b.data[b.columns.indexOf(cb)];
     const diffs: Diff[] = [];
@@ -182,7 +188,21 @@ export function compare(a: Table, b: Table, keys: Pair[], mapping: Pair[]): Repo
     if (Math.abs(sumA - sumB) >= 0.5 * 10 ** -p.scale) totals.push({ a: p.a, b: p.b, sumA, sumB, scale: p.scale, parts: parts.filter((x) => Math.abs(x.amount) >= 0.5 * 10 ** -p.scale) });
   }
 
-  return { rows: { a: a.rows, b: b.rows }, schema, duplicates, orphans, matched: pairs.length, columns, types: typeMismatches(a, b, mapping), profiles, totals };
+  const nested = lists.map(([ca, cb]) => {
+    // Child key columns use A's key names on both sides, so they pair up.
+    const renameB = (t: Table): Table => ({ ...t, columns: t.columns.map((c) => keys.find((k) => k[1] === c)?.[0] ?? c) });
+    const childA = childTable(a, ca, keys.map((k) => k[0]), `${a.name} › ${ca}`);
+    const childB = renameB(childTable(b, cb, keys.map((k) => k[1]), `${b.name} › ${cb}`));
+    const ik = itemKey(childA, childB, keys.map((k) => k[0]));
+    // Items matched by a field: their list position is not data, so leave it out entirely.
+    const dropPos = (t: Table): Table => (ik === POSITION ? t : { ...t, columns: t.columns.filter((c) => c !== POSITION), data: t.data.filter((_, i) => t.columns[i] !== POSITION) });
+    const [x, y] = [dropPos(childA), dropPos(childB)];
+    const childKeys: Pair[] = [...keys.map((k) => [k[0], k[0]] as Pair), [ik, ik]];
+    return { a: ca, b: cb, itemKey: ik, report: compare(x, y, childKeys, suggestMapping(x, y), depth + 1) };
+  });
+
+  const types = typeMismatches(a, b, mapping.filter(([c]) => !listCols.has(c)));
+  return { rows: { a: a.rows, b: b.rows }, schema, duplicates, orphans, matched: pairs.length, columns, types, profiles, totals, nested };
 }
 
 const num = (v: Cell) => (v !== null && isNum(v) ? Number(v) : 0);

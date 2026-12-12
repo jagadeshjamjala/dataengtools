@@ -162,3 +162,5 @@ kbd { font-size: 0.75em; border: 1px solid var(--line); border-radius: 4px; padd
 .profile p, .card p { overflow-wrap: anywhere; }
 .mm-scroll { overflow-x: auto; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
+.mm-nested { margin-top: 2rem; padding-left: 1rem; border-left: 3px solid var(--line); }
+.mm-nested h2 { font-size: 1.15rem; }

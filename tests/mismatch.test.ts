@@ -135,7 +135,7 @@ describe('JSON input', () => {
     const t = parseJson('{\n  "customer_id": 7,\n  "address": {\n    "zip": "06103"\n  },\n  "orders": [\n    { "order_id": "A-1", "amount": 120.50 }\n  ]\n}\n', 'c.json');
     expect(t.rows).toBe(1);
     expect(t.columns).toEqual(['customer_id', 'address.zip', 'orders']);
-    expect(t.data.map((c) => c[0])).toEqual(['7', '06103', '[{"order_id":"A-1","amount":120.5}]']);
+    expect(t.data.map((c) => c[0])).toEqual(['7', '06103', '[{"order_id":"A-1","amount":120.50}]']); // numbers in lists keep their written form
   });
   it('reads NDJSON and says which line is broken', () => {
     expect(parseJson('{"a":1}\n\n{"a":2}\n', 'x.ndjson').data[0]).toEqual(['1', '2']);
@@ -151,6 +151,45 @@ describe('JSON input', () => {
     const strip = (r: ReturnType<typeof compare>) => JSON.stringify(r);
     expect(strip(compare(ja, jb, keys, suggestMapping(ja, jb)))).toBe(strip(compare(a, b, keys, suggestMapping(a, b))));
     expect(toCsv(a).length).toBeGreaterThan(0);
+  });
+});
+
+describe('lists of objects (nested JSON)', () => {
+  const rec = (id: number, zip: string, orders: [string, string, string][]) =>
+    JSON.stringify({ customer_id: id, zip, orders: orders.map(([order_id, amount, status]) => ({ order_id, amount: Number(amount), status })) })
+      .replace(/"amount":(\d+)/g, (m, x) => m); // amounts stay numbers
+  const A = [rec(1001, '06103', [['A-501', '120.5', 'shipped'], ['A-502', '75', 'pending']]), rec(1002, '06110', [['B-1', '10', 'shipped']])].join('\n');
+  const B = [rec(1001, '06105', [['A-502', '75', 'pending'], ['A-501', '120.5', 'delivered'], ['A-503', '5', 'new']]), rec(1002, '06110', [['B-1', '10', 'SHIPPED']])].join('\n');
+  const a = parseJson(A, 'v1.ndjson');
+  const b = parseJson(B, 'v2.ndjson');
+  const r = compare(a, b, [['customer_id', 'customer_id']], suggestMapping(a, b));
+
+  it('compares list items by their id, not their position, and keeps the list out of the parent diff', () => {
+    expect(r.columns.map((c) => c.a)).toEqual(['zip']);
+    expect(r.nested.map((n) => [n.a, n.itemKey])).toEqual([['orders', 'order_id']]);
+    const items = r.nested[0].report;
+    expect([items.rows, items.matched, items.orphans.onlyB, items.orphans.samplesB]).toEqual([{ a: 3, b: 4 }, 3, 1, [['1001', 'A-503']]]);
+    const status = items.columns.find((c) => c.a === 'status')!;
+    expect(summarize(status)).toBe('2 rows differ in status. 1 (50%) upper/lower case. 1 unexplained.');
+    expect(status.unexplained.samples).toEqual([{ key: ['1001', 'A-501'], a: 'shipped', b: 'delivered' }]);
+    expect(items.schema).toEqual({ onlyA: [], onlyB: [] }); // list position is not reported as a column
+    expect(items.totals[0]).toMatchObject({ a: 'amount', parts: [{ label: 'Keys only in B', amount: -5 }] });
+  });
+
+  it('falls back to list position when no field identifies items, and says so', () => {
+    const x = parseJson('{"id":1,"tags":[{"t":"a"},{"t":"a"}]}', 'x.json');
+    const y = parseJson('{"id":1,"tags":[{"t":"a"},{"t":"b"}]}', 'y.json');
+    const n = compare(x, y, [['id', 'id']], suggestMapping(x, y)).nested[0];
+    expect(n.itemKey).toBe('#');
+    expect(n.report.columns[0].unexplained.samples).toEqual([{ key: ['1', '2'], a: 'a', b: 'b' }]);
+    expect(toMarkdown(compare(x, y, [['id', 'id']], suggestMapping(x, y)), 'x', 'y')).toContain('matched on position in the list');
+  });
+
+  it('leaves lists of plain values (tags) as text', () => {
+    const x = parseJson('{"id":1,"tags":["premium","news"]}', 'x.json');
+    const y = parseJson('{"id":1,"tags":["premium"]}', 'y.json');
+    const rr = compare(x, y, [['id', 'id']], suggestMapping(x, y));
+    expect([rr.nested.length, rr.columns.map((c) => c.a)]).toEqual([0, ['tags']]);
   });
 });
 

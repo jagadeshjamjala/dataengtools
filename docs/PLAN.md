@@ -393,7 +393,7 @@ Done when:
 - [x] Each Lab tool lists at least 2 related Radar profiles; matching profiles link "Try it in the Lab"
 
 ### Phase 8: File Difference Investigator (upgrade of Why Don't They Match?)
-JSON/NDJSON input (DuckDB reads it), type-mismatch findings, per-column distribution shift, and where a numeric
+JSON input (array, single object or NDJSON; nested lists of objects compared item by item, matched on an item id), type-mismatch findings, per-column distribution shift, and where a numeric
 difference is concentrated (for example in duplicate keys). Renamed in the UI only: id and URL stay `mismatch`, so no redirect is needed.
 Done when:
 - [x] Fixture pairs for JSON, a type mismatch and a distribution shift each pass

@@ -56,6 +56,30 @@ function singleObject(body: string, reviver: (this: unknown, k: string, v: unkno
 
 const isNum = (v: unknown): v is { __num: string } => !!v && typeof v === 'object' && '__num' in v;
 
+/** JSON text that keeps each number exactly as written in the source. */
+function toJsonText(v: unknown): string {
+  if (isNum(v)) return v.__num;
+  if (Array.isArray(v)) return `[${v.map(toJsonText).join(',')}]`;
+  if (v && typeof v === 'object') return `{${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}:${toJsonText(x)}`).join(',')}}`;
+  return JSON.stringify(v ?? null);
+}
+
+/** Parses JSON text (e.g. a list column), keeping number source text where the browser supports it. */
+export function parseValue(text: string): unknown {
+  return JSON.parse(text, function (this: unknown, _k: string, v: unknown, ctx?: Ctx) {
+    return typeof v === 'number' && ctx?.source ? { __num: ctx.source } : v;
+  } as (this: unknown, k: string, v: unknown) => unknown);
+}
+
+/** One JSON object as flat column → cell pairs (nested objects become dotted names). */
+export function flattenRecord(obj: Record<string, unknown>): Map<string, Cell> {
+  const out = new Map<string, Cell>();
+  flatten(obj, '', out);
+  return out;
+}
+
+export const isPlainObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v) && !isNum(v);
+
 function flatten(obj: Record<string, unknown>, prefix: string, out: Map<string, Cell>) {
   for (const [k, v] of Object.entries(obj)) {
     const key = prefix + k;
@@ -63,7 +87,7 @@ function flatten(obj: Record<string, unknown>, prefix: string, out: Map<string, 
     else if (isNum(v)) out.set(key, v.__num);
     else if (typeof v === 'number' || typeof v === 'boolean') out.set(key, String(v));
     else if (typeof v === 'string') out.set(key, v);
-    else if (Array.isArray(v)) out.set(key, JSON.stringify(v, (_, x) => (isNum(x) ? Number(x.__num) : x)));
+    else if (Array.isArray(v)) out.set(key, toJsonText(v));
     else flatten(v as Record<string, unknown>, `${key}.`, out);
   }
 }

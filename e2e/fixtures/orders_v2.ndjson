@@ -1,0 +1,2 @@
+{"customer_id": 1001, "name": "Ava Patel", "orders": [{"order_id": "A-502", "amount": 75.00, "status": "pending"}, {"order_id": "A-501", "amount": 120.50, "status": "delivered"}]}
+{"customer_id": 1002, "name": "Liam Chen", "orders": [{"order_id": "B-1", "amount": 10.00, "status": "shipped"}]}

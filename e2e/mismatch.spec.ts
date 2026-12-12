@@ -50,6 +50,18 @@ test('a JSON file compares against a CSV, with zero requests', async ({ page }) 
   expect(requests).toEqual([]);
 });
 
+test('nested lists are compared item by item', async ({ page }) => {
+  await open(page);
+  await page.getByLabel('File A (CSV, Parquet or JSON)').setInputFiles(['e2e/fixtures/orders_v1.ndjson', 'e2e/fixtures/orders_v2.ndjson']);
+  await expect(page.getByText(/orders_v1\.ndjson: 2 rows/)).toBeVisible();
+  await page.getByRole('button', { name: 'Compare', exact: true }).click();
+  const items = page.getByRole('region', { name: /^Items in orders: one row per item, matched on order_id/ });
+  await expect(items.getByText('1 row differs in status. 1 unexplained.')).toBeVisible();
+  await expect(items.getByRole('cell', { name: '1001 · A-501' })).toBeVisible();
+  await expect(items.getByRole('cell', { name: '‘delivered’' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Report' }).getByText(/differs in orders/)).toHaveCount(0); // not one block of text
+});
+
 test('two 100,000-row CSVs finish in under 10 seconds', async ({ page }) => {
   test.setTimeout(60_000);
   const n = 100_000;

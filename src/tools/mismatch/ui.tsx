@@ -218,7 +218,7 @@ function CauseView({ c }: { c: Cause }) {
   );
 }
 
-function ReportView({ r }: { r: Report }) {
+function ReportView({ r, label }: { r: Report; label?: string }) {
   const facts = useMemo(() => {
     const f: string[] = [`${r.rows.a.toLocaleString()} rows in A, ${r.rows.b.toLocaleString()} in B. ${r.matched.toLocaleString()} keys appear exactly once on both sides and were compared.`];
     if (r.schema.onlyA.length || r.schema.onlyB.length) f.push(`Columns only in A: ${r.schema.onlyA.join(', ') || 'none'}. Only in B: ${r.schema.onlyB.join(', ') || 'none'}.`);
@@ -227,8 +227,8 @@ function ReportView({ r }: { r: Report }) {
     return f;
   }, [r]);
   return (
-    <section aria-label="Report" className="mm-report">
-      <h2>What we found</h2>
+    <section aria-label={label ?? 'Report'} className={label ? 'mm-report mm-nested' : 'mm-report'}>
+      <h2>{label ?? 'What we found'}</h2>
       <ul>{facts.map((f) => <li key={f}>{f}</li>)}</ul>
       {r.duplicates.a.samples.length + r.duplicates.b.samples.length > 0 && (
         <details><summary>Duplicate key samples</summary><p>A: {r.duplicates.a.samples.map(keyText).join('; ') || 'none'}</p><p>B: {r.duplicates.b.samples.map(keyText).join('; ') || 'none'}</p></details>
@@ -269,6 +269,13 @@ function ReportView({ r }: { r: Report }) {
             {c.unexplained.count > 0 ? <Samples rows={c.unexplained.samples} /> : <span className="muted"> (every difference has a likely cause)</span>}
           </div>
         </article>
+      ))}
+      {r.nested.map((n) => (
+        <ReportView
+          key={n.a}
+          r={n.report}
+          label={`Items in ${n.a}: one row per item, matched on ${n.itemKey === '#' ? 'their position in the list (no field identifies them)' : n.itemKey}`}
+        />
       ))}
       <ProfilesView profiles={r.profiles} />
     </section>

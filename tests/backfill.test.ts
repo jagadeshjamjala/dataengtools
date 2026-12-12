@@ -114,19 +114,21 @@ describe('property: chunks never overlap or leave gaps', () => {
   it('holds for 2,000 random ranges', () => {
     let seed = 42;
     const rnd = (n: number) => ((seed = (seed * 1103515245 + 12345) % 2 ** 31), seed % n);
+    // Collect problems and assert once: ~300k separate expect() calls were slow enough to time out under load.
+    const bad: string[] = [];
     for (let k = 0; k < 2000; k++) {
       const s = toDays('2020-01-01') + rnd(3000);
       const e = s + 1 + rnd(800);
       const size = (['day', 'week', 'month'] as const)[rnd(3)];
       const c = chunkRange(fromDays(s), fromDays(e), size);
-      expect(c[0].start).toBe(fromDays(s));
-      expect(c.at(-1)!.end).toBe(fromDays(e));
+      const at = `${fromDays(s)}..${fromDays(e)} ${size}`;
+      if (c[0].start !== fromDays(s) || c.at(-1)!.end !== fromDays(e)) bad.push(`${at}: ends`);
       for (let j = 0; j < c.length; j++) {
-        expect(toDays(c[j].end) - toDays(c[j].start)).toBe(c[j].days);
-        expect(c[j].days).toBeGreaterThan(0);
-        if (j > 0) expect(c[j].start).toBe(c[j - 1].end);
+        if (toDays(c[j].end) - toDays(c[j].start) !== c[j].days || c[j].days <= 0) bad.push(`${at}: chunk ${j} size`);
+        if (j > 0 && c[j].start !== c[j - 1].end) bad.push(`${at}: gap before chunk ${j}`);
       }
     }
+    expect(bad).toEqual([]);
   });
 });
 
