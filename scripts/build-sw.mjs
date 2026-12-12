@@ -48,8 +48,8 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin || !url.pathname.startsWith(BASE)) return;
   if (req.mode === 'navigate') {
-    // Pages: network first so deploys show up, our cache when offline.
-    e.respondWith(fetch(req).then((res) => keep(req, res)).catch(() => ours(req).then((r) => r || ours(new Request(BASE)))));
+    // Pages: network first, revalidated (GitHub Pages sends max-age=600), so a deploy shows on the next load; our cache when offline.
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then((res) => keep(req, res)).catch(() => ours(req).then((r) => r || ours(new Request(BASE)))));
     return;
   }
   // Assets: hashed or versioned with this worker, so cache first.
