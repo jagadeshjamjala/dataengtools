@@ -1,4 +1,4 @@
-export type Moment = 'migrating' | 'numbers-wrong' | 'backfilling' | 'understanding' | 'learning';
+export type Moment = 'migrating' | 'numbers-wrong' | 'failing' | 'backfilling' | 'understanding' | 'learning';
 
 export type Tool = {
   id: string;
@@ -14,6 +14,7 @@ export type Tool = {
 export const moments: { id: Moment; label: string }[] = [
   { id: 'migrating', label: "I'm migrating" },
   { id: 'numbers-wrong', label: "Numbers don't match" },
+  { id: 'failing', label: 'My pipeline failed' },
   { id: 'backfilling', label: "I'm backfilling" },
   { id: 'understanding', label: 'What does this query do?' },
   { id: 'learning', label: "I'm learning" },
@@ -57,6 +58,19 @@ export const tools: Tool[] = [
       { id: 'dbt', why: "Its unique and relationships tests catch repeated and orphan keys before they reach a join." },
       { id: 'duckdb', why: 'Run the same checks yourself with SQL on local files, using the queries from "Can\'t export data?".' },
       { id: 'great-expectations', why: 'Add a uniqueness expectation on the join key so a new duplicate fails the pipeline instead of the dashboard.' },
+    ],
+  },
+  {
+    id: 'error-translator',
+    name: 'Pipeline Error Translator',
+    oneLiner: 'What does this error mean, what likely caused it, and how do I check?',
+    moment: 'failing',
+    keywords: ['error', 'exception', 'traceback', 'log', 'failed', 'airflow', 'spark', 'snowflake', 'postgres', 'dbt', 'python', 'debug'],
+    status: 'live',
+    related: [
+      { id: 'airflow', why: 'Where many of these errors show up: the task log holds the first error, which is the one to paste here.' },
+      { id: 'dbt', why: 'Its data tests catch bad data (duplicates, NULLs) before it fails a load with a constraint error.' },
+      { id: 'postgresql', why: 'Its documented SQLSTATE codes (like 23505) identify an error exactly; include the code when you paste.' },
     ],
   },
   {

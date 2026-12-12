@@ -24,6 +24,8 @@ const BACKFILL: [RegExp, string][] = [
   [/\bdbt\s+(run|build)\b/i, 'a dbt run/build command'],
 ];
 const DATE = /\b\d{4}-\d{2}-\d{2}\b/g;
+// An error or log: bounded name length, so a long word can't make the regex slow.
+const ERROR = /Traceback \(most recent call last\)|\b[A-Z][A-Za-z]{0,60}(?:Error|Exception|Violation)\b|^(?:ERROR|FATAL):|SQL compilation error|\b(?:Database|Compilation|Runtime) Error\b|Broken DAG/m;
 const CTE = /\bWITH\s+(RECURSIVE\s+)?[\w"`[\]]+\s*(\([^)]*\)\s*)?AS\s*\(/i;
 
 const hits = (text: string, rules: [RegExp, string][]) => rules.filter(([re]) => re.test(text)).map(([, label]) => label);
@@ -51,6 +53,9 @@ export function detect({ text = '', files = [] }: PasteInput): Suggestion[] {
   const dates = text.match(DATE) ?? [];
   if (bf.length) out.push({ toolId: 'backfill-planner', reason: `Found ${bf[0]}.` });
   else if (new Set(dates).size >= 2) out.push({ toolId: 'backfill-planner', reason: `Found two dates (${dates[0]}, ${dates[1]}).` });
+
+  const err = ERROR.exec(text);
+  if (err) out.push({ toolId: 'error-translator', reason: `Looks like an error message (${err[0].slice(0, 40)}).` });
 
   if (!td.length && !ms.length && CTE.test(text)) {
     out.push({ toolId: 'sql-flow-diagram', reason: 'SQL with CTEs: see how the steps connect.' });

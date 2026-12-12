@@ -276,11 +276,12 @@ Accounts, backend, AI features, live database connections, other migration targe
 
 ---
 
-## Status and how to resume (updated 2026-12-11)
+## Status and how to resume (updated 2026-12-12)
 
 **Phases 0 to 9 are built, tested and deployed** (Radar: 27 profiles approved by Jagadesh; Phase 8 upgraded
-Why Don't They Match? into the File Difference Investigator). Phase 9 added the Join Explosion Detective (`/lab/join-explosion/`).
-**Next is Phase 10:** Pipeline Error Translator.
+Why Don't They Match? into the File Difference Investigator). Phase 9 added the Join Explosion Detective (`/lab/join-explosion/`). A security review (2026-12-12) hardened SQL names,
+shell commands, regexes, the service worker and CI. Phase 10 added the Pipeline Error Translator (`/lab/error-translator/`, 45 errors).
+**Next is Phase 11:** Migration Landmines targets Databricks and BigQuery.
 
 - Live site: https://jagadeshjamjala.github.io/dataengtools/
 - Repo: https://github.com/jagadeshjamjala/dataengtools (branch `main`; every push runs tests and deploys)
@@ -412,8 +413,8 @@ Done when:
 Known errors (Airflow, Spark, Snowflake, Postgres, dbt, Python) as data files: pattern, plain meaning, likely
 causes each with what would confirm it, diagnostic steps, fixed example, doc link.
 Done when:
-- [ ] About 40 errors, each with a doc link and a test
-- [ ] An unknown error gets an honest "not recognized" answer with the context that would help
+- [x] About 40 errors, each with a doc link and a test (45; links and #anchors checked 2026-12-12)
+- [x] An unknown error gets an honest "not recognized" answer with the context that would help
 
 ### Phase 11: Migration Landmines targets Databricks and BigQuery (decided 2026-12-12)
 Today the tool checks Teradata / SQL Server → Snowflake. Add a target choice: Snowflake, Databricks, BigQuery.

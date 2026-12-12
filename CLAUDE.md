@@ -35,6 +35,11 @@ resume). Work one phase at a time, commit, then stop for review. The name and UR
 - `logic/analyze.ts` is pure and exact: rows after = Σ left×right per key; NULL keys never match (kept by LEFT, dropped by INNER). Relationship is judged on keys that actually match. Measure is from the left table: after = before + duplicates + (INNER) unmatched.
 - Reuses the mismatch tool's engine (`../mismatch/engine`), types and fixtures helpers; no worker (analysis is a single hash pass).
 
+## Pipeline Error Translator (src/tools/error-translator)
+- The catalog is data: one file per system in `catalog/` (Airflow, dbt, Spark, Snowflake, PostgreSQL, Python), joined in `catalog/index.ts`. Order matters: on a tie earlier entries rank first, so Python (often the wrapper) is last; `generic: true` entries (e.g. "return code 1") always rank last.
+- `logic/translate.ts` is pure. No match → "Not recognized" with the detected system and the error line to search for; it never guesses. Copy as Markdown holds the explanation only, never the pasted log.
+- Adding an error: an entry with an invented `example`, a vendor docs link (check the page and its #anchor), and bounded patterns (`{1,200}`, never bare `.*`). `tests/error-translator.test.ts` checks every example ranks first and times hostile input.
+
 ## Migration Landmines (src/tools/migration-landmines)
 - `logic/tokenize.ts` drops comments and keeps strings as tokens, so rules match tokens and never fire inside a comment or string. `logic/ctx.ts` classifies operands (int/dec/str) using DDL from `logic/ddl.ts`.
 - Rules live in `rules/teradata.ts` and `rules/sqlserver.ts` (shared detectors in `rules/detectors.ts`, evidence URLs in `rules/docs.ts`). Only `verified: true` rules ship; set it only with a vendor-docs link or a Snowflake trial run. TD07 is unverified (Snowflake side undocumented).

@@ -66,6 +66,12 @@ describe('detect', () => {
     expect(ids(detect({ text: 'WITH x AS (SEL a FROM t) SEL * FROM x' }))).toEqual(['migration-landmines']);
   });
 
+  it('an error or log -> error translator; plain SQL does not trigger it', () => {
+    for (const t of ['psycopg2.errors.UniqueViolation: duplicate key', 'Traceback (most recent call last):\n  x', 'ERROR:  relation "orders" does not exist', 'SQL compilation error:\nfoo', 'Database Error in model fct_orders']) {
+      expect(detect({ text: t }).map((s) => s.toolId), t).toContain('error-translator');
+    }
+    expect(detect({ text: 'SELECT [CUSTOMER_ID], error_count FROM [dbo].[ORDERS]' }).map((s) => s.toolId)).not.toContain('error-translator');
+  });
   it('nothing recognized -> no suggestions, no throw', () => {
     expect(detect({ text: 'hello world' })).toEqual([]);
     expect(detect({})).toEqual([]);
