@@ -51,8 +51,10 @@ test('palette works by keyboard alone', async ({ page }) => {
   const input = page.getByRole('combobox', { name: 'Search tools' });
   await expect(input).toBeFocused();
   await page.keyboard.type('airflow');
-  await expect(page.getByRole('option')).toHaveCount(1);
-  await expect(page.getByRole('option')).toContainText('Backfill Planner');
+  await expect(page.getByRole('option').first()).toContainText('Backfill Planner'); // Lab tools first
+  await expect(page.getByRole('option', { name: /Apache Airflow.*Radar/ })).toBeVisible(); // then Radar profiles
+  await page.keyboard.press('ArrowUp'); // wraps to the last option, a Radar profile
+  await expect(page.getByRole('option').last()).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('Backspace');
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.press('Backspace');

@@ -151,3 +151,12 @@ kbd { font-size: 0.75em; border: 1px solid var(--line); border-radius: 4px; padd
 .facts dt { font-weight: 600; }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 .verified { margin-top: 2rem; font-size: 0.9rem; }
+.rd-problems { border: 0; padding: 0; margin: 1rem 0 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.rd-problems legend { font-weight: 600; margin-bottom: 0.5rem; }
+.chip { font: inherit; font-size: 0.9rem; padding: 0.3rem 0.75rem; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--fg); cursor: pointer; }
+.chip[aria-pressed='true'] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.chip[aria-pressed='true']::before { content: '✓ '; }
+.related { margin-top: 2.5rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+.related li { margin: 0.5rem 0; }
+.palette .kind { font-size: 0.75rem; }
+.profile p, .card p { overflow-wrap: anywhere; }

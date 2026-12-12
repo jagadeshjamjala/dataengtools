@@ -3,24 +3,24 @@ import { expect, test } from '@playwright/test';
 test('search and filters work by keyboard alone', async ({ page }) => {
   await page.goto('radar/');
   await page.locator('.rd[data-ready]').waitFor();
-  await expect(page.getByText('10 of 10 tools')).toBeVisible();
+  await expect(page.getByText('27 of 27 tools')).toBeVisible();
   await page.getByRole('link', { name: 'Radar', exact: true }).focus();
   await page.keyboard.press('Tab'); // palette button
   await page.keyboard.press('Tab'); // theme
   await page.keyboard.press('Tab'); // skip past header to the page; then find the search box
   await page.getByLabel('Search', { exact: true }).focus();
   await page.keyboard.type('orchestration');
-  await expect(page.getByText('2 of 10 tools')).toBeVisible();
+  await expect(page.getByText('3 of 27 tools')).toBeVisible();
   await page.keyboard.press('Tab'); // Category
   await page.keyboard.press('Tab'); // Difficulty
   await page.keyboard.press('Tab'); // License
   await page.keyboard.press('Tab'); // Runs
   await expect(page.getByLabel('Runs')).toBeFocused();
   await page.getByLabel('Runs').selectOption('local');
-  await expect(page.getByText('1 of 10 tools')).toBeVisible();
+  await expect(page.getByText('1 of 27 tools')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Dagster' })).toBeVisible();
   await page.getByRole('button', { name: 'Clear' }).press('Enter');
-  await expect(page.getByText('10 of 10 tools')).toBeVisible();
+  await expect(page.getByText('27 of 27 tools')).toBeVisible();
   await expect(page.getByLabel('Search', { exact: true })).toHaveValue('');
 });
 
@@ -34,4 +34,35 @@ test('a profile shows when not to choose it, its real license and when it was ch
   const report = await page.getByRole('link', { name: 'Report outdated information' }).getAttribute('href');
   expect(report).toBe('https://github.com/jagadeshjamjala/dataengtools/issues/new?template=radar-outdated.yml&title=Outdated%3A%20dbt');
   await expect(page.getByRole('link', { name: 'Radar', exact: true })).toHaveAttribute('aria-current', 'page');
+});
+
+test('"I want to…" chips filter by problem and can be turned off', async ({ page }) => {
+  await page.goto('radar/');
+  await page.locator('.rd[data-ready]').waitFor();
+  const chip = page.getByRole('button', { name: 'Compare two datasets' });
+  await chip.focus();
+  await page.keyboard.press('Enter');
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('3 of 27 tools')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'DataComPy' })).toBeVisible();
+  await page.keyboard.press('Space');
+  await expect(chip).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByText('27 of 27 tools')).toBeVisible();
+});
+
+test('Lab and Radar link to each other', async ({ page }) => {
+  await page.goto('lab/mismatch/');
+  const related = page.getByRole('region', { name: 'Related open-source tools' });
+  await expect(related.getByRole('link')).toHaveCount(3);
+  await related.getByRole('link', { name: 'DataComPy' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('DataComPy');
+  await page.getByRole('link', { name: "Why Don't They Match?" }).click();
+  await expect(page).toHaveURL(/\/lab\/mismatch\/$/);
+});
+
+test('lakeFS shows its source-available license plainly', async ({ page }) => {
+  await page.goto('radar/lakefs/');
+  await expect(page.getByRole('link', { name: 'Business Source License 1.1' })).toBeVisible();
+  await expect(page.getByText('Source-available (not open source)')).toBeVisible();
+  await expect(page.locator('.facts dt', { hasText: 'OSI-approved open source' }).locator('+ dd')).toHaveText('No');
 });

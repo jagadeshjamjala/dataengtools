@@ -27,6 +27,7 @@ resume). Work one phase at a time, commit, then stop for review. The name and UR
 - One typed file per tool in `profiles/<id>.ts` (id = file name). `index.ts` validates every profile on import (`logic/validate.ts`), so a bad profile fails the build. Search/filter/staleness are pure in `logic/search.ts`.
 - License facts come from the project's actual license file; paid editions from the vendor's own page. Record both in `sources` and set `verified` to the check date. `osiApproved` only with kind permissive/copyleft. Never state an edition boundary you didn't read.
 - New or changed profiles are reviewed by the owner before they are pushed.
+- Lab ↔ Radar links live only in `registry.ts` (`related` on a tool, with a `why`); profile pages derive "Try it in the Lab" from it. Every live Lab tool needs 2+ related profiles and every problem chip 1+ profile (tested).
 
 ## Migration Landmines (src/tools/migration-landmines)
 - `logic/tokenize.ts` drops comments and keeps strings as tokens, so rules match tokens and never fire inside a comment or string. `logic/ctx.ts` classifies operands (int/dec/str) using DDL from `logic/ddl.ts`.

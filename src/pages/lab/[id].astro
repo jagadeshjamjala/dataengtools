@@ -2,13 +2,24 @@
 import Base from '../../layouts/Base.astro';
 import ToolMount from '../../components/ToolMount';
 import { pagedTools } from '../../registry';
+import { profileById } from '../../radar';
 
 // Only live tools built in this repo get a page; tools hosted elsewhere link out.
 export function getStaticPaths() {
   return pagedTools().map((t) => ({ params: { id: t.id }, props: { tool: t } }));
 }
 const { tool } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const related = (tool.related ?? []).map((r) => ({ ...r, p: profileById(r.id)! }));
 ---
 <Base title={tool.name} description={`${tool.oneLiner} Free, runs in your browser, nothing is uploaded.`} image={tool.id}>
   <ToolMount client:load toolId={tool.id} />
+  {related.length > 0 && (
+    <section class="related" aria-labelledby="related-h">
+      <h2 id="related-h">Related open-source tools</h2>
+      <ul>
+        {related.map(({ p, why }) => <li><a href={`${base}radar/${p.id}/`}>{p.name}</a>: {why}</li>)}
+      </ul>
+    </section>
+  )}
 </Base>

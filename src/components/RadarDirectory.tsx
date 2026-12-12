@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { categories, difficulties, executions, licenseKinds, type Profile } from '../radar/types';
+import { categories, difficulties, executions, licenseKinds, problems, type Problem, type Profile } from '../radar/types';
 import { isStale, searchProfiles, type Filters } from '../radar/logic/search';
 
 type Props = { profiles: Profile[]; base: string; today: string };
@@ -16,10 +16,24 @@ export default function RadarDirectory({ profiles, base, today }: Props) {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
   const results = useMemo(() => searchProfiles(profiles, f), [profiles, f]);
-  const filtered = f.q !== '' || selects.some(([k]) => f[k]);
+  const filtered = f.q !== '' || !!f.problem || selects.some(([k]) => f[k]);
 
   return (
     <div className="rd" data-ready={ready || undefined}>
+      <fieldset className="rd-problems">
+        <legend>I want to…</legend>
+        {(Object.entries(problems) as [Problem, string][]).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            className="chip"
+            aria-pressed={f.problem === id}
+            onClick={() => setF({ ...f, problem: f.problem === id ? undefined : id })}
+          >
+            {label}
+          </button>
+        ))}
+      </fieldset>
       <div className="rd-controls" role="search">
         <label>
           Search

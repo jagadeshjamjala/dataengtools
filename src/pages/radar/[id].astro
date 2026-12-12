@@ -4,6 +4,7 @@ import { profiles } from '../../radar';
 import { categories, difficulties, executions, interfaces, licenseKinds, problems } from '../../radar/types';
 import { isStale } from '../../radar/logic/search';
 import { radarOutdatedUrl } from '../../config';
+import { labToolsFor, toolUrl } from '../../registry';
 
 export function getStaticPaths() {
   return profiles.map((p) => ({ params: { id: p.id }, props: { p } }));
@@ -11,6 +12,7 @@ export function getStaticPaths() {
 const { p } = Astro.props;
 const base = import.meta.env.BASE_URL;
 const stale = isStale(p.verified, new Date().toISOString().slice(0, 10));
+const lab = labToolsFor(p.id).map((t) => ({ t, why: t.related!.find((r) => r.id === p.id)!.why }));
 const yesNo = (b: boolean) => (b ? 'Yes' : 'No');
 ---
 <Base title={`${p.name} · Radar`} description={`${p.name}: ${p.problem} When to use it, when not to, and its license.`} image="radar">
@@ -27,6 +29,15 @@ const yesNo = (b: boolean) => (b ? 'Yes' : 'No');
     <p>{p.tryFirst}</p>
     <h2>When we wouldn't choose it</h2>
     <p>{p.whenNot}</p>
+
+    {lab.length > 0 && (
+      <>
+        <h2>Try it in the Lab</h2>
+        <ul>
+          {lab.map(({ t, why }) => <li><a href={toolUrl(t, base)}>{t.name}</a>: {why}</li>)}
+        </ul>
+      </>
+    )}
 
     <h2>Details</h2>
     <dl class="facts">

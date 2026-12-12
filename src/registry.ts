@@ -8,6 +8,7 @@ export type Tool = {
   keywords: string[]; // for search
   status: 'live' | 'soon';
   href?: string; // set only for tools hosted elsewhere
+  related?: { id: string; why: string }[]; // Radar profile ids, with when each is useful instead of / alongside this tool
 };
 
 export const moments: { id: Moment; label: string }[] = [
@@ -27,6 +28,10 @@ export const tools: Tool[] = [
     moment: 'migrating',
     keywords: ['teradata', 'sql server', 'snowflake', 'migration', 'dialect', 'tsql'],
     status: 'live',
+    related: [
+      { id: 'sqlglot', why: 'Translates the syntax between dialects. Use it for the conversion, and this tool for SQL that converts cleanly but returns a different answer.' },
+      { id: 'datacompy', why: 'After migrating, compares the old and new outputs row by row in Python, inside a test.' },
+    ],
   },
   {
     id: 'mismatch',
@@ -35,6 +40,11 @@ export const tools: Tool[] = [
     moment: 'numbers-wrong',
     keywords: ['diff', 'compare', 'csv', 'parquet', 'reconcile', 'mismatch'],
     status: 'live',
+    related: [
+      { id: 'datacompy', why: 'Compares two DataFrames in Python: good inside a test suite or notebook, or for data too big for a browser tab.' },
+      { id: 'recce', why: 'Compares dbt model results between a pull request and production, before you merge.' },
+      { id: 'duckdb', why: 'The engine this tool runs in your browser. Use it directly to query or diff files with SQL.' },
+    ],
   },
   {
     id: 'backfill-planner',
@@ -43,6 +53,10 @@ export const tools: Tool[] = [
     moment: 'backfilling',
     keywords: ['airflow', 'dbt', 'backfill', 'rerun', 'chunks', 'microbatch'],
     status: 'live',
+    related: [
+      { id: 'airflow', why: 'Runs the backfill. This tool writes its Airflow 2 and Airflow 3 backfill commands.' },
+      { id: 'dbt', why: 'Microbatch models backfill with --event-time-start and --event-time-end, which this tool writes per chunk.' },
+    ],
   },
   {
     id: 'sql-flow-diagram',
@@ -80,3 +94,6 @@ export function toolUrl(t: Tool, base: string): string | null {
 
 /** Tools with a page in this repo. Their pre-Lab URLs (/tools/<id>/) redirect, so shared links keep working. */
 export const pagedTools = () => tools.filter((t) => t.status === 'live' && !t.href);
+
+/** Lab tools that list a Radar profile as related ("Try it in the Lab"). */
+export const labToolsFor = (profileId: string) => pagedTools().filter((t) => t.related?.some((r) => r.id === profileId));

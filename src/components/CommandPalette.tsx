@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { tools, toolUrl, type Tool } from '../registry';
 import { addRecent, getFavorites, getRecents, rankTools, searchTools } from '../lib/prefs';
+import { profiles } from '../radar';
+import { searchProfiles } from '../radar/logic/search';
 
 export function openTool(tool: Tool, base: string) {
   const url = toolUrl(tool, base);
@@ -16,6 +18,11 @@ export default function CommandPalette({ base }: { base: string }) {
   const [prefs, setPrefs] = useState<{ fav: string[]; rec: string[] }>({ fav: [], rec: [] });
 
   const results = useMemo(() => searchTools(rankTools(tools, prefs.fav, prefs.rec), query), [query, prefs]);
+  // Radar profiles appear after Lab tools, only once something is typed.
+  const radar = useMemo(() => (query.trim() ? searchProfiles(profiles, { q: query }) : []), [query]);
+  const n = results.length + radar.length;
+  const activeId = active < results.length ? results[active] && `opt-${results[active].id}` : radar[active - results.length] && `opt-radar-${radar[active - results.length].id}`;
+  const go = (i: number) => (i < results.length ? openTool(results[i], base) : (location.href = `${base}radar/${radar[i - results.length].id}/`));
 
   const open = () => {
     setPrefs({ fav: getFavorites(), rec: getRecents() });
@@ -39,11 +46,10 @@ export default function CommandPalette({ base }: { base: string }) {
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
-      const n = results.length;
       if (n) setActive((i) => (i + (e.key === 'ArrowDown' ? 1 : n - 1)) % n);
-    } else if (e.key === 'Enter' && results[active]) {
+    } else if (e.key === 'Enter' && active < n) {
       e.preventDefault();
-      openTool(results[active], base);
+      go(active);
     }
   };
 
@@ -59,7 +65,7 @@ export default function CommandPalette({ base }: { base: string }) {
           role="combobox"
           aria-expanded="true"
           aria-controls="palette-list"
-          aria-activedescendant={results[active] ? `opt-${results[active].id}` : undefined}
+          aria-activedescendant={activeId || undefined}
           aria-label="Search tools"
           placeholder="Search tools…"
           value={query}
@@ -90,7 +96,22 @@ export default function CommandPalette({ base }: { base: string }) {
               </li>
             );
           })}
-          {!results.length && <li className="muted">No tools match.</li>}
+          {radar.map((p, j) => (
+            <li
+              key={`radar-${p.id}`}
+              id={`opt-radar-${p.id}`}
+              role="option"
+              aria-selected={results.length + j === active}
+              className={results.length + j === active ? 'active' : undefined}
+              onMouseMove={() => setActive(results.length + j)}
+              onClick={() => go(results.length + j)}
+            >
+              <strong>{p.name}</strong>
+              <span className="badge">Radar</span>
+              <span className="muted"> {p.problem}</span>
+            </li>
+          ))}
+          {!n && <li className="muted">No tools match.</li>}
         </ul>
       </dialog>
     </>

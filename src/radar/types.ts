@@ -11,7 +11,7 @@ export const categories = {
   utilities: 'Developer utilities',
 } as const;
 
-// "I want to solve…" choices (shown as chips from Phase 7; searchable now).
+// "I want to solve…" choices, shown as chips on /radar/. Every one must have at least one profile (tested).
 export const problems = {
   'load-api': 'Load data from an API',
   'load-database': 'Copy data out of a database',
@@ -24,6 +24,11 @@ export const problems = {
   'stream-events': 'Stream events',
   'build-lakehouse': 'Build a lakehouse',
   'app-database': 'Run an application database',
+  'build-dashboards': 'Build dashboards',
+  'translate-sql': 'Translate SQL between dialects',
+  'capture-changes': 'Capture database changes (CDC)',
+  'version-data': 'Version and roll back data',
+  'find-data': 'Find and document data',
 } as const;
 
 export const difficulties = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' } as const;

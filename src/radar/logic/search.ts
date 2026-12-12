@@ -1,6 +1,6 @@
-import { categories, problems, type Category, type Difficulty, type Execution, type LicenseKind, type Profile } from '../types';
+import { categories, problems, type Problem, type Category, type Difficulty, type Execution, type LicenseKind, type Profile } from '../types';
 
-export type Filters = { q: string; category?: Category; difficulty?: Difficulty; license?: LicenseKind; execution?: Execution };
+export type Filters = { q: string; problem?: Problem; category?: Category; difficulty?: Difficulty; license?: LicenseKind; execution?: Execution };
 
 const nameHit = (p: Profile, words: string[]) => (words.length > 0 && words.every((w) => p.name.toLowerCase().includes(w)) ? 1 : 0);
 const haystack = (p: Profile) =>
@@ -10,6 +10,7 @@ const haystack = (p: Profile) =>
 export function searchProfiles(list: Profile[], f: Filters): Profile[] {
   const words = f.q.toLowerCase().split(/\s+/).filter(Boolean);
   return list
+    .filter((p) => !f.problem || p.solves.includes(f.problem))
     .filter((p) => (!f.category || p.category === f.category) && (!f.difficulty || p.difficulty === f.difficulty))
     .filter((p) => (!f.license || p.license.kind === f.license) && (!f.execution || p.execution.includes(f.execution)))
     .filter((p) => words.every((w) => haystack(p).includes(w)))
