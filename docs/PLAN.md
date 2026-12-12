@@ -281,7 +281,9 @@ Accounts, backend, AI features, live database connections, other migration targe
 **Phases 0 to 9 are built, tested and deployed** (Radar: 27 profiles approved by Jagadesh; Phase 8 upgraded
 Why Don't They Match? into the File Difference Investigator). Phase 9 added the Join Explosion Detective (`/lab/join-explosion/`). A security review (2026-12-12) hardened SQL names,
 shell commands, regexes, the service worker and CI. Phase 10 added the Pipeline Error Translator (`/lab/error-translator/`, 45 errors).
-**Next is Phase 11:** Migration Landmines targets Databricks and BigQuery.
+Phase 11 added Databricks and BigQuery as Migration Landmines targets (shipped rules: Teradata 9/5/7, SQL Server 10/6/6 for
+Snowflake/Databricks/BigQuery; the rest are listed as "Not landmines" or await a trial run).
+**Next:** waiting for the owner to pick the next phase.
 
 - Live site: https://jagadeshjamjala.github.io/dataengtools/
 - Repo: https://github.com/jagadeshjamjala/dataengtools (branch `main`; every push runs tests and deploys)
@@ -294,8 +296,8 @@ shell commands, regexes, the service worker and CI. Phase 10 added the Pipeline 
 ```sh
 pnpm install
 pnpm dev                 # local site (also copies the DuckDB engine into public/duckdb)
-pnpm test                # 176 unit tests (Vitest)
-pnpm build && pnpm e2e   # 25 browser tests on the built site (Playwright)
+pnpm test                # 514 unit tests (Vitest)
+pnpm build && pnpm e2e   # 40 browser tests on the built site (Playwright)
 pnpm og                  # re-render share images after renaming a tool or changing a one-liner
 ```
 
@@ -339,6 +341,7 @@ tested** (`e2e/offline.spec.ts`). Every sitemap page passes a 375px phone check.
 
 ### Open items (need Jagadesh)
 
+0. **Databricks trial runs** (docs are silent): TD03 default window frame, MS08 `concat` with a NULL argument, TD07 on Databricks/BigQuery. Run the rule's example; if it shows the difference, set `verified: true` in `rules/databricks.ts` / `rules/bigquery.ts`.
 1. **URLs for SQL Flow Diagram, SkillSpider, DE Anatomy.** Set `href` and `status: 'live'` in `src/registry.ts`, and check their one-liners, which are placeholders.
 2. **TD07 (UNION truncation) is unshipped.** Run `SELECT 'ab' UNION ALL SELECT 'abcdef';` on Snowflake; if it returns `abcdef`, set `verified: true` in `rules/teradata.ts`.
 3. **Weaker evidence:** TD01/02/05/06 rely on Snowflake's Teradata migration docs, and TD04/08/10 on search excerpts of docs.teradata.com. Six docs.teradata.com links could not be loaded from this machine. MS07 is inferred from the RTRIMMED_LENGTH page.
@@ -355,7 +358,7 @@ tested** (`e2e/offline.spec.ts`). Every sitemap page passes a 375px phone check.
 
 ### Ideas for later (not in v1)
 
-Other migration targets (BigQuery, Databricks), more source dialects (Oracle, from the dialect skill), a custom
+More source dialects (Oracle, from the dialect skill), a custom
 domain (`config.site` / `config.base` plus a CNAME), and a fourth tool through the registry and one folder.
 
 ---
@@ -421,9 +424,9 @@ Today the tool checks Teradata / SQL Server → Snowflake. Add a target choice: 
 Each rule gets per-target behavior, example result and evidence; a rule ships for a target only when that
 target's side is verified in vendor docs (or a trial run). Rules that don't apply to a target say so.
 Done when:
-- [ ] Every shipped rule has verified behavior, an example and a docs link for each target it fires on
-- [ ] Fires / must-not-fire tests run per target; the acceptance query gives target-correct findings
-- [ ] The UI, Copy as Markdown and the paste-box suggestion name the chosen target
+- [x] Every shipped rule has verified behavior, an example and a docs link for each target it fires on
+- [x] Fires / must-not-fire tests run per target; the acceptance query gives target-correct findings
+- [x] The UI, Copy as Markdown and the paste-box suggestion name the chosen target (the paste box can't know the target yet, so it names all three)
 
 ### Later (not in the MVP)
 Oracle and PostgreSQL as Migration Landmines sources (owner: not now). Optional AI explanation layer (user's own key, findings only), CSV Health Check, Data Quality Rule Generator,

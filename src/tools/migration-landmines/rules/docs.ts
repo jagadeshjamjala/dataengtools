@@ -13,6 +13,7 @@ export const D = {
   sfConcat: 'https://docs.snowflake.com/en/sql-reference/functions/concat#returns',
   sfDatediff: 'https://docs.snowflake.com/en/sql-reference/functions/datediff#usage-notes',
   sfWeeks: 'https://docs.snowflake.com/en/sql-reference/functions-date-time#first-day-of-the-week',
+  sfCreateTable: 'https://docs.snowflake.com/en/sql-reference/sql/create-table',
   sfSetOps: 'https://docs.snowflake.com/en/sql-reference/operators-query#general-usage-notes',
   tdWindow: 'https://docs.teradata.com/r/Enterprise_IntelliFlex_VMware/SQL-Functions-Expressions-and-Predicates/Ordered-Analytical/Window-Aggregate-Functions/The-Window-Specification/ANSI-Compliance',
   tdNulls: 'https://docs.teradata.com/r/Lake-Database-Reference/Database-Design/Designing-for-Missing-Information/Null-Sorts-as-the-Lowest-Value-in-a-Collation',

@@ -46,8 +46,9 @@ export function detect({ text = '', files = [] }: PasteInput): Suggestion[] {
 
   const td = hits(text, TERADATA);
   const ms = hits(text, SQLSERVER);
-  if (td.length) out.push({ toolId: 'migration-landmines', reason: `Looks like Teradata SQL (${td.join(', ')}).` });
-  else if (ms.length) out.push({ toolId: 'migration-landmines', reason: `Looks like SQL Server SQL (${ms.join(', ')}).` });
+  const check = 'Check it before moving to Snowflake, Databricks or BigQuery.';
+  if (td.length) out.push({ toolId: 'migration-landmines', reason: `Looks like Teradata SQL (${td.join(', ')}). ${check}` });
+  else if (ms.length) out.push({ toolId: 'migration-landmines', reason: `Looks like SQL Server SQL (${ms.join(', ')}). ${check}` });
 
   const bf = hits(text, BACKFILL);
   const dates = text.match(DATE) ?? [];

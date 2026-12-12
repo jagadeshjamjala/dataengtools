@@ -30,7 +30,7 @@ function castHit(ctx: Ctx, line: number, toks: Tok[], from: number, to: number):
   while (to - from >= 3 && toks[from + 1].v === '.') from += 2; // a.b -> b
   if (to - from === 1) {
     const t = toks[from];
-    if (t.t === 'num') return numKind(t.v) === 'dec' ? { line, confidence: 'certain', why: `${t.v} has a fraction: truncated in the source, rounded in Snowflake.` } : null;
+    if (t.t === 'num') return numKind(t.v) === 'dec' ? { line, confidence: 'certain', why: `${t.v} has a fraction: truncated in the source, rounded in {target}.` } : null;
     const c = t.t === 'word' || t.t === 'ident' ? ctx.col(t.v) : undefined;
     if (c?.kind === 'dec') return { line, confidence: 'certain', why: `${t.v} is a decimal column (from DDL).` };
     if (c) return null; // integer, string or other: no fraction to lose
@@ -44,7 +44,7 @@ function castHit(ctx: Ctx, line: number, toks: Tok[], from: number, to: number):
       break;
     }
   }
-  return { line, confidence: 'check', why: 'If this value can have a fraction, the source truncates it and Snowflake rounds it.' };
+  return { line, confidence: 'check', why: 'If this value can have a fraction, the source truncates it and {target} rounds it.' };
 }
 
 /** CAST(x AS INTEGER), and CONVERT(INT, x) when sqlserver. */
@@ -145,7 +145,7 @@ export function stringCompare(ctx: Ctx, kind: 'case' | 'spaces', source: 'terada
       const col = a.col?.kind === 'str' ? a.col : b.col?.kind === 'str' ? b.col : undefined;
       if (col) {
         if (kind === 'case') {
-          if (col.caseInsensitive === false) return; // CASESPECIFIC / _CS_ column: same as Snowflake
+          if (col.caseInsensitive === false) return; // CASESPECIFIC / _CS_ column: case-sensitive like every target
           out.push({
             line: t.line,
             confidence: col.caseInsensitive ? 'certain' : 'check',
@@ -173,10 +173,10 @@ export function constraints(ctx: Ctx): Hit[] {
   const out: Hit[] = [];
   for (const [input, toks] of [['sql', ctx.sql], ['ddl', ctx.ddl]] as const) {
     toks.forEach((t, i) => {
-      if (t.u === 'PRIMARY' && toks[i + 1]?.u === 'KEY') out.push({ line: t.line, input, confidence: 'certain', why: 'PRIMARY KEY: Snowflake stores duplicates without error.' });
+      if (t.u === 'PRIMARY' && toks[i + 1]?.u === 'KEY') out.push({ line: t.line, input, confidence: 'certain', why: 'PRIMARY KEY: {target} stores duplicates without error.' });
       if (t.u === 'UNIQUE' && toks[i - 1]?.u !== 'SELECT') {
         const upi = toks[i + 1]?.u === 'PRIMARY' && toks[i + 2]?.u === 'INDEX';
-        out.push({ line: t.line, input, confidence: 'certain', why: upi ? 'UNIQUE PRIMARY INDEX: Snowflake has no such index and stores duplicates.' : 'UNIQUE: Snowflake stores duplicates without error.' });
+        out.push({ line: t.line, input, confidence: 'certain', why: upi ? 'UNIQUE PRIMARY INDEX: {target} has no such index and stores duplicates.' : 'UNIQUE: {target} stores duplicates without error.' });
       }
     });
   }

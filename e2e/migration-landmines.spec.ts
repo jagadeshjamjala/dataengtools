@@ -40,6 +40,10 @@ test('acceptance query: TD01, TD03, TD09 with line jumps', async ({ page }) => {
   await expect(heads.nth(2)).toContainText('line 5');
   await heads.nth(2).getByRole('button', { name: 'line 5' }).click();
   await expect(page.locator('.lm-code li.hit').filter({ hasText: 'QUALIFY' })).toBeFocused();
+  await page.getByRole('radio', { name: 'Databricks' }).check();
+  await expect(heads).toHaveCount(1);
+  await expect(page.locator('.lm-finding').first()).toContainText('Integer / integer returns a DOUBLE.');
+  await expect(page.getByText('Not landmines on Databricks')).toBeVisible();
 });
 
 test('nothing found says what was checked', async ({ page }) => {

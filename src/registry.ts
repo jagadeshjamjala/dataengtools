@@ -27,7 +27,7 @@ export const tools: Tool[] = [
     name: 'Migration Landmines',
     oneLiner: 'Find the SQL that will run fine and return the wrong answer.',
     moment: 'migrating',
-    keywords: ['teradata', 'sql server', 'snowflake', 'migration', 'dialect', 'tsql'],
+    keywords: ['teradata', 'sql server', 'snowflake', 'databricks', 'bigquery', 'migration', 'dialect', 'tsql'],
     status: 'live',
     related: [
       { id: 'sqlglot', why: 'Translates the syntax between dialects. Use it for the conversion, and this tool for SQL that converts cleanly but returns a different answer.' },

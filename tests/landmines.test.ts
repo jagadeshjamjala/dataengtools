@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { analyze } from '../src/tools/migration-landmines/logic/analyze';
+import { analyze, toMarkdown } from '../src/tools/migration-landmines/logic/analyze';
 import { tokenize } from '../src/tools/migration-landmines/logic/tokenize';
 import { readColumns } from '../src/tools/migration-landmines/logic/ddl';
-import { allRules } from '../src/tools/migration-landmines/rules';
+import { allRules, TARGETS } from '../src/tools/migration-landmines/rules';
+import { isSame, type Target } from '../src/tools/migration-landmines/rules/types';
 import { examples } from '../src/tools/migration-landmines/fixtures/examples';
 
 type Case = { fires: string; quiet: string; ddl?: string };
@@ -29,10 +30,11 @@ const cases: Record<string, Case> = {
   MS10: { fires: 'SELECT DATEPART(weekday, d) FROM t', quiet: 'SELECT DATEPART(month, d) FROM t' },
 };
 
-const run = (id: string, sql: string, ddl = '') => {
+const run = (id: string, target: Target, sql: string, ddl = '') => {
   const rule = allRules.find((r) => r.id === id)!;
-  return analyze(rule.source, sql, ddl, [rule]);
+  return analyze(rule.source, target, sql, ddl, [rule]);
 };
+const DOCS = /^https:\/\/(docs\.snowflake\.com|docs\.teradata\.com|learn\.microsoft\.com|docs\.databricks\.com|docs\.cloud\.google\.com)\//;
 const asComment = (s: string) => s.split('\n').map((l) => '-- ' + l).join('\n') + '\n/* ' + s.replace(/\*\//g, '') + ' */';
 const asString = (s: string) => `SELECT '${s.replace(/'/g, "''")}' AS x`;
 
@@ -41,17 +43,37 @@ describe('every rule', () => {
 
   for (const rule of allRules) {
     const c = cases[rule.id];
-    describe(rule.id, () => {
-      it('fires', () => expect(run(rule.id, c.fires, c.ddl).findings.filter((f) => !f.grouped).length).toBeGreaterThan(0));
-      it('must not fire', () => expect(run(rule.id, c.quiet, c.ddl).findings.filter((f) => !f.grouped)).toEqual([]));
-      it('never fires inside a comment', () => expect(run(rule.id, asComment(c.fires), c.ddl && asComment(c.ddl)).findings).toEqual([]));
-      it('never fires inside a string', () => expect(run(rule.id, asString(c.fires), c.ddl && asString(c.ddl)).findings).toEqual([]));
-      it('has docs and an example', () => {
-        expect(rule.docs.length).toBeGreaterThan(0);
-        rule.docs.forEach((d) => expect(d).toMatch(/^https:\/\/(docs\.snowflake\.com|docs\.teradata\.com|learn\.microsoft\.com)\//));
-        expect(rule.example.source).not.toBe(rule.example.target);
-      });
+    it(`${rule.id} has source docs`, () => {
+      expect(rule.sourceDocs.length).toBeGreaterThan(0);
+      rule.sourceDocs.forEach((d) => expect(d).toMatch(DOCS));
     });
+    for (const target of TARGETS) {
+      const s = rule.targets[target];
+      if (!s) continue;
+      describe(`${rule.id} → ${target}`, () => {
+        it('has target docs', () => {
+          expect(s.docs.length).toBeGreaterThan(0);
+          s.docs.forEach((d) => expect(d).toMatch(DOCS));
+        });
+        if (isSame(s)) {
+          it('is not a landmine: never reported, listed as such', () => {
+            const r = analyze(rule.source, target, c.fires, c.ddl);
+            expect(r.findings.some((f) => f.rule.id === rule.id)).toBe(false);
+            expect(r.same.map((x) => x.rule.id)).toContain(rule.id);
+          });
+          return;
+        }
+        it('example shows a difference', () => expect(s.result).not.toBe((s.example ?? rule.example).source));
+        it('fires, naming the target', () => {
+          const hits = run(rule.id, target, c.fires, c.ddl).findings.filter((f) => !f.grouped);
+          expect(hits.length).toBeGreaterThan(0);
+          hits.forEach((h) => expect(h.why).not.toContain('{target}'));
+        });
+        it('must not fire', () => expect(run(rule.id, target, c.quiet, c.ddl).findings.filter((f) => !f.grouped)).toEqual([]));
+        it('never fires inside a comment', () => expect(run(rule.id, target, asComment(c.fires), c.ddl && asComment(c.ddl)).findings).toEqual([]));
+        it('never fires inside a string', () => expect(run(rule.id, target, asString(c.fires), c.ddl && asString(c.ddl)).findings).toEqual([]));
+      });
+    }
   }
 });
 
@@ -61,26 +83,44 @@ describe('brief acceptance query', () => {
     SUM(sales) OVER (PARTITION BY store_id ORDER BY sale_dt) AS total
 FROM sales  -- don't flag 9/4 in here
 QUALIFY ROW_NUMBER() OVER (PARTITION BY store_id ORDER BY returned_dt) = 1;`;
-  const specific = analyze('teradata', sql).findings.filter((f) => !f.grouped);
+  const specific = analyze('teradata', 'snowflake', sql).findings.filter((f) => !f.grouped);
 
   it('reports TD01, TD03 and TD09 on the right lines', () => {
     expect(specific.map((f) => `${f.rule.id}@${f.line}`)).toEqual(['TD01@2', 'TD03@3', 'TD09@5']);
     expect(specific[0].confidence).toBe('certain');
+  });
+  it('Databricks: TD01 only (TD03 unverified there, NULLs sort first there too)', () => {
+    const r = analyze('teradata', 'databricks', sql);
+    expect(r.findings.filter((f) => !f.grouped).map((f) => `${f.rule.id}@${f.line}`)).toEqual(['TD01@2']);
+    expect(r.findings[0].side.behavior).toContain('DOUBLE');
+    expect(r.same.map((x) => x.rule.id)).toContain('TD09');
+  });
+  it('BigQuery: TD01 and TD03 (NULLs sort first there too)', () => {
+    const r = analyze('teradata', 'bigquery', sql);
+    expect(r.findings.filter((f) => !f.grouped).map((f) => `${f.rule.id}@${f.line}`)).toEqual(['TD01@2', 'TD03@3']);
+    expect(r.findings[1].why).toContain('running total in BigQuery');
+    expect(r.same.map((x) => x.rule.id)).toContain('TD09');
+  });
+  it('Markdown names the target and uses its behavior', () => {
+    const md = toMarkdown('teradata', 'databricks', analyze('teradata', 'databricks', sql));
+    expect(md).toContain('Teradata → Databricks');
+    expect(md).toContain('Databricks: Integer / integer returns a DOUBLE.');
+    expect(md).not.toContain('SEL');
   });
 });
 
 describe('confidence', () => {
   it('qty/days: check without DDL, certain with INTEGER DDL, silent with DECIMAL', () => {
     const sql = 'SELECT qty/days FROM t';
-    expect(analyze('teradata', sql).findings[0].confidence).toBe('check');
-    expect(analyze('teradata', sql, 'CREATE MULTISET TABLE t (qty INTEGER, days INTEGER)').findings[0].confidence).toBe('certain');
-    expect(analyze('teradata', sql, 'CREATE MULTISET TABLE t (qty DECIMAL(10,2), days INTEGER)').findings).toEqual([]);
+    expect(analyze('teradata', 'snowflake', sql).findings[0].confidence).toBe('check');
+    expect(analyze('teradata', 'snowflake', sql, 'CREATE MULTISET TABLE t (qty INTEGER, days INTEGER)').findings[0].confidence).toBe('certain');
+    expect(analyze('teradata', 'snowflake', sql, 'CREATE MULTISET TABLE t (qty DECIMAL(10,2), days INTEGER)').findings).toEqual([]);
   });
   it('TD04 without SET/MULTISET is check', () => {
-    expect(analyze('teradata', 'CREATE TABLE t (a INTEGER)').findings.find((f) => f.rule.id === 'TD04')?.confidence).toBe('check');
+    expect(analyze('teradata', 'snowflake', 'CREATE TABLE t (a INTEGER)').findings.find((f) => f.rule.id === 'TD04')?.confidence).toBe('check');
   });
   it('noisy rules collapse into one grouped finding ranked last', () => {
-    const r = analyze('teradata', 'SELECT 7/2 FROM t WHERE a = b AND c = d ORDER BY x');
+    const r = analyze('teradata', 'snowflake', 'SELECT 7/2 FROM t WHERE a = b AND c = d ORDER BY x');
     const td05 = r.findings.filter((f) => f.rule.id === 'TD05');
     expect(td05).toHaveLength(1);
     expect(td05[0].grouped).toBe(true);
@@ -88,7 +128,7 @@ describe('confidence', () => {
     expect(r.findings.at(-1)!.grouped).toBe(true);
   });
   it('unverified rules do not ship', () => {
-    expect(analyze('teradata', 'SELECT a FROM t UNION SELECT b FROM u').findings.some((f) => f.rule.id === 'TD07')).toBe(false);
+    expect(analyze('teradata', 'snowflake', 'SELECT a FROM t UNION SELECT b FROM u').findings.some((f) => f.rule.id === 'TD07')).toBe(false);
   });
 });
 
@@ -97,8 +137,8 @@ describe('robustness', () => {
     const big = Array.from({ length: 2000 / 10 }, () => examples.teradata.sql).join('\n');
     expect(big.split('\n').length).toBeGreaterThanOrEqual(2000);
     const t0 = performance.now();
-    analyze('teradata', big, examples.teradata.ddl);
-    analyze('sqlserver', big, examples.sqlserver.ddl);
+    analyze('teradata', 'snowflake', big, examples.teradata.ddl);
+    analyze('sqlserver', 'snowflake', big, examples.sqlserver.ddl);
     expect(performance.now() - t0).toBeLessThan(1000);
   });
 
@@ -106,19 +146,19 @@ describe('robustness', () => {
     for (const src of ['teradata', 'sqlserver'] as const) {
       const sql = examples[src].sql;
       for (let i = 0; i <= sql.length; i += 3) {
-        const r = analyze(src, sql.slice(0, i), examples[src].ddl.slice(0, i));
+        const r = analyze(src, 'snowflake', sql.slice(0, i), examples[src].ddl.slice(0, i));
         expect(r.errors).toEqual([]);
       }
     }
     for (const bad of ["SELECT (((7/2", "SELECT 'unterminated", 'SELECT 7/2 /* open', ')))', 'CAST(', 'OVER (', 'ORDER BY', 'CREATE TABLE (']) {
-      expect(() => analyze('teradata', bad)).not.toThrow();
+      expect(() => analyze('teradata', 'snowflake', bad)).not.toThrow();
     }
-    expect(analyze('teradata', "SELECT 7/2, 'oops").findings[0].rule.id).toBe('TD01');
+    expect(analyze('teradata', 'snowflake', "SELECT 7/2, 'oops").findings[0].rule.id).toBe('TD01');
   });
 
   it('the examples trigger findings', () => {
-    expect(analyze('teradata', examples.teradata.sql, examples.teradata.ddl).findings.length).toBeGreaterThan(4);
-    expect(analyze('sqlserver', examples.sqlserver.sql, examples.sqlserver.ddl).findings.length).toBeGreaterThan(4);
+    expect(analyze('teradata', 'snowflake', examples.teradata.sql, examples.teradata.ddl).findings.length).toBeGreaterThan(4);
+    expect(analyze('sqlserver', 'snowflake', examples.sqlserver.sql, examples.sqlserver.ddl).findings.length).toBeGreaterThan(4);
   });
 });
 

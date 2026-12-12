@@ -42,7 +42,7 @@ resume). Work one phase at a time, commit, then stop for review. The name and UR
 
 ## Migration Landmines (src/tools/migration-landmines)
 - `logic/tokenize.ts` drops comments and keeps strings as tokens, so rules match tokens and never fire inside a comment or string. `logic/ctx.ts` classifies operands (int/dec/str) using DDL from `logic/ddl.ts`.
-- Rules live in `rules/teradata.ts` and `rules/sqlserver.ts` (shared detectors in `rules/detectors.ts`, evidence URLs in `rules/docs.ts`). Only `verified: true` rules ship; set it only with a vendor-docs link or a Snowflake trial run. TD07 is unverified (Snowflake side undocumented).
+- Rules live in `rules/teradata.ts` and `rules/sqlserver.ts` (shared detectors in `rules/detectors.ts`, evidence URLs in `rules/docs.ts`). Each rule has a side per target (Snowflake inline; Databricks and BigQuery shared in `rules/databricks.ts` / `rules/bigquery.ts`): `Differs` ships only with `verified: true` (that target's vendor docs or a trial run); `Same` (behaves like the source, or fails loudly) is listed as "Not landmines" with its docs. Detector `why` text says `{target}`, never a vendor name.
 - Noisy rules return `grouped: true` hits, which `logic/analyze.ts` collapses into one low-ranked finding.
 - Adding a rule: add it to the rule table plus fires / must-not-fire cases in `tests/landmines.test.ts` (the comment/string checks are generated).
 
