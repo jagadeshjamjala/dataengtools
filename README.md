@@ -10,7 +10,7 @@ Discover. Understand. Build. Practical tools for the problems data engineers hit
 |---|---|
 | [Migration Landmines](https://jagadeshjamjala.github.io/dataengtools/lab/migration-landmines/) | Finds Teradata or SQL Server SQL that will run fine on Snowflake and return a different answer. Each finding says what each engine does, shows a tiny example, a fix, and the vendor docs behind it. |
 | [Backfill Planner](https://jagadeshjamjala.github.io/dataengtools/lab/backfill-planner/) | Chunks a date range, estimates the duration and finish time (around a blackout window), and writes Airflow 2, Airflow 3, dbt or rerun-safe SQL for each chunk. |
-| [Why Don't They Match?](https://jagadeshjamjala.github.io/dataengtools/lab/mismatch/) | Compares two CSV or Parquet files and explains why rows differ: spaces, NULL vs blank, case, leading zeros, date formats, time zones, rounding, truncation, sign or scale. What it can't explain, it says so. |
+| [File Difference Investigator](https://jagadeshjamjala.github.io/dataengtools/lab/mismatch/) | Compares two CSV, Parquet or JSON files and explains why rows differ: spaces, NULL vs blank, case, leading zeros, date formats, time zones, rounding, truncation, sign or scale. It also reports type mismatches, shifts in NULL rates and averages, and exactly where a numeric total's difference comes from. What it can't explain, it says so. |
 
 Paste SQL, a command, or drop two files on the home page and it suggests the right tool.
 
@@ -22,7 +22,7 @@ to any other site. Pasted input is never put in a URL, in storage or in a log; o
 recently used tools and your theme are stored.
 
 **Check it yourself:** open your browser's developer tools, go to the **Network** tab, then paste SQL or drop files.
-Nothing is sent. (Why Don't They Match? loads its file engine from this site when the tool opens, before you choose
+Nothing is sent. (File Difference Investigator loads its file engine from this site when the tool opens, before you choose
 any files; after that the Network tab stays empty.)
 
 ## Offline

@@ -1,6 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ToolUIProps } from '../../components/ToolMount';
-import { suggestKeys, suggestMapping, summarize, type Cause, type Report, type Sample } from './logic/compare';
+import { suggestKeys, suggestMapping, summarize, summarizeTotal, type Breakdown, type Cause, type Report, type Sample } from './logic/compare';
+import { typeSentence } from './logic/sentences';
+import { formatNumber, type ColumnProfile } from './logic/profile';
 import { toMarkdown } from './logic/markdown';
 import { profileSql, splitList, validateNoExport, type TextType } from './logic/noexport';
 import type { Cell, Pair, Table } from './logic/types';
@@ -69,7 +71,7 @@ function Files({ initial }: { initial?: File[] }) {
         setMapping(m);
         setKeys(suggestKeys(a, b, m).slice(0, 1));
       })
-      .catch((e) => !stale && setLoadError(`Couldn't read these files: ${e?.message ?? e}. Check they are CSV with a header row, or Parquet.`))
+      .catch((e) => !stale && setLoadError(`Couldn't read these files: ${e?.message ?? e}. Check they are CSV with a header row, Parquet, or JSON (an array of objects, or one object per line).`))
       .finally(() => !stale && setBusy(''));
     return () => {
       stale = true;
@@ -134,8 +136,8 @@ function Files({ initial }: { initial?: File[] }) {
               choose(slot, [...e.dataTransfer.files]);
             }}
           >
-            <label htmlFor={`${id}-${slot}`}>File {slot.toUpperCase()} (CSV or Parquet)</label>
-            <input id={`${id}-${slot}`} type="file" accept=".csv,.parquet,text/csv" multiple onChange={(e) => choose(slot, [...(e.target.files ?? [])])} />
+            <label htmlFor={`${id}-${slot}`}>File {slot.toUpperCase()} (CSV, Parquet or JSON)</label>
+            <input id={`${id}-${slot}`} type="file" accept=".csv,.parquet,.json,.ndjson,.jsonl,text/csv,application/json" multiple onChange={(e) => choose(slot, [...(e.target.files ?? [])])} />
             <p className="muted">{src[slot] ? `${src[slot]!.name}${tables[slot] ? `: ${tables[slot]!.rows.toLocaleString()} rows, ${tables[slot]!.columns.length} columns` : ''}` : 'Drop a file here, or both files at once.'}</p>
           </div>
         ))}
@@ -233,12 +235,29 @@ function ReportView({ r }: { r: Report }) {
       )}
       {r.orphans.keyFixes.map((f) => (
         <div key={f.reason} className="mm-finding">
-          <strong>{f.count} key{f.count > 1 ? 's' : ''} only match after {f.reason === 'combined' ? 'trimming, uppercasing and stripping leading zeros' : f.reason === 'spaces' ? 'trimming spaces' : f.reason === 'case' ? 'ignoring case' : 'stripping leading zeros'}.</strong>
+          <strong>{f.count} key{f.count > 1 ? 's only match' : ' only matches'} after {f.reason === 'combined' ? 'trimming, uppercasing and stripping leading zeros' : f.reason === 'spaces' ? 'trimming spaces' : f.reason === 'case' ? 'ignoring case' : 'stripping leading zeros'}.</strong>
           <p className="muted">These are the same rows keyed differently. Samples: {f.samples.map(([a, b]) => `‘${keyText(a)}’ vs ‘${keyText(b)}’`).join('; ')}</p>
         </div>
       ))}
       {(r.orphans.samplesA.length > 0 || r.orphans.samplesB.length > 0) && (
         <details><summary>Keys on one side only (samples)</summary><p>Only in A: {r.orphans.samplesA.map(keyText).join('; ') || 'none'}</p><p>Only in B: {r.orphans.samplesB.map(keyText).join('; ') || 'none'}</p></details>
+      )}
+      {r.types.length > 0 && (
+        <>
+          <h3>Type mismatches</h3>
+          {r.types.map((t) => (
+            <div key={t.a} className="mm-finding">
+              <strong>{typeSentence(t)}</strong> <span className="tag">✓ Certain</span>
+              {t.samples.length > 0 && <p className="muted">Values that don't fit: {t.samples.map((v) => `‘${v}’`).join(', ')}</p>}
+            </div>
+          ))}
+        </>
+      )}
+      {r.totals.length > 0 && (
+        <>
+          <h3>Where the totals differ</h3>
+          {r.totals.map((t) => <TotalView key={t.a} t={t} />)}
+        </>
       )}
       {!r.columns.length && <p>All compared values are identical for matched keys.</p>}
       {r.columns.map((c) => (
@@ -251,7 +270,61 @@ function ReportView({ r }: { r: Report }) {
           </div>
         </article>
       ))}
+      <ProfilesView profiles={r.profiles} />
     </section>
+  );
+}
+
+function TotalView({ t }: { t: Breakdown }) {
+  return (
+    <div className="mm-finding">
+      <p><strong>{summarizeTotal(t)}</strong></p>
+      <table className="bp-table">
+        <caption className="muted">Contribution to A − B. The rows add up to the difference.</caption>
+        <thead><tr><th scope="col">Source</th><th scope="col" className="num">A − B</th></tr></thead>
+        <tbody>
+          {t.parts.map((p) => <tr key={p.label}><td>{p.label}</td><td className="num">{formatNumber(p.amount, t.scale)}</td></tr>)}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function ProfilesView({ profiles }: { profiles: ColumnProfile[] }) {
+  const shifted = profiles.filter((p) => p.shifts.length);
+  const pct = (n: number, of: number) => `${of ? ((n / of) * 100).toFixed(1) : '0.0'}%`;
+  const num = (x: number | undefined, s: number) => (x === undefined ? '' : formatNumber(x, s));
+  return (
+    <>
+      <h3>Column profiles</h3>
+      {shifted.length > 0 ? (
+        <ul>
+          {shifted.flatMap((p) => p.shifts.map((s) => (
+            <li key={p.a + s}><span className="tag">? Check this</span> <strong>{p.a === p.b ? p.a : `${p.a} / ${p.b}`}</strong>: {s}</li>
+          )))}
+        </ul>
+      ) : (
+        <p className="muted">No large shifts in NULL rates, averages or distinct counts.</p>
+      )}
+      <details>
+        <summary>All columns</summary>
+        <div className="mm-scroll">
+          <table className="bp-table">
+            <thead><tr><th scope="col">Column</th><th scope="col">Type</th><th scope="col">NULL A</th><th scope="col">NULL B</th><th scope="col">Distinct A</th><th scope="col">Distinct B</th><th scope="col">Avg A</th><th scope="col">Avg B</th></tr></thead>
+            <tbody>
+              {profiles.map((p) => (
+                <tr key={p.a}>
+                  <td>{p.a}</td><td>{p.kind}</td>
+                  <td className="num">{pct(p.A.nulls, p.A.rows)}</td><td className="num">{pct(p.B.nulls, p.B.rows)}</td>
+                  <td className="num">{p.A.distinct.toLocaleString()}</td><td className="num">{p.B.distinct.toLocaleString()}</td>
+                  <td className="num">{num(p.A.mean, p.scale + 2)}</td><td className="num">{num(p.B.mean, p.scale + 2)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </>
   );
 }
 

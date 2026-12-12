@@ -33,7 +33,7 @@ export function sqlDialect(text: string): 'teradata' | 'sqlserver' | null {
   return hits(text, TERADATA).length ? 'teradata' : hits(text, SQLSERVER).length ? 'sqlserver' : null;
 }
 
-const isDataFile = (name: string) => /\.(csv|parquet)$/i.test(name);
+const isDataFile = (name: string) => /\.(csv|parquet|json|ndjson|jsonl)$/i.test(name);
 
 export function detect({ text = '', files = [] }: PasteInput): Suggestion[] {
   const out: Suggestion[] = [];

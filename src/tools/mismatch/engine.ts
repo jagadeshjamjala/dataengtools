@@ -2,6 +2,7 @@
 // Single-threaded "eh" bundle: GitHub Pages can't send the cross-origin isolation headers threads need.
 import * as duckdb from '@duckdb/duckdb-wasm';
 import type { Table } from './logic/types';
+import { parseJson } from './logic/json';
 
 type Engine = { db: duckdb.AsyncDuckDB; conn: duckdb.AsyncDuckDBConnection };
 let engine: Promise<Engine> | null = null;
@@ -43,8 +44,10 @@ export async function keepOffline(base: string): Promise<void> {
 
 const quote = (id: string) => `"${id.replace(/"/g, '""')}"`;
 
-/** Reads a CSV or Parquet file into text columns. CSV is read as all VARCHAR so values like 00123 survive. */
+/** Reads a CSV, Parquet or JSON file into text columns. CSV is read as all VARCHAR so values like 00123 survive. */
 export async function loadTable(base: string, src: File | { name: string; text: string }): Promise<Table> {
+  // JSON is parsed in plain TypeScript, which keeps numbers as written (10.50 stays 10.50).
+  if (/\.(json|ndjson|jsonl)$/i.test(src.name)) return parseJson(src instanceof File ? await src.text() : src.text, src.name);
   const { db, conn } = await startEngine(base, () => {});
   const parquet = /\.parquet$/i.test(src.name);
   const internal = `f${++seq}.${parquet ? 'parquet' : 'csv'}`; // never put user file names in SQL

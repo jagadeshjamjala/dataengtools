@@ -35,10 +35,10 @@ export const tools: Tool[] = [
   },
   {
     id: 'mismatch',
-    name: "Why Don't They Match?",
+    name: 'File Difference Investigator',
     oneLiner: 'Not just which rows differ. Why.',
     moment: 'numbers-wrong',
-    keywords: ['diff', 'compare', 'csv', 'parquet', 'reconcile', 'mismatch'],
+    keywords: ['diff', 'compare', 'csv', 'parquet', 'json', 'reconcile', 'mismatch', "why don't they match"],
     status: 'live',
     related: [
       { id: 'datacompy', why: 'Compares two DataFrames in Python: good inside a test suite or notebook, or for data too big for a browser tab.' },

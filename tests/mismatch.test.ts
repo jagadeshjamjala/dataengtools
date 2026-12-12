@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { compare, suggestKeys, suggestMapping, summarize, type CauseId } from '../src/tools/mismatch/logic/compare';
 import { parseTs } from '../src/tools/mismatch/logic/parse';
-import { causePair, examplePair, mixedPair, randomPair, table } from '../src/tools/mismatch/fixtures/pairs';
+import { causePair, duplicateTotalPair, examplePair, mixedPair, randomPair, shiftPair, table, toCsv, typePair } from '../src/tools/mismatch/fixtures/pairs';
+import { parseJson } from '../src/tools/mismatch/logic/json';
+import { kindOf } from '../src/tools/mismatch/logic/profile';
+import { typeSentence } from '../src/tools/mismatch/logic/sentences';
+import { summarizeTotal } from '../src/tools/mismatch/logic/compare';
+import { toMarkdown } from '../src/tools/mismatch/logic/markdown';
 import type { Table } from '../src/tools/mismatch/logic/types';
 
 const run = (a: Table, b: Table) => {
@@ -111,6 +116,85 @@ describe('cause details', () => {
     for (const id of ['spaces', 'case', 'leading-zeros', 'rounding', 'time-zone'] as const) expect(found.has(id), id).toBe(true);
     expect(r.duplicates.b.keys).toBe(1);
     expect(r.orphans.keyFixes[0]).toMatchObject({ reason: 'spaces', count: 1 });
+    expect(r.types.map((t) => [t.a, t.count, t.samples])).toEqual([['quantity', 2, ['N/A']]]);
+    expect(r.totals.map((t) => t.a)).toEqual(['unit_price']); // zip_code has leading zeros: a code, never summed
+    expect(summarizeTotal(r.totals[0])).toMatch(/comes from keys only in B\.$/);
+  });
+});
+
+const sumParts = (t: { parts: { amount: number }[] }) => t.parts.reduce((s, p) => s + p.amount, 0);
+
+describe('JSON input', () => {
+  it('reads an array of objects, keeping numbers as written and flattening nested objects', () => {
+    const t = parseJson('[{"id": 12345678901234567890, "price": 10.50, "ok": true, "customer": {"name": "Ava"}, "tags": [1, 2]}, {"id": 2, "note": null}]', 'o.json');
+    expect(t.columns).toEqual(['id', 'price', 'ok', 'customer.name', 'tags', 'note']);
+    expect(t.data.map((c) => c[0])).toEqual(['12345678901234567890', '10.50', 'true', 'Ava', '[1,2]', null]);
+    expect(t.data.map((c) => c[1])).toEqual(['2', null, null, null, null, null]);
+  });
+  it('reads NDJSON and says which line is broken', () => {
+    expect(parseJson('{"a":1}\n\n{"a":2}\n', 'x.ndjson').data[0]).toEqual(['1', '2']);
+    expect(() => parseJson('{"a":1}\n{a:2}', 'x.ndjson')).toThrow(/line 2 is not valid JSON/);
+    expect(() => parseJson('[1, 2]', 'x.json')).toThrow(/record 1 is not an object/);
+    expect(() => parseJson('{"rows": []', 'x.json')).toThrow();
+  });
+  it('a JSON pair gives the same report as the same data as CSV', () => {
+    const { a, b } = examplePair();
+    const toJson = (t: Table) => JSON.stringify(Array.from({ length: t.rows }, (_, r) => Object.fromEntries(t.columns.map((c, i) => [c, t.data[i][r]]))));
+    const [ja, jb] = [parseJson(toJson(a), 'a.json'), parseJson(toJson(b), 'b.json')];
+    const keys: [string, string][] = [['order_id', 'order_id']];
+    const strip = (r: ReturnType<typeof compare>) => JSON.stringify(r);
+    expect(strip(compare(ja, jb, keys, suggestMapping(ja, jb)))).toBe(strip(compare(a, b, keys, suggestMapping(a, b))));
+    expect(toCsv(a).length).toBeGreaterThan(0);
+  });
+});
+
+describe('types, shifts and totals', () => {
+  it('infers the narrowest kind', () => {
+    expect(kindOf(['1', '2.50', null, ' '])).toBe('number');
+    expect(kindOf(['2026-01-02', '03/04/2026'])).toBe('date');
+    expect(kindOf(['true', 'FALSE'])).toBe('boolean');
+    expect(kindOf(['1', 'N/A'])).toBe('text');
+    expect(kindOf([null, ''])).toBe('empty');
+  });
+  it('reports a type mismatch with the values that do not fit, as certain', () => {
+    const { a, b } = typePair();
+    const r = compare(a, b, [['order_id', 'order_id']], suggestMapping(a, b));
+    expect(r.types).toEqual([{ a: 'amount', b: 'amount', kindA: 'number', kindB: 'text', side: 'B', count: 3, of: 30, samples: ['N/A', '-'] }]);
+    expect(typeSentence(r.types[0])).toBe('amount has different types: numbers in A, text in B. In B, 3 of 30 values are not numbers, unlike A.');
+    expect(r.totals).toEqual([]); // no totals for a column that is not numeric on both sides
+  });
+  it('flags NULL-rate and average shifts as things to check', () => {
+    const { a, b } = shiftPair();
+    const r = compare(a, b, [['order_id', 'order_id']], suggestMapping(a, b));
+    const shifts = Object.fromEntries(r.profiles.map((p) => [p.a, p.shifts]));
+    expect(shifts.discount).toEqual(['NULL or blank: 0.0% in A, 25.0% in B.']);
+    expect(shifts.amount).toEqual(['Average: 100.00 in A, 130.00 in B (+30.0%).']);
+    expect(shifts.order_id).toEqual([]);
+  });
+  it('splits a total exactly, and names duplicate keys as the largest share', () => {
+    const { a, b } = duplicateTotalPair();
+    const r = compare(a, b, [['order_id', 'order_id']], suggestMapping(a, b));
+    const [t] = r.totals;
+    expect(t.parts).toEqual([
+      { label: 'Duplicate keys', amount: expect.closeTo(-510, 6) },
+      { label: 'Rounding', amount: expect.closeTo(-0.004, 6) },
+    ]);
+    expect(sumParts(t)).toBeCloseTo(t.sumA - t.sumB, 6);
+    expect(summarizeTotal(t)).toBe('Total revenue: 2,190.000 in A, 2,700.004 in B (A − B = -510.004). The largest share (100%) comes from duplicate keys.');
+  });
+  it('parts always add up to the difference (example and random data)', () => {
+    for (const { a, b } of [examplePair(), duplicateTotalPair(), causePair('sign-scale'), causePair('rounding')]) {
+      const keys: [string, string][] = [[a.columns[0], b.columns[0]]];
+      for (const t of compare(a, b, keys, suggestMapping(a, b)).totals) expect(sumParts(t)).toBeCloseTo(t.sumA - t.sumB, 6);
+    }
+  });
+  it('the copied summary includes types, totals and shifts, but no row values', () => {
+    const { a, b } = examplePair();
+    const md = toMarkdown(compare(a, b, [['order_id', 'order_id']], suggestMapping(a, b)), 'a.csv', 'b.csv');
+    expect(md).toContain('quantity has different types');
+    expect(md).toContain('Total unit_price:');
+    expect(md).not.toContain('N/A');
+    expect(md).not.toContain('Ava Patel');
   });
 });
 

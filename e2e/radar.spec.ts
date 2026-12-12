@@ -56,7 +56,7 @@ test('Lab and Radar link to each other', async ({ page }) => {
   await expect(related.getByRole('link')).toHaveCount(3);
   await related.getByRole('link', { name: 'DataComPy' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('DataComPy');
-  await page.getByRole('link', { name: "Why Don't They Match?" }).click();
+  await page.getByRole('link', { name: 'File Difference Investigator' }).click();
   await expect(page).toHaveURL(/\/lab\/mismatch\/$/);
 });
 

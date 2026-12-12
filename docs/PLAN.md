@@ -278,8 +278,8 @@ Accounts, backend, AI features, live database connections, other migration targe
 
 ## Status and how to resume (updated 2026-12-11)
 
-**Phases 0 to 7 are built, tested and deployed** (Radar: 27 profiles approved by Jagadesh).
-**Next is Phase 8:** File Difference Investigator (upgrade of Why Don't They Match?).
+**Phases 0 to 8 are built, tested and deployed** (Radar: 27 profiles approved by Jagadesh; Phase 8 upgraded
+Why Don't They Match? into the File Difference Investigator). **Next is Phase 9:** Join Explosion Detective.
 
 - Live site: https://jagadeshjamjala.github.io/dataengtools/
 - Repo: https://github.com/jagadeshjamjala/dataengtools (branch `main`; every push runs tests and deploys)
@@ -394,10 +394,10 @@ Done when:
 
 ### Phase 8: File Difference Investigator (upgrade of Why Don't They Match?)
 JSON/NDJSON input (DuckDB reads it), type-mismatch findings, per-column distribution shift, and where a numeric
-difference is concentrated (for example in duplicate keys). Old URL redirects.
+difference is concentrated (for example in duplicate keys). Renamed in the UI only: id and URL stay `mismatch`, so no redirect is needed.
 Done when:
-- [ ] Fixture pairs for JSON, a type mismatch and a distribution shift each pass
-- [ ] 100,000 rows still under 10 s; zero requests after files are dropped
+- [x] Fixture pairs for JSON, a type mismatch and a distribution shift each pass
+- [x] 100,000 rows still under 10 s; zero requests after files are dropped
 
 ### Phase 9: Join Explosion Detective
 Two inputs + join keys → rows before/after, relationship (1:1, 1:N, N:1, N:M), duplicate keys with fan-out,

@@ -123,7 +123,7 @@ kbd { font-size: 0.75em; border: 1px solid var(--line); border-radius: 4px; padd
 .bp-checklist { list-style: none; padding: 0; }
 .bp-checklist li { margin: 0.3rem 0; }
 
-/* Why Don't They Match? */
+/* File Difference Investigator */
 .mm-mode { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
 .mm-mode .btn[aria-pressed='true'] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 .mm-files { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); margin-bottom: 0.75rem; }
@@ -160,3 +160,5 @@ kbd { font-size: 0.75em; border: 1px solid var(--line); border-radius: 4px; padd
 .related li { margin: 0.5rem 0; }
 .palette .kind { font-size: 0.75rem; }
 .profile p, .card p { overflow-wrap: anywhere; }
+.mm-scroll { overflow-x: auto; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }

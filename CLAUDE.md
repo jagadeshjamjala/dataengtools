@@ -39,9 +39,10 @@ resume). Work one phase at a time, commit, then stop for review. The name and UR
 - Dates are integers (days since epoch) in `logic/dates.ts`: never Date objects or UTC, so DST can't move them. Only the blackout window uses a time zone (`logic/zone.ts`, Intl only).
 - Command syntax and end-date inclusivity are checked against the docs linked in `logic/plan.ts`. Airflow 2 and dbt don't document end inclusivity: the UI says what is assumed.
 
-## Why Don't They Match? (src/tools/mismatch)
+## File Difference Investigator (src/tools/mismatch; formerly "Why Don't They Match?", id and URL unchanged)
 - `logic/compare.ts` is pure: tables are columnar text (`Cell[][]`). Causes are tested in the brief's order; the first that makes a pair equal claims it; the rest is always shown as Unexplained.
 - `engine.ts` (dynamically imported) loads DuckDB-Wasm 1.32.0 ("eh", single-threaded) from `public/duckdb/`, copied at build by `scripts/copy-duckdb.mjs` with the vendored, hash-pinned Parquet extension (`vendor/duckdb-extensions/`). Never fetch extensions from DuckDB's CDN. Bump the package and the extension together.
+- JSON/NDJSON is parsed in TS (`logic/json.ts`, keeps number source text). `logic/profile.ts` infers types (number/date/boolean/text) and profiles columns; shifts are "check this", never causes. `Report.totals` splits a numeric total's A − B into keys only in A/B, duplicate keys, each cause and unexplained, and the parts must sum to the difference (tested).
 - The engine, the Parquet extension and `compare.worker.ts` all load when the tool opens, so nothing is fetched after files are dropped.
 
 ## Commands

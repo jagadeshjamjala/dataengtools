@@ -1,0 +1,3 @@
+{"customer_id": 1, "zip_code": "00123", "customer_name": "Ava Patel", "balance": 12.50}
+{"customer_id": 2, "zip_code": "00456", "customer_name": "Liam Chen", "balance": 7.25}
+{"customer_id": 3, "zip_code": "00789", "customer_name": "Zoe Kim", "balance": "n/a"}

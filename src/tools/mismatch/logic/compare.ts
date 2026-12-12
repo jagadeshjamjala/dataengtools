@@ -1,11 +1,14 @@
-// "Why don't they match?": pure comparison of two text tables. No DOM, no DuckDB.
+// File Difference Investigator: pure comparison of two text tables. No DOM, no DuckDB.
 import { isNum, parseTs, scaleOf } from './parse';
 import type { Cell, Pair, Table } from './types';
+import { columnProfiles, typeMismatches, type ColumnProfile, type TypeMismatch } from './profile';
 
 export type Sample = { key: string[]; a: Cell; b: Cell };
 export type CauseId = 'spaces' | 'null-blank' | 'case' | 'leading-zeros' | 'date-format' | 'time-zone' | 'rounding' | 'truncated' | 'sign-scale';
-export type Cause = { id: CauseId; label: string; count: number; confidence: 'likely' | 'possible'; detail: string; fix: string; samples: Sample[] };
-export type ColumnResult = { a: string; b: string; differing: number; causes: Cause[]; unexplained: { count: number; samples: Sample[] } };
+export type Cause = { id: CauseId; label: string; count: number; confidence: 'likely' | 'possible'; detail: string; fix: string; samples: Sample[]; delta: number };
+export type ColumnResult = { a: string; b: string; differing: number; causes: Cause[]; unexplained: { count: number; samples: Sample[]; delta: number } };
+/** Where a numeric column's total differs, A minus B. The parts add up to the difference exactly (up to float rounding). */
+export type Breakdown = { a: string; b: string; sumA: number; sumB: number; scale: number; parts: { label: string; amount: number }[] };
 export type KeyFix = { reason: 'spaces' | 'case' | 'leading-zeros' | 'combined'; count: number; samples: [string[], string[]][] };
 export type Report = {
   rows: { a: number; b: number };
@@ -14,6 +17,9 @@ export type Report = {
   orphans: { onlyA: number; onlyB: number; samplesA: string[][]; samplesB: string[][]; keyFixes: KeyFix[] };
   matched: number;
   columns: ColumnResult[];
+  types: TypeMismatch[];
+  profiles: ColumnProfile[];
+  totals: Breakdown[];
 };
 
 const SAMPLES = 5;
@@ -148,9 +154,39 @@ export function compare(a: Table, b: Table, keys: Pair[], mapping: Pair[]): Repo
     if (diffs.length) columns.push(explain(ca, cb, diffs, maxLen(va), maxLen(vb)));
   }
   columns.sort((x, y) => y.differing - x.differing);
-  return { rows: { a: a.rows, b: b.rows }, schema, duplicates, orphans, matched: pairs.length, columns };
+
+  const profiles = columnProfiles(a, b, mapping);
+  const totals: Breakdown[] = [];
+  for (const p of profiles) {
+    if (!p.measure || keyCols.has(p.a)) continue;
+    const va = a.data[a.columns.indexOf(p.a)];
+    const vb = b.data[b.columns.indexOf(p.b)];
+    const sumRows = (vals: Cell[], rows: number[] | undefined) => (rows ?? []).reduce((t, r) => t + num(vals[r]), 0);
+    let onlyInA = 0, onlyInB = 0, dup = 0;
+    for (const [k, ra] of ka) {
+      const rb = kb.get(k);
+      if (!rb) onlyInA += sumRows(va, ra);
+      else if (ra.length > 1 || rb.length > 1) dup += sumRows(va, ra) - sumRows(vb, rb);
+    }
+    for (const [k, rb] of kb) if (!ka.has(k)) onlyInB += sumRows(vb, rb);
+    const col = columns.find((c) => c.a === p.a);
+    const parts = [
+      { label: 'Keys only in A', amount: onlyInA },
+      { label: 'Keys only in B', amount: -onlyInB },
+      { label: 'Duplicate keys', amount: dup },
+      ...(col?.causes.map((c) => ({ label: c.label, amount: c.delta })) ?? []),
+      { label: 'Unexplained value differences', amount: col?.unexplained.delta ?? 0 },
+    ];
+    const sumA = p.A.sum ?? 0;
+    const sumB = p.B.sum ?? 0;
+    if (Math.abs(sumA - sumB) >= 0.5 * 10 ** -p.scale) totals.push({ a: p.a, b: p.b, sumA, sumB, scale: p.scale, parts: parts.filter((x) => Math.abs(x.amount) >= 0.5 * 10 ** -p.scale) });
+  }
+
+  return { rows: { a: a.rows, b: b.rows }, schema, duplicates, orphans, matched: pairs.length, columns, types: typeMismatches(a, b, mapping), profiles, totals };
 }
 
+const num = (v: Cell) => (v !== null && isNum(v) ? Number(v) : 0);
+const deltaOf = (ds: Diff[]) => ds.reduce((t, d) => t + num(d.a) - num(d.b), 0);
 const maxLen = (vals: Cell[]) => vals.reduce((m, v) => (v !== null && v.length > m ? v.length : m), 0);
 const nullish = (v: Cell) => v === null || v.trim() === '' || v.trim().toUpperCase() === 'NULL';
 
@@ -247,9 +283,10 @@ function explain(ca: string, cb: string, diffs: Diff[], maxA: number, maxB: numb
       detail: c.detail ?? (id === 'date-format' && c.possible ? `${c.possible} of these depend on reading day/month the right way round, so they are only possible.` : defaultDetail(id, maxA, maxB)),
       fix: FIX[id],
       samples: c.diffs.slice(0, SAMPLES).map(toSample),
+      delta: deltaOf(c.diffs),
     }];
   });
-  return { a: ca, b: cb, differing: diffs.length, causes, unexplained: { count: rest.length, samples: rest.slice(0, SAMPLES).map(toSample) } };
+  return { a: ca, b: cb, differing: diffs.length, causes, unexplained: { count: rest.length, samples: rest.slice(0, SAMPLES).map(toSample), delta: deltaOf(rest) } };
 }
 
 const toSample = (d: Diff): Sample => ({ key: dec(d.key), a: d.a, b: d.b });
@@ -273,4 +310,14 @@ export function summarize(c: ColumnResult): string {
   const parts = c.causes.map((x) => `${x.count} (${pct(x.count)}) ${x.confidence === 'possible' ? 'possibly ' : ''}${x.label.toLowerCase()}`);
   const name = c.a === c.b ? c.a : `${c.a} / ${c.b}`;
   return `${c.differing} row${c.differing > 1 ? 's' : ''} differ in ${name}.${parts.length ? ` ${parts.join(', ')}.` : ''} ${c.unexplained.count} unexplained.`;
+}
+
+/** One sentence on where a total differs, naming the largest share. */
+export function summarizeTotal(t: Breakdown): string {
+  const f = (x: number) => x.toLocaleString('en-US', { minimumFractionDigits: Math.min(t.scale, 6), maximumFractionDigits: Math.min(t.scale, 6) });
+  const gross = t.parts.reduce((s, p) => s + Math.abs(p.amount), 0);
+  const top = [...t.parts].sort((x, y) => Math.abs(y.amount) - Math.abs(x.amount))[0];
+  const name = t.a === t.b ? t.a : `${t.a} / ${t.b}`;
+  const head = `Total ${name}: ${f(t.sumA)} in A, ${f(t.sumB)} in B (A − B = ${f(t.sumA - t.sumB)}).`;
+  return top && gross ? `${head} The largest share (${Math.round((Math.abs(top.amount) / gross) * 100)}%) comes from ${top.label[0].toLowerCase() + top.label.slice(1)}.` : head;
 }

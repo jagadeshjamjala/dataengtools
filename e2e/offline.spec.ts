@@ -34,6 +34,6 @@ test('every tool works offline after one online visit', async ({ page, context }
   await page.getByRole('button', { name: 'Try an example' }).click();
   await page.getByRole('button', { name: 'Compare', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Report' })).toBeVisible();
-  await page.getByLabel('File A (CSV or Parquet)').setInputFiles(['e2e/fixtures/customers.parquet', 'e2e/fixtures/customers.csv']);
+  await page.getByLabel('File A (CSV, Parquet or JSON)').setInputFiles(['e2e/fixtures/customers.parquet', 'e2e/fixtures/customers.csv']);
   await expect(page.getByText(/customers\.parquet: 3 rows/)).toBeVisible(); // Parquet extension from cache
 });
