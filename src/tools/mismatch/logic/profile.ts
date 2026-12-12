@@ -57,7 +57,7 @@ const DISTINCT_PCT = 20;
 const CODE_NAME = /(^|_|\b)(id|key|code|zip|zipcode|postcode|phone|no|num|number)$/i;
 const LEADING_ZERO = /^[+-]?0\d/;
 /** A numeric column worth summing and averaging: not named like an identifier, and no values with leading zeros. */
-export const isMeasure = (name: string, vals: Cell[]) => !CODE_NAME.test(name.replace(/([a-z])([A-Z])/g, '$1_$2')) && !vals.some((v) => v !== null && LEADING_ZERO.test(v.trim()));
+const isMeasure = (name: string, vals: Cell[]) => !CODE_NAME.test(name.replace(/([a-z])([A-Z])/g, '$1_$2')) && !vals.some((v) => v !== null && LEADING_ZERO.test(v.trim()));
 
 function side(vals: Cell[], numeric: boolean): Side {
   const s: Side = { nulls: 0, rows: vals.length, distinct: 0 };
@@ -80,7 +80,8 @@ function side(vals: Cell[], numeric: boolean): Side {
 }
 
 const pct = (x: number, of: number) => (of ? (x / of) * 100 : 0);
-const fmt = (x: number, scale: number) => x.toLocaleString('en-US', { minimumFractionDigits: Math.min(scale, 6), maximumFractionDigits: Math.min(scale, 6) });
+/** A number with a fixed number of decimals (at most 6) and thousands separators. */
+export const formatNumber = (x: number, scale: number) => x.toLocaleString('en-US', { minimumFractionDigits: Math.min(scale, 6), maximumFractionDigits: Math.min(scale, 6) });
 
 export function columnProfiles(a: Table, b: Table, mapping: Pair[]): ColumnProfile[] {
   return mapping.map(([ca, cb]) => {
@@ -97,7 +98,7 @@ export function columnProfiles(a: Table, b: Table, mapping: Pair[]): ColumnProfi
     if (Math.abs(na - nb) >= NULL_POINTS) shifts.push(`NULL or blank: ${na.toFixed(1)}% in A, ${nb.toFixed(1)}% in B.`);
     if (A.mean !== undefined && B.mean !== undefined && A.mean !== 0) {
       const d = ((B.mean - A.mean) / Math.abs(A.mean)) * 100;
-      if (Math.abs(d) >= MEAN_PCT) shifts.push(`Average: ${fmt(A.mean, scale + 2)} in A, ${fmt(B.mean, scale + 2)} in B (${d > 0 ? '+' : '−'}${Math.abs(d).toFixed(1)}%).`);
+      if (Math.abs(d) >= MEAN_PCT) shifts.push(`Average: ${formatNumber(A.mean, scale + 2)} in A, ${formatNumber(B.mean, scale + 2)} in B (${d > 0 ? '+' : '−'}${Math.abs(d).toFixed(1)}%).`);
     }
     if (!numeric && Math.max(A.distinct, B.distinct) >= 10 && Math.abs(A.distinct - B.distinct) / Math.max(A.distinct, B.distinct) * 100 >= DISTINCT_PCT)
       shifts.push(`Distinct values: ${A.distinct.toLocaleString()} in A, ${B.distinct.toLocaleString()} in B.`);
@@ -105,4 +106,3 @@ export function columnProfiles(a: Table, b: Table, mapping: Pair[]): ColumnProfi
   });
 }
 
-export { fmt as formatNumber };

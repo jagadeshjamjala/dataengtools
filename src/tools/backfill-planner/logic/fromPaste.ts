@@ -10,8 +10,8 @@ export function fromPaste(text: string): Partial<Inputs> {
   else if (/\bdbt\s+(run|build)\b/.test(text)) out.output = 'dbt';
 
   const job =
-    /--dag-id[= ]+([A-Za-z0-9_.-]+)/.exec(text)?.[1] ??
-    /(?:--select|\s-s)[= ]+([A-Za-z0-9_.+:/*-]+)/.exec(out.output === 'dbt' ? text : '')?.[1] ??
+    /--dag-id[= ]+([A-Za-z0-9_][A-Za-z0-9_.-]*)/.exec(text)?.[1] ??
+    /(?:--select|\s-s)[= ]+([A-Za-z0-9_][A-Za-z0-9_.+:/*-]*)/.exec(out.output === 'dbt' ? text : '')?.[1] ??
     (out.output === 'airflow2' ? text.trim().split(/\s+/).filter((w) => !w.startsWith('-') && !isValidYmd(w)).at(-1) : undefined);
   if (job && !['backfill', 'dags', 'airflow'].includes(job)) out.job = job;
 

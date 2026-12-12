@@ -2,16 +2,15 @@
 import type { Pair } from '../../mismatch/logic/types';
 
 export type SqlInput = { left: string; right: string; keys: Pair[]; measure: string };
-const NAME = /^[A-Za-z0-9_.$"]+$/;
-const BAD = 'may only use letters, digits and _ . $ "';
+import { COLUMN_RULE, isColumnName, isTableName, TABLE_RULE } from '../../../lib/sqlName';
 
 export function validateSql(i: SqlInput): string[] {
   const e: string[] = [];
-  if (!NAME.test(i.left)) e.push(`Left table is required and ${BAD}`);
-  if (!NAME.test(i.right)) e.push(`Right table is required and ${BAD}`);
+  if (!isTableName(i.left)) e.push(`Left table is required and may only use ${TABLE_RULE}.`);
+  if (!isTableName(i.right)) e.push(`Right table is required and may only use ${TABLE_RULE}.`);
   if (!i.keys.length) e.push('Add at least one join key pair.');
-  for (const [l, r] of i.keys) for (const c of [l, r]) if (!NAME.test(c)) e.push(`Key column "${c}" ${BAD}`);
-  if (i.measure && !NAME.test(i.measure)) e.push(`Measure column "${i.measure}" ${BAD}`);
+  for (const [l, r] of i.keys) for (const c of [l, r]) if (!isColumnName(c)) e.push(`Key column "${c}" may only use ${COLUMN_RULE}.`);
+  if (i.measure && !isColumnName(i.measure)) e.push(`Measure column "${i.measure}" may only use ${COLUMN_RULE}.`);
   return [...new Set(e)];
 }
 
@@ -22,6 +21,7 @@ export function joinSql(i: SqlInput): string {
     `SELECT '${side}' AS side, COUNT(*) AS key_values, SUM(CASE WHEN n > 1 THEN 1 ELSE 0 END) AS repeated_keys, MAX(n) AS max_rows_per_key\n` +
     `FROM (SELECT ${cols.join(', ')}, COUNT(*) AS n FROM ${table} WHERE ${cols.map((c) => `${c} IS NOT NULL`).join(' AND ')} GROUP BY ${cols.join(', ')}) g`;
   const m = i.measure;
+  const alias = m.replace(/"/g, '');
   return [
     '-- 1. Rows (and the measure) before and after the join',
     'SELECT',
@@ -30,9 +30,9 @@ export function joinSql(i: SqlInput): string {
     `  (SELECT COUNT(*) ${from('LEFT JOIN')}) AS rows_after_left_join${m ? ',' : ''}`,
     ...(m
       ? [
-          `  (SELECT SUM(${m}) FROM ${i.left}) AS ${m}_before,`,
-          `  (SELECT SUM(l.${m}) ${from('JOIN')}) AS ${m}_after_inner_join,`,
-          `  (SELECT SUM(l.${m}) ${from('LEFT JOIN')}) AS ${m}_after_left_join`,
+          `  (SELECT SUM(${m}) FROM ${i.left}) AS ${alias}_before,`,
+          `  (SELECT SUM(l.${m}) ${from('JOIN')}) AS ${alias}_after_inner_join,`,
+          `  (SELECT SUM(l.${m}) ${from('LEFT JOIN')}) AS ${alias}_after_left_join`,
         ]
       : []),
     ';',

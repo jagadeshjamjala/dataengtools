@@ -6,7 +6,7 @@ import type { Cell, Pair, Table } from './types';
 export const POSITION = '#'; // item key when no field identifies items: their position in the list (1-based)
 
 /** The list items in a cell, or null if the cell is not a JSON list of objects. Blank cells are empty lists. */
-export function itemsOf(v: Cell): Record<string, unknown>[] | null {
+function itemsOf(v: Cell): Record<string, unknown>[] | null {
   if (v === null || v.trim() === '') return [];
   const t = v.trim();
   if (!t.startsWith('[')) return null;

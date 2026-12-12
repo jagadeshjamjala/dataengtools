@@ -4,7 +4,7 @@ import { addRecent, getFavorites, getRecents, rankTools, searchTools } from '../
 import { profiles } from '../radar';
 import { searchProfiles } from '../radar/logic/search';
 
-export function openTool(tool: Tool, base: string) {
+function openTool(tool: Tool, base: string) {
   const url = toolUrl(tool, base);
   if (!url) return;
   addRecent(tool.id);

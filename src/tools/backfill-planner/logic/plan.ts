@@ -1,5 +1,6 @@
 import { addDays, daysInMonth, fromDays, isValidYmd, nextMonthStart, toDays, type Ymd } from './dates';
-import { formatWall, instantOf, isValidZone, wallOf } from './zone';
+import { instantOf, isValidZone, wallOf } from './zone';
+import { COLUMN_RULE, isColumnName, isTableName, TABLE_RULE } from '../../../lib/sqlName';
 
 export type ChunkSize = 'day' | 'week' | 'month';
 export type Output = 'airflow2' | 'airflow3' | 'dbt' | 'sql';
@@ -36,10 +37,9 @@ export type Plan = {
 
 export type Result = { ok: true; plan: Plan } | { ok: false; errors: string[] };
 
-// Output is SQL people will run: only these characters in names.
-const NAME = /^[A-Za-z0-9_.$"]+$/;
-// Job names end up in shell commands.
-const JOB = /^[A-Za-z0-9_.\-+:/*]+$/;
+// Job names end up in shell commands: no shell metacharacters, and never a leading '-' (it would be read as an
+// option, e.g. a pasted "--select --full-refresh" would rebuild tables). Commands also single-quote the name.
+const JOB = /^[A-Za-z0-9_][A-Za-z0-9_.\-+:/*]*$/;
 const HHMM = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 export const checklist = [
@@ -73,9 +73,9 @@ function validate(i: Inputs): string[] {
   if (!errs.length && toDays(i.start) >= toDays(i.end)) errs.push('Start date must be before the end date (the end date is exclusive).');
   if (!(Number.isFinite(i.minutesPerChunk) && i.minutesPerChunk > 0)) errs.push('Minutes per chunk must be more than 0.');
   if (!(Number.isInteger(i.parallel) && i.parallel >= 1)) errs.push('Parallel chunks must be a whole number, 1 or more.');
-  if (!NAME.test(i.table)) errs.push('Target table is required and may only use letters, digits and _ . $ "');
-  if (!NAME.test(i.dateColumn)) errs.push('Date column is required and may only use letters, digits and _ . $ "');
-  if (i.output !== 'sql' && !JOB.test(i.job)) errs.push(`${i.output === 'dbt' ? 'dbt model' : 'DAG id'} may only use letters, digits and _ . - + : / *`);
+  if (!isTableName(i.table)) errs.push(`Target table is required and may only use ${TABLE_RULE}.`);
+  if (!isColumnName(i.dateColumn)) errs.push(`Date column is required and may only use ${COLUMN_RULE}.`);
+  if (i.output !== 'sql' && !JOB.test(i.job)) errs.push(`${i.output === 'dbt' ? 'dbt model' : 'DAG id'} must start with a letter, digit or _, and may only use letters, digits and _ . - + : / *`);
   if (!isValidZone(i.timeZone)) errs.push('Unknown time zone.');
   if (i.runFrom && (!isValidYmd(i.runFrom.date) || !HHMM.test(i.runFrom.time))) errs.push('Start time is not valid.');
   if (i.blackout) {
@@ -173,17 +173,17 @@ function command(i: Inputs, c: Chunk): string {
   const lastDay = addDays(c.end, -1);
   switch (i.output) {
     case 'airflow2':
-      return `airflow dags backfill -s ${c.start} -e ${lastDay} ${i.job}`;
+      return `airflow dags backfill -s ${c.start} -e ${lastDay} '${i.job}'`;
     case 'airflow3':
-      return `airflow backfill create --dag-id ${i.job} --from-date ${c.start} --to-date ${lastDay} --reprocess-behavior completed`;
+      return `airflow backfill create --dag-id '${i.job}' --from-date ${c.start} --to-date ${lastDay} --reprocess-behavior completed`;
     case 'dbt':
-      return `dbt run --select ${i.job} --event-time-start "${c.start}" --event-time-end "${c.end}"`;
+      return `dbt run --select '${i.job}' --event-time-start "${c.start}" --event-time-end "${c.end}"`;
     case 'sql':
       return chunkSql(i, c);
   }
 }
 
-export function chunkSql(i: Pick<Inputs, 'table' | 'dateColumn'>, c: Chunk): string {
+function chunkSql(i: Pick<Inputs, 'table' | 'dateColumn'>, c: Chunk): string {
   const where = `${i.dateColumn} >= DATE '${c.start}' AND ${i.dateColumn} < DATE '${c.end}'`;
   return [
     `-- chunk ${c.start} to ${c.end} (exclusive)`,
@@ -202,4 +202,3 @@ export function fmtDuration(min: number): string {
   return [d && `${d}d`, h && `${h}h`, (m || (!d && !h)) && `${m}m`].filter(Boolean).join(' ');
 }
 
-export { formatWall };

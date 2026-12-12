@@ -14,6 +14,8 @@ resume). Work one phase at a time, commit, then stop for review. The name and UR
 - Keyboard accessible, visible focus, light and dark themes. Never use color alone to carry severity.
 - Fixtures are invented (customers, orders). No employer or client SQL, names or data in this repo.
 - No new dependency without stating why.
+- Names in generated SQL go through `src/lib/sqlName.ts` (bare or fully "quoted" parts, no unbalanced quotes). Generated shell commands single-quote user names and refuse a leading `-`.
+- GitHub Actions are pinned to commit SHAs; only the deploy job may write. `tests/security.test.ts` holds the attack regressions.
 
 ## Layout
 - `src/config.ts` name, site/base, sister links · `src/registry.ts` the single list of tools

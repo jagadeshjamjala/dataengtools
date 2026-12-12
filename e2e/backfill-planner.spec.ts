@@ -16,7 +16,7 @@ test('example gives 13 chunks in 100 minutes, copy works, no console errors', as
   await expect(page.getByRole('heading', { name: '13 chunks, about 1h 40m (estimate)' })).toBeVisible();
   await expect(page.getByText('The last chunk is partial: 6 days')).toBeVisible();
   await page.getByRole('button', { name: 'Copy commands' }).click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('airflow backfill create --dag-id orders_daily --from-date 2026-01-01 --to-date 2026-01-07');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("airflow backfill create --dag-id 'orders_daily' --from-date 2026-01-01 --to-date 2026-01-07");
   expect(errors).toEqual([]);
 });
 

@@ -1,6 +1,7 @@
 // Value parsers used while testing a cause. Values stay text everywhere else.
 
-const NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+// Unambiguous on purpose: the old \d+\.?\d* could split a digit run many ways, so one long cell took seconds.
+const NUM = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
 export const isNum = (v: string) => NUM.test(v.trim());
 export const scaleOf = (v: string) => {
   const m = /\.(\d*)/.exec(v.trim().replace(/[eE].*$/, ''));
@@ -33,8 +34,11 @@ function at(y: number, m: number, d: number, t: string[]): number {
 }
 
 /** Parses common date / timestamp text. Offsets (Z, +05:00) are ignored here: wall-clock only. */
+const MAX_DATE_LEN = 64; // the longest supported form is ~35 characters; longer cells skip the regexes (no slow backtracking)
+
 export function parseTs(raw: string): Parsed | null {
   const v = raw.trim();
+  if (v.length > MAX_DATE_LEN) return null;
   let m: RegExpExecArray | null;
   if ((m = ISO.exec(v))) {
     const [y, mo, d] = [+m[1], +m[2], +m[3]];

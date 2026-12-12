@@ -3,14 +3,13 @@
 export type TextType = 'VARCHAR(100)' | 'STRING';
 export type NoExportInput = { table: string; keys: string[]; columns: string[]; numeric: string[]; textType: TextType };
 
-// Output is SQL people will run: only these characters in names.
-const NAME = /^[A-Za-z0-9_.$"]+$/;
+import { COLUMN_RULE, isColumnName, isTableName, TABLE_RULE } from '../../../lib/sqlName';
 
 export function validateNoExport(i: NoExportInput): string[] {
   const errs: string[] = [];
-  if (!NAME.test(i.table)) errs.push('Table is required and may only use letters, digits and _ . $ "');
+  if (!isTableName(i.table)) errs.push(`Table is required and may only use ${TABLE_RULE}.`);
   if (!i.keys.length) errs.push('Add at least one key column.');
-  for (const c of [...i.keys, ...i.columns, ...i.numeric]) if (!NAME.test(c)) errs.push(`Column "${c}" may only use letters, digits and _ . $ "`);
+  for (const c of [...i.keys, ...i.columns, ...i.numeric]) if (!isColumnName(c)) errs.push(`Column "${c}" may only use ${COLUMN_RULE}.`);
   return [...new Set(errs)];
 }
 

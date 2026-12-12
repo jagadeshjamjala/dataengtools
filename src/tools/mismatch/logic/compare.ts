@@ -1,7 +1,7 @@
 // File Difference Investigator: pure comparison of two text tables. No DOM, no DuckDB.
 import { isNum, parseTs, scaleOf } from './parse';
 import type { Cell, Pair, Table } from './types';
-import { columnProfiles, typeMismatches, type ColumnProfile, type TypeMismatch } from './profile';
+import { columnProfiles, formatNumber, typeMismatches, type ColumnProfile, type TypeMismatch } from './profile';
 import { childTable, itemKey, listColumns, POSITION } from './nested';
 
 export type Sample = { key: string[]; a: Cell; b: Cell };
@@ -31,7 +31,7 @@ const NULL_KEY = '\u0000';
 const enc = (vals: Cell[]) => vals.map((v) => v ?? NULL_KEY).join(SEP);
 const dec = (k: string) => k.split(SEP).map((v) => (v === NULL_KEY ? '∅' : v));
 
-export const LABEL: Record<CauseId, string> = {
+const LABEL: Record<CauseId, string> = {
   spaces: 'Leading or trailing spaces',
   'null-blank': 'NULL vs blank',
   case: 'Upper/lower case',
@@ -334,7 +334,7 @@ export function summarize(c: ColumnResult): string {
 
 /** One sentence on where a total differs, naming the largest share. */
 export function summarizeTotal(t: Breakdown): string {
-  const f = (x: number) => x.toLocaleString('en-US', { minimumFractionDigits: Math.min(t.scale, 6), maximumFractionDigits: Math.min(t.scale, 6) });
+  const f = (x: number) => formatNumber(x, t.scale);
   const gross = t.parts.reduce((s, p) => s + Math.abs(p.amount), 0);
   const top = [...t.parts].sort((x, y) => Math.abs(y.amount) - Math.abs(x.amount))[0];
   const name = t.a === t.b ? t.a : `${t.a} / ${t.b}`;

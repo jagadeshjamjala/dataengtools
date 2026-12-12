@@ -1,0 +1,10 @@
+# Proposes updates for the commit-pinned GitHub Actions and npm packages (pull requests only; nothing merges itself).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: monthly }
+    open-pull-requests-limit: 5

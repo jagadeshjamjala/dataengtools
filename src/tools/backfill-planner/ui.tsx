@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import type { ToolUIProps } from '../../components/ToolMount';
-import { checklist, fmtDuration, formatWall, plan, type ChunkSize, type Inputs, type Output } from './logic/plan';
+import { formatWall } from './logic/zone';
+import { checklist, fmtDuration, plan, type ChunkSize, type Inputs, type Output } from './logic/plan';
 import { fromPaste } from './logic/fromPaste';
 
 const EXAMPLE: Partial<Inputs> = {

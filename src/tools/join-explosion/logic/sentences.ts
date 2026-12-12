@@ -1,7 +1,7 @@
 import { RELATIONSHIP, type JoinReport } from './analyze';
+import { formatNumber as money } from '../../mismatch/logic/profile';
 
 const n = (x: number) => x.toLocaleString('en-US');
-export const money = (x: number, scale: number) => x.toLocaleString('en-US', { minimumFractionDigits: scale, maximumFractionDigits: scale });
 const signed = (x: number, scale: number) => `${x >= 0 ? '+' : '−'}${money(Math.abs(x), scale)}`;
 const pct = (x: number, of: number) => (of ? `${x >= 0 ? '+' : '−'}${Math.abs((x / of) * 100).toFixed(1)}%` : 'n/a');
 

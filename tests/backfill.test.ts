@@ -70,9 +70,9 @@ describe('output', () => {
     expect(sql.trim().endsWith('COMMIT;')).toBe(true);
   });
   it('Airflow end dates are the inclusive last day; dbt gets the exclusive end', () => {
-    expect(ok({ output: 'airflow2' }).commands[0]).toBe('airflow dags backfill -s 2026-01-01 -e 2026-01-07 orders_daily');
-    expect(ok({ output: 'airflow3' }).commands[0]).toBe('airflow backfill create --dag-id orders_daily --from-date 2026-01-01 --to-date 2026-01-07 --reprocess-behavior completed');
-    expect(ok({ output: 'dbt' }).commands[0]).toBe('dbt run --select orders_daily --event-time-start "2026-01-01" --event-time-end "2026-01-08"');
+    expect(ok({ output: 'airflow2' }).commands[0]).toBe('airflow dags backfill -s 2026-01-01 -e 2026-01-07 \'orders_daily\'');
+    expect(ok({ output: 'airflow3' }).commands[0]).toBe('airflow backfill create --dag-id \'orders_daily\' --from-date 2026-01-01 --to-date 2026-01-07 --reprocess-behavior completed');
+    expect(ok({ output: 'dbt' }).commands[0]).toBe('dbt run --select \'orders_daily\' --event-time-start "2026-01-01" --event-time-end "2026-01-08"');
   });
   it('warns about parallel delete/insert', () => {
     expect(ok({ parallel: 3 }).warnings.some((w) => w.includes('in parallel'))).toBe(true);

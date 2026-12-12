@@ -1,0 +1,3 @@
+overrides:
+  # Build-time only (astro > svgo); 8.1.0 fixes GHSA-9j36-46c5-8qff and two stack-exhaustion advisories.
+  css-what: ^8.1.0
