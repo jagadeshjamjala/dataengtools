@@ -4,7 +4,7 @@ import type { Cell, Table } from './types';
 type Ctx = { source?: string };
 
 /**
- * Accepts an array of objects, or one object per line (NDJSON). Nested objects become dotted columns
+ * Accepts an array of objects, a single object (one row), or one object per line (NDJSON). Nested objects become dotted columns
  * (customer.id); arrays stay as JSON text. Numbers keep their written form ("10.50", big ids) where the
  * browser supports JSON source text; otherwise they go through Number.
  */
@@ -15,11 +15,13 @@ export function parseJson(text: string, name: string): Table {
   const reviver = function (this: unknown, _k: string, v: unknown, ctx?: Ctx) {
     return typeof v === 'number' && ctx?.source ? { __num: ctx.source } : v;
   } as (this: unknown, k: string, v: unknown) => unknown;
-  let records: unknown[];
+  let records: unknown[] | undefined;
   if (body.startsWith('[')) {
     const parsed = JSON.parse(body, reviver);
     if (!Array.isArray(parsed)) throw new Error('expected an array of objects');
     records = parsed;
+  } else if ((records = singleObject(body, reviver))) {
+    // A whole file that is one JSON object (often pretty-printed over many lines) is one row.
   } else {
     records = body.split(/\r?\n/).flatMap((line, i) => {
       if (!line.trim()) return [];
@@ -32,7 +34,7 @@ export function parseJson(text: string, name: string): Table {
   }
   const columns: string[] = [];
   const index = new Map<string, number>();
-  const rows: Map<string, Cell>[] = records.map((rec, i) => {
+  const rows: Map<string, Cell>[] = records!.map((rec, i) => {
     if (!rec || typeof rec !== 'object' || Array.isArray(rec) || isNum(rec)) throw new Error(`record ${i + 1} is not an object`);
     const out = new Map<string, Cell>();
     flatten(rec as Record<string, unknown>, '', out);
@@ -40,6 +42,16 @@ export function parseJson(text: string, name: string): Table {
     return out;
   });
   return { name, columns, rows: rows.length, data: columns.map((c) => rows.map((r) => (r.has(c) ? r.get(c)! : null))) };
+}
+
+function singleObject(body: string, reviver: (this: unknown, k: string, v: unknown) => unknown): unknown[] | undefined {
+  if (!body.startsWith('{')) return undefined;
+  try {
+    const v = JSON.parse(body, reviver);
+    return v && typeof v === 'object' && !Array.isArray(v) ? [v] : undefined;
+  } catch {
+    return undefined; // not one object: try one object per line
+  }
 }
 
 const isNum = (v: unknown): v is { __num: string } => !!v && typeof v === 'object' && '__num' in v;

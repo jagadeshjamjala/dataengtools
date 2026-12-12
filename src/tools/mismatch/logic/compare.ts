@@ -309,7 +309,7 @@ export function summarize(c: ColumnResult): string {
   const pct = (n: number) => `${Math.round((n / c.differing) * 100)}%`;
   const parts = c.causes.map((x) => `${x.count} (${pct(x.count)}) ${x.confidence === 'possible' ? 'possibly ' : ''}${x.label.toLowerCase()}`);
   const name = c.a === c.b ? c.a : `${c.a} / ${c.b}`;
-  return `${c.differing} row${c.differing > 1 ? 's' : ''} differ in ${name}.${parts.length ? ` ${parts.join(', ')}.` : ''} ${c.unexplained.count} unexplained.`;
+  return `${c.differing} ${c.differing > 1 ? 'rows differ' : 'row differs'} in ${name}.${parts.length ? ` ${parts.join(', ')}.` : ''} ${c.unexplained.count} unexplained.`;
 }
 
 /** One sentence on where a total differs, naming the largest share. */

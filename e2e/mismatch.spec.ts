@@ -32,8 +32,8 @@ test('dropped files cause zero network requests; Parquet loads without the CDN',
   await expect(page.getByText(/customers\.parquet: 3 rows, 4 columns/)).toBeVisible();
   await page.getByRole('button', { name: 'Compare', exact: true }).click();
   const report = page.getByRole('region', { name: 'Report' });
-  await expect(report.getByText(/differ in zip_code\. 1 \(100%\) leading zeros/)).toBeVisible();
-  await expect(report.getByText(/differ in customer_name\. 1 \(100%\) upper\/lower case/)).toBeVisible();
+  await expect(report.getByText(/differs in zip_code\. 1 \(100%\) leading zeros/)).toBeVisible();
+  await expect(report.getByText(/differs in customer_name\. 1 \(100%\) upper\/lower case/)).toBeVisible();
   expect(requests).toEqual([]);
 });
 
@@ -45,7 +45,7 @@ test('a JSON file compares against a CSV, with zero requests', async ({ page }) 
   await expect(page.getByText(/customers\.ndjson: 3 rows, 4 columns/)).toBeVisible();
   await page.getByRole('button', { name: 'Compare', exact: true }).click();
   const report = page.getByRole('region', { name: 'Report' });
-  await expect(report.getByText(/differ in customer_name\. 1 \(100%\) upper\/lower case/)).toBeVisible();
+  await expect(report.getByText(/differs in customer_name\. 1 \(100%\) upper\/lower case/)).toBeVisible();
   await expect(report.getByText(/balance has different types: text in A, numbers in B/)).toBeVisible();
   expect(requests).toEqual([]);
 });

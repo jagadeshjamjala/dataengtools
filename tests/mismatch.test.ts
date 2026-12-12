@@ -131,6 +131,12 @@ describe('JSON input', () => {
     expect(t.data.map((c) => c[0])).toEqual(['12345678901234567890', '10.50', 'true', 'Ava', '[1,2]', null]);
     expect(t.data.map((c) => c[1])).toEqual(['2', null, null, null, null, null]);
   });
+  it('reads a single pretty-printed object as one row', () => {
+    const t = parseJson('{\n  "customer_id": 7,\n  "address": {\n    "zip": "06103"\n  },\n  "orders": [\n    { "order_id": "A-1", "amount": 120.50 }\n  ]\n}\n', 'c.json');
+    expect(t.rows).toBe(1);
+    expect(t.columns).toEqual(['customer_id', 'address.zip', 'orders']);
+    expect(t.data.map((c) => c[0])).toEqual(['7', '06103', '[{"order_id":"A-1","amount":120.5}]']);
+  });
   it('reads NDJSON and says which line is broken', () => {
     expect(parseJson('{"a":1}\n\n{"a":2}\n', 'x.ndjson').data[0]).toEqual(['1', '2']);
     expect(() => parseJson('{"a":1}\n{a:2}', 'x.ndjson')).toThrow(/line 2 is not valid JSON/);
