@@ -342,7 +342,7 @@ tested** (`e2e/offline.spec.ts`). Every sitemap page passes a 375px phone check.
 ### Open items (need Jagadesh)
 
 0. **Databricks trial runs** (docs are silent): TD03 default window frame, MS08 `concat` with a NULL argument, TD07 on Databricks/BigQuery. Run the rule's example; if it shows the difference, set `verified: true` in `rules/databricks.ts` / `rules/bigquery.ts`.
-1. **URLs for SQL Flow Diagram, SkillSpider, DE Anatomy.** Set `href` and `status: 'live'` in `src/registry.ts`, and check their one-liners, which are placeholders.
+1. **URL for SQL Flow Diagram.** Set `href` and `status: 'live'` in `src/registry.ts`, and check its one-liner (a placeholder). SkillSpider and DE Anatomy are linked (2026-12-12).
 2. **TD07 (UNION truncation) is unshipped.** Run `SELECT 'ab' UNION ALL SELECT 'abcdef';` on Snowflake; if it returns `abcdef`, set `verified: true` in `rules/teradata.ts`.
 3. **Weaker evidence:** TD01/02/05/06 rely on Snowflake's Teradata migration docs, and TD04/08/10 on search excerpts of docs.teradata.com. Six docs.teradata.com links could not be loaded from this machine. MS07 is inferred from the RTRIMMED_LENGTH page.
 4. **Airflow 2 `-e` and dbt `--event-time-end`** have undocumented end-date inclusivity. The UI states the assumption and says to dry-run first. Airflow 3 commands use `--reprocess-behavior completed`; confirm that default.

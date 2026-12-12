@@ -96,18 +96,20 @@ export const tools: Tool[] = [
   {
     id: 'skillspider',
     name: 'SkillSpider',
-    oneLiner: 'See which data engineering skills to learn next.',
+    oneLiner: 'Map your skill web and find your data identity in 15 questions.',
     moment: 'learning',
-    keywords: ['skills', 'career', 'roadmap'],
-    status: 'soon', // hosted elsewhere
+    keywords: ['skills', 'career', 'roadmap', 'assessment', 'archetype'],
+    status: 'live',
+    href: 'https://skillspider.netlify.app/',
   },
   {
     id: 'de-anatomy',
     name: 'DE Anatomy',
-    oneLiner: 'How the parts of a data platform fit together.',
+    oneLiner: 'Every system of a data platform, dissected stage by stage.',
     moment: 'learning',
-    keywords: ['architecture', 'platform', 'concepts'],
-    status: 'soon', // hosted elsewhere
+    keywords: ['architecture', 'platform', 'concepts', 'learn', 'quiz'],
+    status: 'live',
+    href: 'https://jagadeshjamjala.github.io/de-anatomy/',
   },
 ];
 
