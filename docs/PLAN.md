@@ -278,9 +278,8 @@ Accounts, backend, AI features, live database connections, other migration targe
 
 ## Status and how to resume (updated 2026-12-11)
 
-**Phases 0 to 6 are deployed. Phase 7 (27 Radar profiles, "I want to…" chips, Lab ↔ Radar links, Radar in
-Ctrl+K) is committed locally and NOT pushed: it waits for Jagadesh to review the 17 new profiles.** After
-approval: `git push`. Then Phase 8.
+**Phases 0 to 7 are built, tested and deployed** (Radar: 27 profiles approved by Jagadesh).
+**Next is Phase 8:** File Difference Investigator (upgrade of Why Don't They Match?).
 
 - Live site: https://jagadeshjamjala.github.io/dataengtools/
 - Repo: https://github.com/jagadeshjamjala/dataengtools (branch `main`; every push runs tests and deploys)
