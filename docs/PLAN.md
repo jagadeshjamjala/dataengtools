@@ -414,6 +414,15 @@ Done when:
 - [ ] About 40 errors, each with a doc link and a test
 - [ ] An unknown error gets an honest "not recognized" answer with the context that would help
 
+### Phase 11: Migration Landmines targets Databricks and BigQuery (decided 2026-12-12)
+Today the tool checks Teradata / SQL Server → Snowflake. Add a target choice: Snowflake, Databricks, BigQuery.
+Each rule gets per-target behavior, example result and evidence; a rule ships for a target only when that
+target's side is verified in vendor docs (or a trial run). Rules that don't apply to a target say so.
+Done when:
+- [ ] Every shipped rule has verified behavior, an example and a docs link for each target it fires on
+- [ ] Fires / must-not-fire tests run per target; the acceptance query gives target-correct findings
+- [ ] The UI, Copy as Markdown and the paste-box suggestion name the chosen target
+
 ### Later (not in the MVP)
-Optional AI explanation layer (user's own key, findings only), CSV Health Check, Data Quality Rule Generator,
+Oracle and PostgreSQL as Migration Landmines sources (owner: not now). Optional AI explanation layer (user's own key, findings only), CSV Health Check, Data Quality Rule Generator,
 Tool Comparison, Alternative Finder, Stack Builder, Experiments.
