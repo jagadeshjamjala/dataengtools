@@ -289,7 +289,8 @@ Home page redesigned (layout A3, chosen by the owner 2026-12-13 from a canvas of
 icon rows with a true example per tool, "Your tools" row, light and dark.
 Phase 14 added CSV Autopsy (`/lab/csv-autopsy/`, 20 checks, reader code for 5 readers, repair with quarantine).
 Phase 15 added the Schema Drift Investigator (`/lab/schema-drift/`: DDL in 4 dialects, JSON Schema, CSV/JSON data; risk both ways, possible renames, validation and migration SQL).
-**Next:** Phase 16 (Data Quality Detective: profiling and the 25 checks), after the owner reviews Phase 15.
+Phase 16 added the Data Quality Detective (`/lab/data-quality/`: CSV, JSON and Parquet; column profiles with histograms; 22 of the 25 checks, the other 3 need a second file).
+**Next:** Phase 17 (Data Quality: baseline, related files, rule builder, score, generated checks), after the owner reviews Phase 16.
 
 - Live site: https://jagadeshjamjala.github.io/dataengtools/
 - Repo: https://github.com/jagadeshjamjala/dataengtools (branch `main`; every push runs tests and deploys)
@@ -302,8 +303,8 @@ Phase 15 added the Schema Drift Investigator (`/lab/schema-drift/`: DDL in 4 dia
 ```sh
 pnpm install
 pnpm dev                 # local site (also copies the DuckDB engine into public/duckdb)
-pnpm test                # 668 unit tests (Vitest)
-pnpm build && pnpm e2e   # 52 browser tests on the built site (Playwright)
+pnpm test                # 704 unit tests (Vitest)
+pnpm build && pnpm e2e   # 56 browser tests on the built site (Playwright)
 pnpm og                  # re-render share images after renaming a tool or changing a one-liner
 ```
 
@@ -486,6 +487,12 @@ Done when:
 ### Phases 16–17: Data Quality Detective
 16: profiling and the 25 checks (DQ-001…025), observations kept apart from rule failures, sampled results labelled.
 17: baseline comparison, checks across related files, rule builder, weighted score with coverage, SQL/pandas/PySpark/dbt checks.
+
+Phase 16 done when:
+- [x] CSV, TSV, JSON, NDJSON and Parquet (self-hosted DuckDB) up to 50 MB; over 500,000 rows the first 500,000 are checked and labelled as a sample
+- [x] Column profiles: type, empties and their forms, distinct, lengths, shapes, numeric stats and percentiles with a histogram (and a table view), date ranges and formats
+- [x] DQ-001…025 with confirmed / check / info status, row numbers and examples on screen; DQ-016, 019, 020 listed as not evaluated with the reason
+- [x] A fires and a stays-quiet test per evaluated rule; exports hold no cell values; zero network requests for a CSV; fits a 375px phone
 
 ### Phases 18–19: SQL Edge Case Generator
 18: risk detection (SQL-001…025) on DuckDB-compatible SELECT/CTEs, seeded small datasets, run locally in a

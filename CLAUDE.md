@@ -60,6 +60,12 @@ resume). Work one phase at a time, commit, then stop for review. The name and UR
 - `logic/diff.ts` matches fields by path (case-insensitive), rates each change (high/medium/low/depends) and both directions: old reader on new data, new schema on old data. Renames are only "possible" (name, type, position, shared values) and both the removal and the addition stay listed. When exactly one side is data, its values are checked against the declared side instead of comparing types (confirmed counts with row numbers).
 - Without data it never counts rows: `logic/sql.ts` writes COUNT(*) validation queries (run in DuckDB 2026-12-13; the PostgreSQL cast check needs 16+) and migration statements only in forms each vendor documents (checked 2026-12-13); anything else is a comment saying what to do. DESTRUCTIVE is marked; nothing is ever run.
 
+## Data Quality Detective (src/tools/data-quality)
+- `logic/load.ts` reads CSV (CSV Autopsy scanner; wrong field counts skipped and counted) and JSON/NDJSON (mismatch reader), first 500,000 rows (the report says when it sampled). Parquet goes through the mismatch DuckDB engine, loaded only when a Parquet file is chosen. Runs in `dq.worker.ts`; Cancel terminates it.
+- `logic/profile.ts` profiles columns; `logic/checks.ts` holds the 25 rules (DQ-001…025) and their logic. Findings are observations (confirmed / check / info), never business-rule failures. DQ-016, 019 and 020 need a second file and are listed as "not evaluated" until Phase 17. `logic/sensitive.ts` (name + value patterns, Luhn for cards) is meant to be shared with the masking tool.
+- Examples and top values are on screen only; `logic/report.ts` exports column names, counts and row numbers, never cell values (tested).
+- Adding a check: a rule in `RULES`, its logic in `runChecks`, and a fires / stays-quiet case in `tests/data-quality.test.ts` (a test fails if a rule has none).
+
 ## Backfill Planner (src/tools/backfill-planner)
 - Dates are integers (days since epoch) in `logic/dates.ts`: never Date objects or UTC, so DST can't move them. Only the blackout window uses a time zone (`logic/zone.ts`, Intl only).
 - Command syntax and end-date inclusivity are checked against the docs linked in `logic/plan.ts`. Airflow 2 and dbt don't document end inclusivity: the UI says what is assumed.

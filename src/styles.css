@@ -93,6 +93,15 @@ kbd { font-size: 0.75em; border: 1px solid var(--line); border-radius: 4px; padd
 .lm-finding.sev-medium { border-left-color: #c2410c; }
 .lm-finding.sev-low { border-left-color: #a16207; }
 .ca-evidence { list-style: none; padding: 0; }
+.dq-cols { display: grid; gap: 0.5rem; }
+.dq-col { border: 1px solid var(--line); border-radius: 8px; padding: 0.5rem 0.75rem; background: var(--card); }
+.dq-col summary { cursor: pointer; overflow-wrap: anywhere; }
+.dq-val { white-space: pre-wrap; overflow-wrap: anywhere; margin-right: 0.4rem; }
+.dq-hist { margin: 0.5rem 0 0; max-width: 28rem; }
+.dq-hist svg { width: 100%; height: auto; display: block; }
+.dq-bar { fill: var(--accent); }
+.dq-axis { stroke: var(--line); }
+.dq-tick { fill: var(--muted); font-size: 11px; }
 .ca-evidence li { border-top: 1px solid var(--line); padding-top: 0.4rem; }
 .ca-evidence pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 12rem; overflow-y: auto; }
 .lm-finding.grouped { border-left-style: dashed; }
@@ -115,7 +124,7 @@ kbd { font-size: 0.75em; border: 1px solid var(--line); border-radius: 4px; padd
 
 /* Backfill Planner */
 .bp-form { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); margin: 1rem 0; }
-.bp-form fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 0.75rem 1rem; display: grid; gap: 0.25rem; min-width: 0; align-content: start; }
+.bp-form fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 0.75rem 1rem; display: grid; gap: 0.25rem; min-width: 0; align-content: start; align-self: start; }
 .bp-form legend { font-weight: 600; }
 .bp-form label { margin-top: 0.4rem; font-size: 0.9rem; }
 .bp-form input, .bp-form select { font: inherit; padding: 0.4rem; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--fg); min-width: 0; width: 100%; }

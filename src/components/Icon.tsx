@@ -11,6 +11,7 @@ const PATHS: Record<string, string> = {
   'join-explosion': 'M9 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10M15 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10',
   'error-translator': 'M12 3l10 18H2zM12 10v5M12 18h.01',
   'csv-autopsy': 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h4',
+  'data-quality': 'M4 20V10M10 20V4M16 20v-7M3 20h18',
   'schema-drift': 'M4 4h7v7H4zM13 13h7v7h-7zM7.5 11v5.5H13',
   'backfill-planner': 'M4 6h16v14H4zM4 10h16M9 3v5M15 3v5',
   'sql-flow-diagram': 'M4 5h6v4H4zM14 15h6v4h-6zM7 9v4h10v2',

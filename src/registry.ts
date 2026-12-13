@@ -93,6 +93,20 @@ export const tools: Tool[] = [
     ],
   },
   {
+    id: 'data-quality',
+    name: 'Data Quality Detective',
+    oneLiner: 'Profile a file and find what is wrong with the data: 25 checks.',
+    sample: 'order_id: 2 values repeat\nship_date before order_date: 1 row',
+    moment: 'failing',
+    keywords: ['data quality', 'profile', 'profiling', 'duplicates', 'nulls', 'outliers', 'validation', 'pii', 'csv', 'parquet', 'json', 'checks'],
+    status: 'live',
+    related: [
+      { id: 'great-expectations', why: 'Turns the checks you care about into tests that run on every load.' },
+      { id: 'duckdb', why: 'Profile a file far over 50 MB from SQL on your own machine: SUMMARIZE gives counts, nulls and ranges per column.' },
+      { id: 'pandera', why: 'Schema and value checks for DataFrames, inside your Python pipeline.' },
+    ],
+  },
+  {
     id: 'schema-drift',
     name: 'Schema Drift Investigator',
     oneLiner: 'Your schema changed. What is going to break?',
