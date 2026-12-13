@@ -55,6 +55,11 @@ resume). Work one phase at a time, commit, then stop for review. The name and UR
 - `logic/readers.ts` writes pandas / Polars / PySpark / DuckDB / Python csv code. The first four except PySpark were run on test files (versions in the file header); re-run them when changing an option.
 - Adding a check: a rule in `rules.ts`, the logic in `analyze.ts`, and fires / stays-quiet cases in `tests/csv-autopsy.test.ts` (a test fails if a rule has no case).
 
+## Schema Drift Investigator (src/tools/schema-drift)
+- Every source becomes one model (`logic/model.ts`): DDL via `logic/ddl.ts` (reuses the Landmines tokenizer; STRUCT/ARRAY/MAP nested; a type name means what the chosen dialect says: Snowflake INT = NUMBER(38,0), BigQuery INT = INT64, plain TIMESTAMP zoned in BigQuery/Databricks only), JSON Schema via `logic/jsonschema.ts` (local $refs), data via `logic/infer.ts` (reuses the CSV Autopsy scanner and the mismatch JSON reader; a sample never proves NOT NULL).
+- `logic/diff.ts` matches fields by path (case-insensitive), rates each change (high/medium/low/depends) and both directions: old reader on new data, new schema on old data. Renames are only "possible" (name, type, position, shared values) and both the removal and the addition stay listed. When exactly one side is data, its values are checked against the declared side instead of comparing types (confirmed counts with row numbers).
+- Without data it never counts rows: `logic/sql.ts` writes COUNT(*) validation queries (run in DuckDB 2026-12-13; the PostgreSQL cast check needs 16+) and migration statements only in forms each vendor documents (checked 2026-12-13); anything else is a comment saying what to do. DESTRUCTIVE is marked; nothing is ever run.
+
 ## Backfill Planner (src/tools/backfill-planner)
 - Dates are integers (days since epoch) in `logic/dates.ts`: never Date objects or UTC, so DST can't move them. Only the blackout window uses a time zone (`logic/zone.ts`, Intl only).
 - Command syntax and end-date inclusivity are checked against the docs linked in `logic/plan.ts`. Airflow 2 and dbt don't document end inclusivity: the UI says what is assumed.

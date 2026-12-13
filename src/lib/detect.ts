@@ -58,6 +58,10 @@ export function detect({ text = '', files = [] }: PasteInput): Suggestion[] {
   if (bf.length) out.push({ toolId: 'backfill-planner', reason: `Found ${bf[0]}.` });
   else if (new Set(dates).size >= 2) out.push({ toolId: 'backfill-planner', reason: `Found two dates (${dates[0]}, ${dates[1]}).` });
 
+  if ((text.match(/\bCREATE\s+(?:\w+\s+){0,4}TABLE\b/gi) ?? []).length >= 2) {
+    out.push({ toolId: 'schema-drift', reason: 'Two table definitions: see what changed and what it breaks.' });
+  }
+
   const err = ERROR.exec(text);
   if (err) out.push({ toolId: 'error-translator', reason: `Looks like an error message (${err[0].slice(0, 40)}).` });
 

@@ -288,7 +288,8 @@ Phase 13 added the Stack Builder (`/radar/stack/`).
 Home page redesigned (layout A3, chosen by the owner 2026-12-13 from a canvas of options): moment sidebar, colored
 icon rows with a true example per tool, "Your tools" row, light and dark.
 Phase 14 added CSV Autopsy (`/lab/csv-autopsy/`, 20 checks, reader code for 5 readers, repair with quarantine).
-**Next:** Phase 15 (Schema Drift Investigator), after the owner reviews Phase 14.
+Phase 15 added the Schema Drift Investigator (`/lab/schema-drift/`: DDL in 4 dialects, JSON Schema, CSV/JSON data; risk both ways, possible renames, validation and migration SQL).
+**Next:** Phase 16 (Data Quality Detective: profiling and the 25 checks), after the owner reviews Phase 15.
 
 - Live site: https://jagadeshjamjala.github.io/dataengtools/
 - Repo: https://github.com/jagadeshjamjala/dataengtools (branch `main`; every push runs tests and deploys)
@@ -301,8 +302,8 @@ Phase 14 added CSV Autopsy (`/lab/csv-autopsy/`, 20 checks, reader code for 5 re
 ```sh
 pnpm install
 pnpm dev                 # local site (also copies the DuckDB engine into public/duckdb)
-pnpm test                # 622 unit tests (Vitest)
-pnpm build && pnpm e2e   # 48 browser tests on the built site (Playwright)
+pnpm test                # 668 unit tests (Vitest)
+pnpm build && pnpm e2e   # 52 browser tests on the built site (Playwright)
 pnpm og                  # re-render share images after renaming a tool or changing a one-liner
 ```
 
@@ -474,6 +475,13 @@ Done when:
 ### Phase 15: Schema Drift Investigator
 DDL and JSON Schema (and schema inferred from CSV/JSON) into one canonical model; recursive diff; risk per change
 (the spec's table); probable renames are never assumed; without data, validation SQL instead of invented counts.
+
+Done when:
+- [x] DDL (PostgreSQL, Snowflake, BigQuery, Databricks meanings), JSON Schema and inferred CSV/JSON read into one model, nested fields compared recursively
+- [x] Tests for narrowing, nullability, decimal precision and scale, reordered columns, nested changes and probable renames (never assumed)
+- [x] Structural change, potential risk and confirmed loss kept apart; data checked against a declared schema gives counts and row numbers; without data, validation queries instead of invented counts
+- [x] Migration statements only in documented forms per dialect, DESTRUCTIVE marked, never run; unknown types say "compatibility unknown"
+- [x] Exports (Markdown, JSON, validation SQL, migration SQL) hold no data values; fits a 375px phone
 
 ### Phases 16–17: Data Quality Detective
 16: profiling and the 25 checks (DQ-001…025), observations kept apart from rule failures, sampled results labelled.

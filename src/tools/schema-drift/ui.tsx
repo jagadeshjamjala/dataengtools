@@ -1,0 +1,238 @@
+import { useDeferredValue, useEffect, useId, useMemo, useState } from 'react';
+import type { ToolUIProps } from '../../components/ToolMount';
+import { diffSchemas, type Change, type Compat } from './logic/diff';
+import { DIALECTS, type Dialect, type Format, type Schema } from './logic/model';
+import { detectFormat, FORMAT_NAME, readSchema } from './logic/read';
+import { summary, toJson, toMarkdown } from './logic/report';
+import { DOCS, migration, validationQueries } from './logic/sql';
+import { BASELINE, INCOMING, USAGE } from './fixtures/example';
+
+const MAX_BYTES = 20 * 1024 * 1024;
+type Side = { text: string; file?: string; format: 'auto' | Format };
+const COMPAT_TEXT: Record<Compat, string> = { ok: '✓ works', check: '? check', breaks: '✕ breaks' };
+
+function download(name: string, text: string, type: string) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Pasted text with two CREATE TABLE statements: the first is the baseline, the rest the incoming schema. */
+function splitPaste(text: string): [string, string] {
+  const m = [...text.matchAll(/\bCREATE\s+(?:\w+\s+){0,4}TABLE\b/gi)];
+  return m.length >= 2 ? [text.slice(0, m[1].index), text.slice(m[1].index)] : [text, ''];
+}
+
+export default function SchemaDrift({ initialInput }: ToolUIProps) {
+  const id = useId();
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+  const [initBase, initInc] = splitPaste(initialInput?.text ?? '');
+  const [base, setBase] = useState<Side>({ text: initBase.trim(), format: 'auto' });
+  const [inc, setInc] = useState<Side>({ text: initInc.trim(), format: 'auto' });
+  const [dialect, setDialect] = useState<Dialect>('postgres');
+  const [mapping, setMapping] = useState<'name' | 'position'>('name');
+  const [table, setTable] = useState('your_table');
+  const [sql, setSql] = useState('');
+  const [copied, setCopied] = useState('');
+
+  const dBase = useDeferredValue(base);
+  const dInc = useDeferredValue(inc);
+  const dSql = useDeferredValue(sql);
+  const read = (s: Side, name: string): { schema?: Schema; error?: string } => {
+    if (!s.text.trim()) return {};
+    const format = s.format === 'auto' ? detectFormat(s.text, s.file) : s.format;
+    try {
+      return { schema: readSchema(s.text, format, dialect, s.file ?? name) };
+    } catch (e) {
+      return { error: `Couldn't read it as ${FORMAT_NAME[format]}: ${(e as Error).message}.` };
+    }
+  };
+  const a = useMemo(() => read(dBase, 'baseline'), [dBase, dialect]); // eslint-disable-line react-hooks/exhaustive-deps
+  const b = useMemo(() => read(dInc, 'incoming'), [dInc, dialect]); // eslint-disable-line react-hooks/exhaustive-deps
+  const diff = useMemo(() => (a.schema && b.schema ? diffSchemas(a.schema, b.schema, { mapping, sql: dSql }) : null), [a, b, mapping, dSql]);
+
+  const copy = async (text: string, what: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(what);
+    } catch {
+      setCopied('Copy failed: your browser blocked clipboard access.');
+    }
+  };
+
+  const example = () => {
+    setBase({ text: BASELINE, format: 'auto' });
+    setInc({ text: INCOMING, format: 'auto' });
+    setSql(USAGE);
+    setTable('sales.orders');
+    setDialect('postgres');
+  };
+
+  return (
+    <div className="lm sd" data-ready={ready || undefined}>
+      <div className="mm-files">
+        <SideInput label="Baseline (what readers expect today)" side={base} set={setBase} error={a.error} schema={a.schema} id={`${id}-a`} />
+        <SideInput label="Incoming (the changed schema, or new data)" side={inc} set={setInc} error={b.error} schema={b.schema} id={`${id}-b`} />
+      </div>
+
+      <div className="bp-form">
+        <fieldset>
+          <legend>How to read and match</legend>
+          <label htmlFor={`${id}-dialect`}>SQL dialect (DDL types and generated SQL)</label>
+          <select id={`${id}-dialect`} value={dialect} onChange={(e) => setDialect(e.target.value as Dialect)}>
+            {DIALECTS.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+          </select>
+          <label htmlFor={`${id}-map`}>Readers match columns</label>
+          <select id={`${id}-map`} value={mapping} onChange={(e) => setMapping(e.target.value as 'name' | 'position')}>
+            <option value="name">By name (most tools)</option>
+            <option value="position">By position (headerless CSV, INSERT without a column list)</option>
+          </select>
+        </fieldset>
+        <fieldset>
+          <legend>Generated SQL</legend>
+          <label htmlFor={`${id}-table`}>Table that holds the current data</label>
+          <input id={`${id}-table`} value={table} onChange={(e) => setTable(e.target.value)} spellCheck={false} />
+        </fieldset>
+      </div>
+      <details className="lm-ddl">
+        <summary>SQL that reads this table (optional: shows where changed columns are used)</summary>
+        <textarea aria-label="SQL that reads this table" rows={5} spellCheck={false} value={sql} onChange={(e) => setSql(e.target.value)} />
+      </details>
+
+      <div className="lm-actions">
+        <button type="button" className="btn" onClick={example}>Try an example</button>
+        <button type="button" className="btn primary" disabled={!diff} onClick={() => diff && copy(toMarkdown(diff, a.schema!, b.schema!), 'Copied the report (schema names and counts, no data values).')}>Copy report as Markdown</button>
+        <span role="status" className="muted">{copied}</span>
+      </div>
+
+      {diff && a.schema && b.schema && <ReportView diff={diff} base={a.schema} inc={b.schema} dialect={dialect} table={table} onCopy={copy} />}
+
+      <p className="muted et-known">
+        Reads SQL DDL (one CREATE TABLE per side), JSON Schema (local $refs), and CSV or JSON data (types inferred, values checked against the other side).
+        Without data it never counts affected rows: it writes the queries that would. Not yet: Avro, Protobuf, Parquet metadata, dbt manifests.
+      </p>
+    </div>
+  );
+}
+
+function SideInput({ label, side, set, error, schema, id }: { label: string; side: Side; set: (s: Side) => void; error?: string; schema?: Schema; id: string }) {
+  const [tooBig, setTooBig] = useState('');
+  const choose = async (f?: File) => {
+    if (!f) return;
+    setTooBig('');
+    if (f.size > MAX_BYTES) return setTooBig(`${f.name} is ${Math.round(f.size / 1048576)} MB; this tool reads up to 20 MB. Use an extract.`);
+    set({ text: await f.text(), file: f.name, format: 'auto' });
+  };
+  return (
+    <div className="paste mm-drop" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); void choose(e.dataTransfer.files[0]); }}>
+      <label htmlFor={`${id}-text`} className="lm-label">{label}</label>
+      {side.file ? (
+        <p>{side.file} <button type="button" className="btn ghost" onClick={() => set({ text: '', format: 'auto' })}>Clear</button></p>
+      ) : (
+        <textarea id={`${id}-text`} rows={10} spellCheck={false} value={side.text} placeholder="CREATE TABLE …, a JSON Schema, or CSV/JSON data" onChange={(e) => set({ ...side, text: e.target.value })} />
+      )}
+      <div className="lm-actions">
+        <label className="btn">Choose file<input type="file" className="sr-only" accept=".sql,.ddl,.json,.ndjson,.jsonl,.csv,.tsv,.txt" onChange={(e) => void choose(e.target.files?.[0])} /></label>
+        <select id={`${id}-fmt`} aria-label={`Format of ${label.split(' (')[0].toLowerCase()}`} value={side.format} onChange={(e) => set({ ...side, format: e.target.value as Side['format'] })}>
+          <option value="auto">Detect format</option>
+          {(Object.keys(FORMAT_NAME) as Format[]).map((f) => <option key={f} value={f}>{FORMAT_NAME[f]}</option>)}
+        </select>
+      </div>
+      {tooBig && <p role="alert">✕ {tooBig}</p>}
+      {error && <p role="alert">✕ {error}</p>}
+      {schema && (
+        <p className="muted">
+          {FORMAT_NAME[schema.format]}: {schema.name}, {schema.fields.length} top-level field{schema.fields.length === 1 ? '' : 's'}.
+          {schema.notes.map((n) => ` ${n}`)}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function ReportView({ diff, base, inc, dialect, table, onCopy }: { diff: ReturnType<typeof diffSchemas>; base: Schema; inc: Schema; dialect: Dialect; table: string; onCopy: (t: string, w: string) => void }) {
+  const s = summary(diff);
+  const v = validationQueries(diff, table, dialect);
+  const m = migration(diff, base, inc, table, dialect);
+  const vText = v.queries.map((q) => `-- ${q.path}: ${q.what}\n${q.sql}`).join('\n\n');
+  const mText = m.statements.map((x) => (x.destructive ? `${x.sql} -- DESTRUCTIVE` : x.sql)).join('\n');
+  const dname = DIALECTS.find((d) => d.id === dialect)!.name;
+  return (
+    <section aria-live="polite" aria-label="Drift report">
+      <h2>{diff.changes.length ? `${diff.changes.length} change${diff.changes.length > 1 ? 's' : ''}, ${s.high} high risk` : 'No schema changes'}</h2>
+      <dl className="lm-compare">
+        <dt>Old readers on new data</dt><dd>{s.oldBreaks} break, {s.oldCheck} to check</dd>
+        <dt>New schema on old data</dt><dd>{s.newBreaks} break, {s.newCheck} to check</dd>
+        <dt>Unchanged</dt><dd>{diff.unchanged} field{diff.unchanged === 1 ? '' : 's'}</dd>
+      </dl>
+
+      <ol className="lm-findings">{diff.changes.map((c, i) => <ChangeView key={i} c={c} />)}</ol>
+
+      {diff.dataSide && (
+        <>
+          <h2>{diff.dataSide === 'incoming' ? 'Incoming data against the baseline schema' : 'Baseline data against the incoming schema'}</h2>
+          {diff.dataChecks.some((x) => x.count > 0) ? (
+            <ul>
+              {diff.dataChecks.filter((x) => x.count > 0).map((x) => (
+                <li key={x.path + x.what}><strong>{x.path}</strong>: {x.count.toLocaleString('en-US')} of {x.checked.toLocaleString('en-US')} values {x.what} (confirmed; rows {x.rows.join(', ')}{x.count > x.rows.length ? ', …' : ''})</li>
+              ))}
+            </ul>
+          ) : <p>✓ Every value fits the declared types, lengths and NOT NULLs ({diff.dataChecks.length} checks).</p>}
+        </>
+      )}
+
+      <h2>Validation queries</h2>
+      {v.error ? <p role="alert">✕ {v.error}</p> : v.queries.length ? (
+        <>
+          <p className="muted">Run these on the table that holds the current data: each counts the rows a risky change would hurt. Nothing here runs them.</p>
+          <pre className="bp-pre"><code>{vText}</code></pre>
+          <button type="button" className="btn" onClick={() => onCopy(vText, 'Copied the validation queries.')}>Copy queries</button>
+        </>
+      ) : <p className="muted">No change here needs one.</p>}
+      {v.skipped.length > 0 && <ul className="muted">{v.skipped.map((x) => <li key={x.path}>{x.path}: no query ({x.why}).</li>)}</ul>}
+
+      <h2>Migration ({dname})</h2>
+      {m.error ? <p role="alert">✕ {m.error}</p> : m.statements.length ? (
+        <>
+          <p className="muted">Statements to move the table to the incoming schema, within what {dname} documents. Read every comment; statements marked DESTRUCTIVE remove or rewrite data. Never run automatically.</p>
+          <pre className="bp-pre"><code>{mText}</code></pre>
+          <p className="lm-actions">
+            <button type="button" className="btn" onClick={() => onCopy(mText, 'Copied the migration.')}>Copy migration</button>
+            <a href={DOCS[dialect]} target="_blank" rel="noopener noreferrer">{dname} ALTER TABLE docs</a>
+          </p>
+        </>
+      ) : <p className="muted">Nothing to migrate.</p>}
+
+      <h2>Download</h2>
+      <p className="lm-actions">
+        <button type="button" className="btn" onClick={() => download('schema-drift.md', toMarkdown(diff, base, inc), 'text/markdown')}>Report (Markdown)</button>
+        <button type="button" className="btn" onClick={() => download('schema-drift.json', toJson(diff, base, inc), 'application/json')}>Diff (JSON)</button>
+        {vText && <button type="button" className="btn" onClick={() => download('validation.sql', vText + '\n', 'text/plain')}>Validation SQL</button>}
+        {mText && <button type="button" className="btn" onClick={() => download('migration.sql', mText + '\n', 'text/plain')}>Migration SQL</button>}
+      </p>
+    </section>
+  );
+}
+
+function ChangeView({ c }: { c: Change }) {
+  return (
+    <li className={`lm-finding sev-${c.risk === 'depends' ? 'low' : c.risk}`}>
+      <div className="lm-head">
+        <strong>{c.path === '(table)' ? 'Table' : c.path}: {c.what}</strong>
+        <span className="tag certain">{c.risk === 'depends' ? 'risk depends' : `${c.risk} risk`}</span>
+        {c.status === 'unknown' && <span className="tag">compatibility unknown</span>}
+      </div>
+      {(c.before || c.after) && <p><code>{c.before ?? '—'}</code> → <code>{c.after ?? '—'}</code></p>}
+      <dl className="lm-compare">
+        <dt>Old readers on new data</dt><dd>{COMPAT_TEXT[c.oldReadsNew]}</dd>
+        <dt>New schema on old data</dt><dd>{COMPAT_TEXT[c.newReadsOld]}</dd>
+        {c.usedIn && <><dt>In your SQL</dt><dd>line{c.usedIn.length > 1 ? 's' : ''} {c.usedIn.join(', ')} (a name match: check each)</dd></>}
+      </dl>
+      <p className="muted">{c.why}</p>
+    </li>
+  );
+}

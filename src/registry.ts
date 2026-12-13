@@ -93,6 +93,20 @@ export const tools: Tool[] = [
     ],
   },
   {
+    id: 'schema-drift',
+    name: 'Schema Drift Investigator',
+    oneLiner: 'Your schema changed. What is going to break?',
+    sample: 'amount NUMERIC(12,2) → (10,1)\nhigh risk: values rounded',
+    moment: 'failing',
+    keywords: ['schema', 'ddl', 'json schema', 'alter table', 'breaking change', 'compatibility', 'migration', 'contract', 'drift', 'column'],
+    status: 'live',
+    related: [
+      { id: 'dbt', why: 'Model contracts make a build fail when a column name or type changes, so drift is caught before it ships.' },
+      { id: 'sqlmesh', why: 'Its plan shows which downstream models a change affects before you apply it.' },
+      { id: 'datahub', why: 'Column-level lineage across tools: which dashboards and jobs read the column you are changing.' },
+    ],
+  },
+  {
     id: 'backfill-planner',
     name: 'Backfill Planner',
     oneLiner: 'Know how long the backfill takes, and how to rerun it safely, before you start.',
