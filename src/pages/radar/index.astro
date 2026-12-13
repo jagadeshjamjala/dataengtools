@@ -13,5 +13,6 @@ const today = new Date().toISOString().slice(0, 10);
   <p class="muted">Licenses are checked against each project's license file and kept separate from free tiers:
     "free to use" and "open source" are not the same thing. Each profile shows when it was last checked.{" "}
     <a href={radarSuggestUrl}>Suggest a tool</a>.</p>
+  <p><a href={`${base}radar/alternatives/`}>Alternative Finder</a>: pick a tool you use and see what else does the same jobs.</p>
   <RadarDirectory client:load profiles={profiles} base={base} today={today} />
 </Base>

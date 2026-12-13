@@ -6,6 +6,8 @@ import duckdb from '../src/radar/profiles/duckdb';
 import { problems } from '../src/radar/types';
 import { pagedTools, labToolsFor } from '../src/registry';
 import { profileById } from '../src/radar';
+import { knownTools } from '../src/radar/known';
+import { findAlternatives } from '../src/radar/logic/alternatives';
 
 describe('radar profiles', () => {
   it('loads every profile, valid and with a unique id', () => {
@@ -76,5 +78,24 @@ describe('radar coverage and Lab cross-links', () => {
   it('lakeFS (BSL) is shown as source-available, never as OSI open source', () => {
     const l = profileById('lakefs')!.license;
     expect([l.kind, l.osiApproved]).toEqual(['source-available', false]);
+  });
+});
+
+describe('alternative finder', () => {
+  it('known tools have unique ids, no clash with profiles, and at least one alternative each', () => {
+    const ids = [...knownTools.map((t) => t.id), ...profiles.map((p) => p.id)];
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const t of knownTools) {
+      expect(t.solves.length, t.id).toBeGreaterThan(0);
+      expect(t.solves.every((s) => s in problems), t.id).toBe(true);
+      expect(findAlternatives(t, profiles).length, t.id).toBeGreaterThan(0);
+    }
+  });
+  it('ranks by jobs covered, then open source, then name, and never lists the tool itself', () => {
+    const p = (id: string, kind: 'permissive' | 'source-available', solves: string[]) =>
+      ({ id, name: id, solves, license: { kind } }) as unknown as Parameters<typeof findAlternatives>[1][number];
+    const list = [p('b', 'source-available', ['load-api', 'load-database']), p('a', 'source-available', ['load-api']), p('c', 'permissive', ['load-api']), p('x', 'permissive', ['load-api']), p('z', 'permissive', ['build-dashboards'])];
+    const r = findAlternatives({ id: 'x', solves: ['load-api', 'load-database'] }, list);
+    expect(r.map((a) => `${a.profile.id}:${a.covers.length}`)).toEqual(['b:2', 'c:1', 'a:1']);
   });
 });

@@ -29,6 +29,7 @@ resume). Work one phase at a time, commit, then stop for review. The name and UR
 - One typed file per tool in `profiles/<id>.ts` (id = file name). `index.ts` validates every profile on import (`logic/validate.ts`), so a bad profile fails the build. Search/filter/staleness are pure in `logic/search.ts`.
 - License facts come from the project's actual license file; paid editions from the vendor's own page. Record both in `sources` and set `verified` to the check date. `osiApproved` only with kind permissive/copyleft. Never state an edition boundary you didn't read.
 - New or changed profiles are reviewed by the owner before they are pushed.
+- Alternative Finder (`/radar/alternatives/`): commercial tools live in `src/radar/known.ts`, mapped only to the Radar's problems (jobs), owner-reviewed. `logic/alternatives.ts` ranks profiles by jobs covered, then open source; results show each profile's own replace/complement text, never "replaces X".
 - Lab ↔ Radar links live only in `registry.ts` (`related` on a tool, with a `why`); profile pages derive "Try it in the Lab" from it. Every live Lab tool needs 2+ related profiles and every problem chip 1+ profile (tested).
 
 ## Join Explosion Detective (src/tools/join-explosion)

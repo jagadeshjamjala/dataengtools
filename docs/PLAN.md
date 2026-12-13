@@ -283,7 +283,8 @@ Why Don't They Match? into the File Difference Investigator). Phase 9 added the 
 shell commands, regexes, the service worker and CI. Phase 10 added the Pipeline Error Translator (`/lab/error-translator/`, 45 errors).
 Phase 11 added Databricks and BigQuery as Migration Landmines targets (shipped rules: Teradata 9/5/7, SQL Server 10/6/6 for
 Snowflake/Databricks/BigQuery; the rest are listed as "Not landmines" or await a trial run).
-**Next:** waiting for the owner to pick the next phase.
+Phase 12 added the Alternative Finder (`/radar/alternatives/`, 18 commercial tools).
+**Next:** owner review of `src/radar/known.ts`, then push.
 
 - Live site: https://jagadeshjamjala.github.io/dataengtools/
 - Repo: https://github.com/jagadeshjamjala/dataengtools (branch `main`; every push runs tests and deploys)
@@ -296,8 +297,8 @@ Snowflake/Databricks/BigQuery; the rest are listed as "Not landmines" or await a
 ```sh
 pnpm install
 pnpm dev                 # local site (also copies the DuckDB engine into public/duckdb)
-pnpm test                # 514 unit tests (Vitest)
-pnpm build && pnpm e2e   # 40 browser tests on the built site (Playwright)
+pnpm test                # 516 unit tests (Vitest)
+pnpm build && pnpm e2e   # 41 browser tests on the built site (Playwright)
 pnpm og                  # re-render share images after renaming a tool or changing a one-liner
 ```
 
@@ -428,6 +429,15 @@ Done when:
 - [x] Fires / must-not-fire tests run per target; the acceptance query gives target-correct findings
 - [x] The UI, Copy as Markdown and the paste-box suggestion name the chosen target (the paste box can't know the target yet, so it names all three)
 
+### Phase 12: Alternative Finder (Radar, decided 2026-12-12)
+"I use X: what else does the same job?" Pick a commercial or Radar tool; see Radar profiles that do at least one of
+its jobs (the Radar's problems), ranked by jobs covered, then open source first. Each result shows its own
+"replace or complement" text: doing the same job is never presented as a drop-in replacement.
+Done when:
+- [x] `/radar/alternatives/` with a tool picker (commercial tools in `src/radar/known.ts`, plus every profile), linked from `/radar/` and in the sitemap
+- [x] Ranking is pure and tested; every listed tool has at least one alternative (tested)
+- [ ] The owner reviewed the commercial tools and the jobs mapped to them
+
 ### Later (not in the MVP)
 Oracle and PostgreSQL as Migration Landmines sources (owner: not now). Optional AI explanation layer (user's own key, findings only), CSV Health Check, Data Quality Rule Generator,
-Tool Comparison, Alternative Finder, Stack Builder, Experiments.
+Tool Comparison, Stack Builder, Experiments.

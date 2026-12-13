@@ -1,0 +1,14 @@
+---
+import Base from '../../layouts/Base.astro';
+import AlternativeFinder from '../../components/AlternativeFinder';
+import { profiles } from '../../radar';
+import { radarSuggestUrl } from '../../config';
+const base = import.meta.env.BASE_URL;
+const today = new Date().toISOString().slice(0, 10);
+---
+<Base title="Alternative Finder" description="Pick a data tool you use and see open-source tools from the Radar that do the same jobs, with what each replaces or complements." image="radar">
+  <p class="muted small"><a href={`${base}radar/`}>DE Tools Radar</a></p>
+  <h1>Alternative Finder</h1>
+  <p class="lead">I use this tool: what else does the same job?</p>
+  <AlternativeFinder client:load profiles={profiles} base={base} today={today} suggestUrl={radarSuggestUrl} />
+</Base>

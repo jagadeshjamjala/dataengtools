@@ -66,3 +66,16 @@ test('lakeFS shows its source-available license plainly', async ({ page }) => {
   await expect(page.getByText('Source-available (not open source)')).toBeVisible();
   await expect(page.locator('.facts dt', { hasText: 'OSI-approved open source' }).locator('+ dd')).toHaveText('No');
 });
+
+test('alternative finder: pick a tool, see Radar tools for the same jobs', async ({ page }) => {
+  await page.goto('radar/');
+  await page.getByRole('link', { name: 'Alternative Finder' }).click();
+  await page.locator('.rd[data-ready]').waitFor();
+  await page.getByLabel('I use').selectOption('fivetran');
+  await expect(page.getByRole('heading', { name: /Radar tools? for the same jobs/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'dlt' })).toBeVisible();
+  await expect(page.getByText(/Covers \d of 3:/).first()).toBeVisible();
+  await page.getByLabel('I use').selectOption('airflow');
+  await expect(page.getByRole('link', { name: 'Dagster' })).toBeVisible();
+  await expect(page.locator('.card h3 a', { hasText: /^Apache Airflow$/ })).toHaveCount(0);
+});
