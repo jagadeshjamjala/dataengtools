@@ -30,6 +30,7 @@ resume). Work one phase at a time, commit, then stop for review. The name and UR
 - License facts come from the project's actual license file; paid editions from the vendor's own page. Record both in `sources` and set `verified` to the check date. `osiApproved` only with kind permissive/copyleft. Never state an edition boundary you didn't read.
 - New or changed profiles are reviewed by the owner before they are pushed.
 - Alternative Finder (`/radar/alternatives/`): commercial tools live in `src/radar/known.ts`, mapped only to the Radar's problems (jobs), owner-reviewed. `logic/alternatives.ts` ranks profiles by jobs covered, then open source; results show each profile's own replace/complement text, never "replaces X".
+- Stack Builder (`/radar/stack/`): `logic/stack.ts` ranks per job by chosen jobs covered, then open source, then difficulty; a job with no match says so.
 - Lab ↔ Radar links live only in `registry.ts` (`related` on a tool, with a `why`); profile pages derive "Try it in the Lab" from it. Every live Lab tool needs 2+ related profiles and every problem chip 1+ profile (tested).
 
 ## Join Explosion Detective (src/tools/join-explosion)

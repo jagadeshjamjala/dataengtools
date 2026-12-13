@@ -1,0 +1,12 @@
+---
+import Base from '../../layouts/Base.astro';
+import StackBuilder from '../../components/StackBuilder';
+import { profiles } from '../../radar';
+const base = import.meta.env.BASE_URL;
+---
+<Base title="Stack Builder" description="Pick the jobs your data pipeline needs and get one open-source Radar tool per job, with its license and when not to choose it." image="radar">
+  <p class="muted small"><a href={`${base}radar/`}>DE Tools Radar</a></p>
+  <h1>Stack Builder</h1>
+  <p class="lead">Pick the jobs, get a stack: one Radar tool per job, preferring tools that cover several.</p>
+  <StackBuilder client:load profiles={profiles} base={base} />
+</Base>

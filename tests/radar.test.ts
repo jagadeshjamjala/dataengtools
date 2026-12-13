@@ -8,6 +8,7 @@ import { pagedTools, labToolsFor } from '../src/registry';
 import { profileById } from '../src/radar';
 import { knownTools } from '../src/radar/known';
 import { findAlternatives } from '../src/radar/logic/alternatives';
+import { buildStack, stackTools } from '../src/radar/logic/stack';
 
 describe('radar profiles', () => {
   it('loads every profile, valid and with a unique id', () => {
@@ -97,5 +98,30 @@ describe('alternative finder', () => {
     const list = [p('b', 'source-available', ['load-api', 'load-database']), p('a', 'source-available', ['load-api']), p('c', 'permissive', ['load-api']), p('x', 'permissive', ['load-api']), p('z', 'permissive', ['build-dashboards'])];
     const r = findAlternatives({ id: 'x', solves: ['load-api', 'load-database'] }, list);
     expect(r.map((a) => `${a.profile.id}:${a.covers.length}`)).toEqual(['b:2', 'c:1', 'a:1']);
+  });
+});
+
+describe('stack builder', () => {
+  const ids = (rows: ReturnType<typeof buildStack>) => rows.map((r) => r.candidates[0]?.id);
+  it('every job has a suggestion without filters; open source only leaves a gap only where no open tool exists', () => {
+    const jobs = Object.keys(problems) as (keyof typeof problems)[];
+    for (const r of buildStack(jobs, profiles, { openOnly: false })) expect(r.candidates.length, r.job).toBeGreaterThan(0);
+    const gaps = buildStack(jobs, profiles, { openOnly: true }).filter((r) => !r.candidates.length).map((r) => r.job);
+    expect(gaps).toEqual(['version-data']); // lakeFS is source-available
+  });
+  it('prefers one tool that covers several chosen jobs', () => {
+    const rows = buildStack(['find-data', 'track-lineage'], profiles, { openOnly: true });
+    const [a, b] = ids(rows);
+    expect(a).toBe(b); // DataHub or OpenMetadata covers both
+    expect(stackTools(rows.map((r) => r.candidates[0]))).toHaveLength(1);
+  });
+  it('candidates only do the job and respect the filters', () => {
+    for (const r of buildStack(['schedule-pipeline', 'build-dashboards'], profiles, { openOnly: true, execution: 'local' })) {
+      for (const p of r.candidates) {
+        expect(p.solves).toContain(r.job);
+        expect(['permissive', 'copyleft']).toContain(p.license.kind);
+        expect(p.execution).toContain('local');
+      }
+    }
   });
 });

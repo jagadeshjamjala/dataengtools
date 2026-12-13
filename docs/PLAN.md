@@ -284,6 +284,7 @@ shell commands, regexes, the service worker and CI. Phase 10 added the Pipeline 
 Phase 11 added Databricks and BigQuery as Migration Landmines targets (shipped rules: Teradata 9/5/7, SQL Server 10/6/6 for
 Snowflake/Databricks/BigQuery; the rest are listed as "Not landmines" or await a trial run).
 Phase 12 added the Alternative Finder (`/radar/alternatives/`, 18 commercial tools).
+Phase 13 added the Stack Builder (`/radar/stack/`).
 **Next:** waiting for the owner to pick the next phase.
 
 - Live site: https://jagadeshjamjala.github.io/dataengtools/
@@ -297,8 +298,8 @@ Phase 12 added the Alternative Finder (`/radar/alternatives/`, 18 commercial too
 ```sh
 pnpm install
 pnpm dev                 # local site (also copies the DuckDB engine into public/duckdb)
-pnpm test                # 516 unit tests (Vitest)
-pnpm build && pnpm e2e   # 41 browser tests on the built site (Playwright)
+pnpm test                # 519 unit tests (Vitest)
+pnpm build && pnpm e2e   # 42 browser tests on the built site (Playwright)
 pnpm og                  # re-render share images after renaming a tool or changing a one-liner
 ```
 
@@ -438,6 +439,14 @@ Done when:
 - [x] Ranking is pure and tested; every listed tool has at least one alternative (tested)
 - [x] The owner reviewed the commercial tools and the jobs mapped to them (approved 2026-12-12)
 
+### Phase 13: Stack Builder (Radar, decided 2026-12-13)
+Pick the jobs a pipeline needs (the Radar's problems) and get one Radar tool per job, preferring a tool that covers
+several chosen jobs, then open source, then easier. Each pick can be swapped; filters: open source only, where it runs.
+Done when:
+- [x] `/radar/stack/` linked from `/radar/` and in the sitemap; each job shows the pick, its license and "when not"
+- [x] Ranking is pure and tested; a job with no match says so (open source only: Version and roll back data has none, since lakeFS is source-available)
+- [x] Copy as Markdown (tool names and licenses only); fits a 375px phone
+
 ### Later (not in the MVP)
 Oracle and PostgreSQL as Migration Landmines sources (owner: not now). Optional AI explanation layer (user's own key, findings only), CSV Health Check, Data Quality Rule Generator,
-Tool Comparison, Stack Builder, Experiments.
+Tool Comparison, Experiments.

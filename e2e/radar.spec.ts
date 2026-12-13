@@ -79,3 +79,20 @@ test('alternative finder: pick a tool, see Radar tools for the same jobs', async
   await expect(page.getByRole('link', { name: 'Dagster' })).toBeVisible();
   await expect(page.locator('.card h3 a', { hasText: /^Apache Airflow$/ })).toHaveCount(0);
 });
+
+test('stack builder: pick jobs, swap a tool, copy as Markdown', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('radar/');
+  await page.getByRole('link', { name: 'Stack Builder' }).click();
+  await page.locator('.rd[data-ready]').waitFor();
+  await page.getByRole('button', { name: 'Load data from an API' }).click();
+  await page.getByRole('button', { name: 'Schedule a pipeline' }).click();
+  await expect(page.getByRole('heading', { name: /tools? for 2 jobs/ })).toBeVisible();
+  const scheduler = page.locator('.card', { hasText: 'Schedule a pipeline' }).getByLabel('Tool');
+  await scheduler.selectOption('kestra');
+  await page.getByRole('button', { name: 'Copy as Markdown' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Copied' })).toBeVisible();
+  const md = await page.evaluate(() => navigator.clipboard.readText());
+  expect(md).toContain('**Schedule a pipeline**: Kestra');
+  expect(md).toContain('**Load data from an API**:');
+});
