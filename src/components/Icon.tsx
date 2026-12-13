@@ -1,0 +1,25 @@
+// Line icons (24px grid, stroke only) for moments and tools. Decorative: the text next to them carries the meaning.
+const PATHS: Record<string, string> = {
+  migrating: 'M4 7h13l-3-3M20 17H7l3 3',
+  'numbers-wrong': 'M4 4h7v16H4zM13 4h7v16h-7zM6 9h3M15 13h3',
+  failing: 'M12 3l10 18H2zM12 10v5M12 18h.01',
+  backfilling: 'M4 6h16v14H4zM4 10h16M9 3v5M15 3v5',
+  understanding: 'M4 5h6v4H4zM14 15h6v4h-6zM7 9v4h10v2',
+  learning: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',
+  'migration-landmines': 'M4 7h13l-3-3M20 17H7l3 3',
+  mismatch: 'M4 4h7v16H4zM13 4h7v16h-7zM6 9h3M15 13h3',
+  'join-explosion': 'M9 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10M15 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10',
+  'error-translator': 'M12 3l10 18H2zM12 10v5M12 18h.01',
+  'backfill-planner': 'M4 6h16v14H4zM4 10h16M9 3v5M15 3v5',
+  'sql-flow-diagram': 'M4 5h6v4H4zM14 15h6v4h-6zM7 9v4h10v2',
+  skillspider: 'M12 3l8 5v8l-8 5-8-5V8zM12 3v18M4 8l16 8M20 8L4 16',
+  'de-anatomy': 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',
+};
+
+export default function Icon({ name, size = 20 }: { name: string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={PATHS[name] ?? PATHS.learning} />
+    </svg>
+  );
+}

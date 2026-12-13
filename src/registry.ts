@@ -4,6 +4,7 @@ export type Tool = {
   id: string;
   name: string;
   oneLiner: string; // the problem, in the user's words
+  sample?: string; // a true example of what the tool shows, for the home page card
   moment: Moment;
   keywords: string[]; // for search
   status: 'live' | 'soon';
@@ -26,6 +27,7 @@ export const tools: Tool[] = [
     id: 'migration-landmines',
     name: 'Migration Landmines',
     oneLiner: 'Find the SQL that will run fine and return the wrong answer.',
+    sample: 'SELECT 7/2;\nTeradata 3 · Databricks 3.5',
     moment: 'migrating',
     keywords: ['teradata', 'sql server', 'snowflake', 'databricks', 'bigquery', 'migration', 'dialect', 'tsql'],
     status: 'live',
@@ -38,6 +40,7 @@ export const tools: Tool[] = [
     id: 'mismatch',
     name: 'File Difference Investigator',
     oneLiner: 'Not just which rows differ. Why.',
+    sample: "'00123' vs '123'\ncause: leading zeros",
     moment: 'numbers-wrong',
     keywords: ['diff', 'compare', 'csv', 'parquet', 'json', 'reconcile', 'mismatch', "why don't they match"],
     status: 'live',
@@ -51,6 +54,7 @@ export const tools: Tool[] = [
     id: 'join-explosion',
     name: 'Join Explosion Detective',
     oneLiner: 'Why did the join multiply my rows, or inflate revenue?',
+    sample: '1 order × 4 shipments\n= revenue counted 4 times',
     moment: 'numbers-wrong',
     keywords: ['join', 'fan-out', 'fanout', 'duplicates', 'cardinality', 'grain', 'inflated', 'many-to-many', 'row count'],
     status: 'live',
@@ -64,6 +68,7 @@ export const tools: Tool[] = [
     id: 'error-translator',
     name: 'Pipeline Error Translator',
     oneLiner: 'What does this error mean, what likely caused it, and how do I check?',
+    sample: 'psycopg2 UniqueViolation\n→ duplicate key (23505)',
     moment: 'failing',
     keywords: ['error', 'exception', 'traceback', 'log', 'failed', 'airflow', 'spark', 'snowflake', 'postgres', 'dbt', 'python', 'debug'],
     status: 'live',
@@ -77,6 +82,7 @@ export const tools: Tool[] = [
     id: 'backfill-planner',
     name: 'Backfill Planner',
     oneLiner: 'Know how long the backfill takes, and how to rerun it safely, before you start.',
+    sample: '2026-01-01 → 2026-03-31\n13 chunks of 7 days',
     moment: 'backfilling',
     keywords: ['airflow', 'dbt', 'backfill', 'rerun', 'chunks', 'microbatch'],
     status: 'live',
@@ -97,6 +103,7 @@ export const tools: Tool[] = [
     id: 'skillspider',
     name: 'SkillSpider',
     oneLiner: 'Map your skill web and find your data identity in 15 questions.',
+    sample: '15 questions\n7 skill areas · your archetype',
     moment: 'learning',
     keywords: ['skills', 'career', 'roadmap', 'assessment', 'archetype'],
     status: 'live',
@@ -106,6 +113,7 @@ export const tools: Tool[] = [
     id: 'de-anatomy',
     name: 'DE Anatomy',
     oneLiner: 'Every system of a data platform, dissected stage by stage.',
+    sample: '5 systems · 11 organs\none pipeline, dissected',
     moment: 'learning',
     keywords: ['architecture', 'platform', 'concepts', 'learn', 'quiz'],
     status: 'live',

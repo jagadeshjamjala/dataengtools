@@ -285,6 +285,8 @@ Phase 11 added Databricks and BigQuery as Migration Landmines targets (shipped r
 Snowflake/Databricks/BigQuery; the rest are listed as "Not landmines" or await a trial run).
 Phase 12 added the Alternative Finder (`/radar/alternatives/`, 18 commercial tools).
 Phase 13 added the Stack Builder (`/radar/stack/`).
+Home page redesigned (layout A3, chosen by the owner 2026-12-13 from a canvas of options): moment sidebar, colored
+icon rows with a true example per tool, "Your tools" row, light and dark.
 **Next:** waiting for the owner to pick the next phase.
 
 - Live site: https://jagadeshjamjala.github.io/dataengtools/
@@ -299,7 +301,7 @@ Phase 13 added the Stack Builder (`/radar/stack/`).
 pnpm install
 pnpm dev                 # local site (also copies the DuckDB engine into public/duckdb)
 pnpm test                # 519 unit tests (Vitest)
-pnpm build && pnpm e2e   # 42 browser tests on the built site (Playwright)
+pnpm build && pnpm e2e   # 43 browser tests on the built site (Playwright)
 pnpm og                  # re-render share images after renaming a tool or changing a one-liner
 ```
 

@@ -38,7 +38,7 @@ test('every same-site link resolves under the base path', async ({ page, request
 test('soon tools are not clickable', async ({ page }) => {
   await page.goto('./');
   for (const t of tools.filter((t) => t.status === 'soon')) {
-    const card = page.locator('.card', { hasText: t.name });
+    const card = page.locator('.trow', { hasText: t.name });
     await expect(card.getByText('Soon')).toBeVisible();
     await expect(card.locator('a')).toHaveCount(0);
   }
@@ -122,4 +122,15 @@ test('old /tools/ links land on the Lab page, and /lab/ lists every live tool', 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('DE Tools Lab');
   await expect(page.getByRole('link', { name: 'Lab', exact: true })).toHaveAttribute('aria-current', 'page');
   for (const t of tools.filter((t) => t.status === 'live')) await expect(page.getByRole('link', { name: t.name, exact: true })).toBeVisible();
+});
+
+test('home: a starred tool shows under "Your tools" after a reload; sidebar jumps to a moment', async ({ page }) => {
+  await page.goto('./');
+  await page.waitForLoadState('networkidle');
+  await expect(page.getByRole('region', { name: 'Your tools' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Favorite Backfill Planner' }).click();
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'Your tools' }).getByRole('link', { name: 'Backfill Planner' })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Browse' }).getByRole('link', { name: /My pipeline failed/ }).click();
+  await expect(page).toHaveURL(/#m-failing$/);
 });
