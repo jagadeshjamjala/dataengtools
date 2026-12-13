@@ -79,6 +79,20 @@ export const tools: Tool[] = [
     ],
   },
   {
+    id: 'csv-autopsy',
+    name: 'CSV Autopsy',
+    oneLiner: 'Your CSV is broken. Find out exactly why, line by line.',
+    sample: 'line 10: 7 fields, expected 6\nprobably an unquoted comma',
+    moment: 'failing',
+    keywords: ['csv', 'tsv', 'delimiter', 'quote', 'encoding', 'bom', 'utf-8', 'malformed', 'parse error', 'bad lines', 'read_csv'],
+    status: 'live',
+    related: [
+      { id: 'duckdb', why: 'Its CSV reader can keep bad lines in a rejects table (store_rejects) instead of failing; the DuckDB code here sets it up.' },
+      { id: 'polars', why: 'A fast DataFrame reader for clean CSV at scale, once this tool has shown the settings the file needs.' },
+      { id: 'pandera', why: 'Turn what you learned here (types, allowed nulls) into checks that fail the pipeline the next time the file breaks.' },
+    ],
+  },
+  {
     id: 'backfill-planner',
     name: 'Backfill Planner',
     oneLiner: 'Know how long the backfill takes, and how to rerun it safely, before you start.',

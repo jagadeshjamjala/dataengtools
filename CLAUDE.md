@@ -48,6 +48,13 @@ resume). Work one phase at a time, commit, then stop for review. The name and UR
 - Noisy rules return `grouped: true` hits, which `logic/analyze.ts` collapses into one low-ranked finding.
 - Adding a rule: add it to the rule table plus fires / must-not-fire cases in `tests/landmines.test.ts` (the comment/string checks are generated).
 
+## CSV Autopsy (src/tools/csv-autopsy)
+- Pure TS, no DuckDB: `logic/decode.ts` (BOM, UTF-8 / UTF-16 / Windows-1252, bad-byte offsets) → `logic/scan.ts` (quote-aware records with physical lines; never splits on commas or newlines alone) → `logic/analyze.ts` (the 20 checks CSV-001…020 in one pass; texts in `logic/rules.ts`). Runs in `autopsy.worker.ts`; Cancel terminates the worker. Files over 50 MB are refused (owner's limit).
+- Findings are confirmed (the file proves it), suspected (check) or info (valid, worth knowing). Evidence `raw`/`note` hold cell values: on screen only; the Markdown/JSON exports (`logic/report.ts`) never include them (tested).
+- `logic/repair.ts` changes only what the user ticks, counts every change, and quarantines records with the wrong field count or broken quotes (never drops them). Dates are never rewritten.
+- `logic/readers.ts` writes pandas / Polars / PySpark / DuckDB / Python csv code. The first four except PySpark were run on test files (versions in the file header); re-run them when changing an option.
+- Adding a check: a rule in `rules.ts`, the logic in `analyze.ts`, and fires / stays-quiet cases in `tests/csv-autopsy.test.ts` (a test fails if a rule has no case).
+
 ## Backfill Planner (src/tools/backfill-planner)
 - Dates are integers (days since epoch) in `logic/dates.ts`: never Date objects or UTC, so DST can't move them. Only the blackout window uses a time zone (`logic/zone.ts`, Intl only).
 - Command syntax and end-date inclusivity are checked against the docs linked in `logic/plan.ts`. Airflow 2 and dbt don't document end inclusivity: the UI says what is assumed.

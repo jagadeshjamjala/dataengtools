@@ -43,6 +43,9 @@ export function detect({ text = '', files = [] }: PasteInput): Suggestion[] {
   if (files.length === 2 && files.every((f) => isDataFile(f.name))) {
     out.push({ toolId: 'mismatch', reason: 'Two data files: compare them and find out why they differ.' });
   }
+  if (files.length === 1 && /\.(csv|tsv|psv)$/i.test(files[0].name)) {
+    out.push({ toolId: 'csv-autopsy', reason: 'A CSV file: check it for broken records, quoting and encoding problems.' });
+  }
 
   const td = hits(text, TERADATA);
   const ms = hits(text, SQLSERVER);

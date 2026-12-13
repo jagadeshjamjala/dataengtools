@@ -287,7 +287,8 @@ Phase 12 added the Alternative Finder (`/radar/alternatives/`, 18 commercial too
 Phase 13 added the Stack Builder (`/radar/stack/`).
 Home page redesigned (layout A3, chosen by the owner 2026-12-13 from a canvas of options): moment sidebar, colored
 icon rows with a true example per tool, "Your tools" row, light and dark.
-**Next:** waiting for the owner to pick the next phase.
+Phase 14 added CSV Autopsy (`/lab/csv-autopsy/`, 20 checks, reader code for 5 readers, repair with quarantine).
+**Next:** Phase 15 (Schema Drift Investigator), after the owner reviews Phase 14.
 
 - Live site: https://jagadeshjamjala.github.io/dataengtools/
 - Repo: https://github.com/jagadeshjamjala/dataengtools (branch `main`; every push runs tests and deploys)
@@ -300,8 +301,8 @@ icon rows with a true example per tool, "Your tools" row, light and dark.
 ```sh
 pnpm install
 pnpm dev                 # local site (also copies the DuckDB engine into public/duckdb)
-pnpm test                # 519 unit tests (Vitest)
-pnpm build && pnpm e2e   # 43 browser tests on the built site (Playwright)
+pnpm test                # 622 unit tests (Vitest)
+pnpm build && pnpm e2e   # 48 browser tests on the built site (Playwright)
 pnpm og                  # re-render share images after renaming a tool or changing a one-liner
 ```
 
@@ -448,6 +449,44 @@ Done when:
 - [x] `/radar/stack/` linked from `/radar/` and in the sitemap; each job shows the pick, its license and "when not"
 - [x] Ranking is pure and tested; a job with no match says so (open source only: Version and roll back data has none, since lakeFS is source-available)
 - [x] Copy as Markdown (tool names and licenses only); fits a 375px phone
+
+## Investigation suite (owner's spec, decided 2026-12-13)
+Source: the owner's "DataEngTools Implementation Specification" (5 tools). Adapted to this repo's rules:
+no new libraries (own CSV scanner; DuckDB's `json_serialize_sql()` for SQL parse trees, to be checked in 1.32.0;
+plain text boxes, not Monaco; invented name lists, not Faker; TS types, not Zod); the shared dataset registry lives in
+memory for the open tab only (never browser storage); tools stay under `src/tools/<id>/logic/`. Findings carry a
+status: confirmed (the input proves it), suspected ("check this", and why) or info (valid but worth knowing).
+Files up to 50 MB (owner: desktop is the main use; above that the tool refuses and says why).
+Masking Studio gets its own home section (owner: keep it separate).
+
+### Phase 14: CSV Autopsy
+Bytes → encoding/BOM/line endings → dialect → records with physical lines and byte offsets → the spec's 20 rules
+(CSV-001…020) → reader code (pandas, Polars, PySpark, DuckDB, Python csv) → repair preview on request.
+Done when:
+- [x] Positive and negative fixtures for all 20 rules, plus valid quoted commas, multiline fields, escaped quotes,
+      UTF-8 BOM, UTF-16, mixed endings, duplicate headers, empty and header-only files
+- [x] No malformed-record finding for valid multiline records
+- [x] Repairs only on request, every change counted; malformed records quarantined with reasons, never dropped
+- [x] Exports: repaired CSV, quarantine CSV, report (Markdown) and findings (JSON) without cell values
+- [x] Runs in a worker with progress and cancel; works on a 375px phone
+- [x] Reader code run on test files with pandas 3.1.2, Polars 2.2.0, DuckDB 2.0.1 and Python csv (PySpark not run)
+
+### Phase 15: Schema Drift Investigator
+DDL and JSON Schema (and schema inferred from CSV/JSON) into one canonical model; recursive diff; risk per change
+(the spec's table); probable renames are never assumed; without data, validation SQL instead of invented counts.
+
+### Phases 16–17: Data Quality Detective
+16: profiling and the 25 checks (DQ-001…025), observations kept apart from rule failures, sampled results labelled.
+17: baseline comparison, checks across related files, rule builder, weighted score with coverage, SQL/pandas/PySpark/dbt checks.
+
+### Phases 18–19: SQL Edge Case Generator
+18: risk detection (SQL-001…025) on DuckDB-compatible SELECT/CTEs, seeded small datasets, run locally in a
+terminable worker with external access off. 19: assertions, reference-query comparison, shrinking a failing dataset, export.
+A query is called incorrect only when an explicit assertion or reference result is violated.
+
+### Phase 20: Data Masking Studio
+Sensitive-column detection (shared with DQ-025), the spec's methods, mapping domains across files, HMAC-SHA-256 via
+Web Crypto, key and mappings in memory only, verification report. Never claims anonymity or compliance.
 
 ### Later (not in the MVP)
 Oracle and PostgreSQL as Migration Landmines sources (owner: not now). Optional AI explanation layer (user's own key, findings only), CSV Health Check, Data Quality Rule Generator,

@@ -7,7 +7,8 @@ const ids = (r: ReturnType<typeof detect>) => r.map((s) => s.toolId);
 describe('detect', () => {
   it('two CSV/Parquet files -> mismatch', () => {
     expect(ids(detect({ files: [{ name: 'a.csv' }, { name: 'b.PARQUET' }] }))).toEqual(['mismatch']);
-    expect(ids(detect({ files: [{ name: 'a.csv' }] }))).toEqual([]);
+    expect(ids(detect({ files: [{ name: 'a.csv' }] }))).toEqual(['csv-autopsy']);
+    expect(ids(detect({ files: [{ name: 'a.parquet' }] }))).toEqual([]);
     expect(ids(detect({ files: [{ name: 'a.csv' }, { name: 'b.txt' }] }))).toEqual([]);
   });
 

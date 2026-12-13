@@ -89,6 +89,12 @@ kbd { font-size: 0.75em; border: 1px solid var(--line); border-radius: 4px; padd
 .lm-finding { border: 1px solid var(--line); border-left: 6px solid var(--muted); border-radius: 8px; padding: 0.75rem 1rem; background: var(--card); overflow-wrap: anywhere; }
 .lm-finding.sev-wrong-numbers { border-left-color: #c2410c; }
 .lm-finding.sev-wrong-rows { border-left-color: #a16207; }
+.lm-finding.sev-high { border-left-color: #b91c1c; }
+.lm-finding.sev-medium { border-left-color: #c2410c; }
+.lm-finding.sev-low { border-left-color: #a16207; }
+.ca-evidence { list-style: none; padding: 0; }
+.ca-evidence li { border-top: 1px solid var(--line); padding-top: 0.4rem; }
+.ca-evidence pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 12rem; overflow-y: auto; }
 .lm-finding.grouped { border-left-style: dashed; }
 .lm-head { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: baseline; }
 .tag { font-size: 0.8rem; border: 1px solid var(--line); border-radius: 999px; padding: 0 0.6em; white-space: nowrap; }
