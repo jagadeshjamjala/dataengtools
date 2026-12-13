@@ -134,3 +134,15 @@ test('home: a starred tool shows under "Your tools" after a reload; sidebar jump
   await page.getByRole('navigation', { name: 'Browse' }).getByRole('link', { name: /My pipeline failed/ }).click();
   await expect(page).toHaveURL(/#m-failing$/);
 });
+
+test('moment icons are colored in light, dark and toggled themes', async ({ page }) => {
+  const color = () => page.locator('#m-failing .ico.solid').evaluate((e) => getComputedStyle(e).backgroundColor);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('./');
+  expect(await color()).toBe('rgb(190, 18, 60)');
+  await page.getByRole('button', { name: 'Switch to dark theme' }).click(); // the toggle sets data-theme
+  expect(await color()).toBe('rgb(255, 122, 154)');
+  await page.evaluate(() => { localStorage.clear(); delete document.documentElement.dataset.theme; });
+  await page.emulateMedia({ colorScheme: 'dark' }); // the system setting alone
+  expect(await color()).toBe('rgb(255, 122, 154)');
+});

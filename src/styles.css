@@ -181,13 +181,19 @@ kbd { font-size: 0.75em; border: 1px solid var(--line); border-radius: 4px; padd
 .je-options label { display: flex; flex-direction: column; gap: 0.25rem; font-weight: 600; }
 .je-head { font-size: 1.1rem; }
 
-/* Home (layout A3): a sidebar of moments, then one box per moment. Moment colors adapt to the theme via light-dark(). */
-.m-migrating { --ink: light-dark(#6d28d9, #b79cff); --tint: light-dark(#f1ebff, #2a2142); }
-.m-numbers-wrong { --ink: light-dark(#c2410c, #ffa66b); --tint: light-dark(#fff0e6, #3a2516); }
-.m-failing { --ink: light-dark(#be123c, #ff7a9a); --tint: light-dark(#ffe8ee, #3b1822); }
-.m-backfilling { --ink: light-dark(#0f766e, #4fd1c1); --tint: light-dark(#e3f7f4, #12312d); }
-.m-understanding { --ink: light-dark(#1d4ed8, #7fa7ff); --tint: light-dark(#e6eeff, #172645); }
-.m-learning { --ink: light-dark(#a21caf, #e58af0); --tint: light-dark(#fbe8ff, #35173a); }
+/* Home (layout A3): a sidebar of moments, then one box per moment. Each moment has a light and a dark ink/tint;
+   picked the same way as the site theme (no light-dark(), which older Safari lacks). */
+.m-migrating { --ink-l: #6d28d9; --tint-l: #f1ebff; --ink-d: #b79cff; --tint-d: #2a2142; }
+.m-numbers-wrong { --ink-l: #c2410c; --tint-l: #fff0e6; --ink-d: #ffa66b; --tint-d: #3a2516; }
+.m-failing { --ink-l: #be123c; --tint-l: #ffe8ee; --ink-d: #ff7a9a; --tint-d: #3b1822; }
+.m-backfilling { --ink-l: #0f766e; --tint-l: #e3f7f4; --ink-d: #4fd1c1; --tint-d: #12312d; }
+.m-understanding { --ink-l: #1d4ed8; --tint-l: #e6eeff; --ink-d: #7fa7ff; --tint-d: #172645; }
+.m-learning { --ink-l: #a21caf; --tint-l: #fbe8ff; --ink-d: #e58af0; --tint-d: #35173a; }
+:is(.m-migrating, .m-numbers-wrong, .m-failing, .m-backfilling, .m-understanding, .m-learning) { --ink: var(--ink-l); --tint: var(--tint-l); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) :is(.m-migrating, .m-numbers-wrong, .m-failing, .m-backfilling, .m-understanding, .m-learning) { --ink: var(--ink-d); --tint: var(--tint-d); }
+}
+:root[data-theme='dark'] :is(.m-migrating, .m-numbers-wrong, .m-failing, .m-backfilling, .m-understanding, .m-learning) { --ink: var(--ink-d); --tint: var(--tint-d); }
 main:has(> .home) { max-width: 80rem; }
 .home { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
 @media (min-width: 56rem) { .home { grid-template-columns: 14rem minmax(0, 1fr); gap: 2rem; } .home-side { position: sticky; top: 1rem; align-self: start; } }

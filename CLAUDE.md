@@ -20,7 +20,7 @@ resume). Work one phase at a time, commit, then stop for review. The name and UR
 ## Layout
 - `src/config.ts` name, site/base, sister links · `src/registry.ts` the single list of tools
 - `src/lib/detect.ts` paste-box detection (pure) · `src/lib/prefs.ts` stored prefs + ranking/search (pure parts tested)
-- `src/components/` Home (layout A3: moment sidebar, paste box, "Your tools" from favorites/recents, one box per moment with icon rows and each tool's `sample` from the registry; opens a tool in place with input in memory; moment colors are `.m-<moment>` classes using `light-dark()` in `styles.css`; icons in `Icon.tsx`), CommandPalette, ToolGroups (moment boxes, shared by Home and /lab/), ToolShell, ToolMount
+- `src/components/` Home (layout A3: moment sidebar, paste box, "Your tools" from favorites/recents, one box per moment with icon rows and each tool's `sample` from the registry; opens a tool in place with input in memory; moment colors are `.m-<moment>` classes in `styles.css` (light and dark values, no `light-dark()`: older Safari lacks it); icons in `Icon.tsx`), CommandPalette, ToolGroups (moment boxes, shared by Home and /lab/), ToolShell, ToolMount
 - Site sections: Lab (`/lab/<id>/`, the tools; old `/tools/<id>/` URLs redirect via `astro.config.ts`) and Radar (open-source directory, Phase 6+). No AI in either (owner's decision A1).
 - Adding a tool: one registry entry + `src/tools/<id>/ui.tsx` (default export, prop `initialInput`). Set `status: 'live'` to publish it. Tools hosted elsewhere set `href` and get no page.
 - Never invent URLs for SQL Flow Diagram (still unknown): ask the owner. SkillSpider and DE Anatomy link out via `href`.
