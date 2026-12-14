@@ -39,6 +39,15 @@ export default function SchemaDrift({ initialInput }: ToolUIProps) {
   const [sql, setSql] = useState('');
   const [copied, setCopied] = useState('');
 
+  // Files handed over from another tool: the first is the baseline, the second the incoming side.
+  // shortcut: a handed-over file over 20 MB is skipped without a message; show it if people hit it.
+  useEffect(() => {
+    const [f1, f2] = initialInput?.files ?? [];
+    void (async () => {
+      for (const [f, set] of [[f1, setBase], [f2, setInc]] as const) if (f && f.size <= MAX_BYTES) set({ text: await f.text(), file: f.name, format: 'auto' });
+    })();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const dBase = useDeferredValue(base);
   const dInc = useDeferredValue(inc);
   const dSql = useDeferredValue(sql);
@@ -125,7 +134,9 @@ function SideInput({ label, side, set, error, schema, id }: { label: string; sid
     if (!f) return;
     setTooBig('');
     if (f.size > MAX_BYTES) return setTooBig(`${f.name} is ${Math.round(f.size / 1048576)} MB; this tool reads up to 20 MB. Use an extract.`);
-    set({ text: await f.text(), file: f.name, format: 'auto' });
+    const text = await f.text();
+    if (text.includes('\u0000')) return setTooBig(`${f.name} has NUL bytes: a binary file, or UTF-16 text. Save it as UTF-8 text.`);
+    set({ text, file: f.name, format: 'auto' });
   };
   return (
     <div className="paste mm-drop" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); void choose(e.dataTransfer.files[0]); }}>
@@ -143,6 +154,7 @@ function SideInput({ label, side, set, error, schema, id }: { label: string; sid
         </select>
       </div>
       {tooBig && <p role="alert">✕ {tooBig}</p>}
+      {side.file && !side.text.trim() && <p role="alert">✕ {side.file} is empty.</p>}
       {error && <p role="alert">✕ {error}</p>}
       {schema && (
         <p className="muted">
@@ -189,7 +201,7 @@ function ReportView({ diff, base, inc, dialect, table, onCopy }: { diff: ReturnT
       {v.error ? <p role="alert">✕ {v.error}</p> : v.queries.length ? (
         <>
           <p className="muted">Run these on the table that holds the current data: each counts the rows a risky change would hurt. Nothing here runs them.</p>
-          <pre className="bp-pre"><code>{vText}</code></pre>
+          <pre className="bp-pre" tabIndex={0}><code>{vText}</code></pre>
           <button type="button" className="btn" onClick={() => onCopy(vText, 'Copied the validation queries.')}>Copy queries</button>
         </>
       ) : <p className="muted">No change here needs one.</p>}
@@ -199,7 +211,7 @@ function ReportView({ diff, base, inc, dialect, table, onCopy }: { diff: ReturnT
       {m.error ? <p role="alert">✕ {m.error}</p> : m.statements.length ? (
         <>
           <p className="muted">Statements to move the table to the incoming schema, within what {dname} documents. Read every comment; statements marked DESTRUCTIVE remove or rewrite data. Never run automatically.</p>
-          <pre className="bp-pre"><code>{mText}</code></pre>
+          <pre className="bp-pre" tabIndex={0}><code>{mText}</code></pre>
           <p className="lm-actions">
             <button type="button" className="btn" onClick={() => onCopy(mText, 'Copied the migration.')}>Copy migration</button>
             <a href={DOCS[dialect]} target="_blank" rel="noopener noreferrer">{dname} ALTER TABLE docs</a>

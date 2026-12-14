@@ -3,6 +3,7 @@ import type { ToolUIProps } from '../../components/ToolMount';
 import type { Table } from '../mismatch/logic/types';
 import { configJson, reportMarkdown } from './logic/export';
 import { randomSecret } from './logic/keyed';
+import { remember } from '../../lib/workspace';
 import type { ColRef, Config, Preserve } from './logic/mask';
 import { METHODS, PROFILES, SENSITIVE, type Profile } from './logic/methods';
 import { conflicts, DEFAULT_PRESERVE, METHOD_OK, PRESERVE, type ColumnInfo } from './logic/plan';
@@ -105,6 +106,17 @@ export default function DataMasking({ initialInput }: ToolUIProps) {
   const get = async (i: number) => {
     const f = await step<{ name: string; text: string; json: boolean }>({ type: 'download', index: i }, 'file');
     if (f) download(f.name, f.text, f.json ? 'application/json' : 'text/csv');
+  };
+  // Masked files join the tab's workspace (memory only), so they can be opened in another tool.
+  const keep = async () => {
+    if (!summary) return;
+    const out: File[] = [];
+    for (let i = 0; i < summary.files.length; i++) {
+      const f = await step<{ name: string; text: string; json: boolean }>({ type: 'download', index: i }, 'file');
+      if (f) out.push(new File([f.text], f.name, { type: f.json ? 'application/json' : 'text/csv' }));
+    }
+    remember(out, 'data-masking', `masked (${config?.profile} profile)`);
+    setCopied('Masked files kept in this tab: open them in another tool from the list above.');
   };
   const copy = async (text: string, what: string) => {
     try { await navigator.clipboard.writeText(text); setCopied(what); } catch { setCopied('Copy failed: your browser blocked clipboard access.'); }
@@ -218,6 +230,7 @@ export default function DataMasking({ initialInput }: ToolUIProps) {
           <p className="dk-counts">{STATUS_ORDER.map((s) => `${MARK[s]} ${done.checks.filter((c) => c.status === s).length} ${s}`).join(' · ')}</p>
           <p className="lm-actions">
             {summary.files.map((f, i) => <button key={i} type="button" className="btn primary" onClick={() => get(i)}>Download masked {f.name}</button>)}
+            <button type="button" className="btn" onClick={keep}>Keep masked files for other tools</button>
             <button type="button" className="btn" onClick={() => download('masking-report.md', report(), 'text/markdown')}>Report (Markdown)</button>
             <button type="button" className="btn" onClick={() => copy(report(), 'Copied the report (names, counts and statuses; no values).')}>Copy report</button>
             <button type="button" className="btn" onClick={() => download('masking-config.json', configJson(config), 'application/json')}>Configuration (JSON, no secret)</button>

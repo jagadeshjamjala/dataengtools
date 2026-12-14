@@ -13,7 +13,9 @@ const SEVERITIES: Severity[] = ['high', 'medium', 'low', 'info'];
 type Engine = { state: 'loading'; pct: number } | { state: 'ready' } | { state: 'error'; error: string };
 type Done = Exclude<Investigation, { error: string }>;
 type Mods = { engine: typeof import('./engine'); investigate: typeof import('./logic/investigate') };
-type Inputs = { sql: string; ddl: string; seed: number; reference: string; ordered: boolean; assertions: Assertion[]; data: Dataset | null };
+type Inputs = { sql: string; ddl: string; seed: number; reference: string; ordered: boolean; assertions: Assertion[]; data: Dataset | null; files: Dataset | null };
+type FileNote = { file: string; table: string; rows: number; total: number };
+const MAX_BYTES = 50 * 1024 * 1024;
 type Ctx = { mods: Mods; r: Done };
 
 function download(name: string, text: string, type: string) {
@@ -27,7 +29,9 @@ function download(name: string, text: string, type: string) {
 
 export default function SqlEdgeCases({ initialInput }: ToolUIProps) {
   const id = useId();
-  const [inp, setInp] = useState<Inputs>({ sql: initialInput?.text ?? '', ddl: '', seed: 1, reference: '', ordered: false, assertions: [], data: null });
+  const [inp, setInp] = useState<Inputs>({ sql: initialInput?.text ?? '', ddl: '', seed: 1, reference: '', ordered: false, assertions: [], data: null, files: null });
+  const [fileNotes, setFileNotes] = useState<FileNote[]>([]);
+  const [fileError, setFileError] = useState('');
   const set = (p: Partial<Inputs>) => setInp((x) => ({ ...x, ...p }));
   const [engine, setEngine] = useState<Engine>({ state: 'loading', pct: 0 });
   const [busy, setBusy] = useState(false);
@@ -54,6 +58,28 @@ export default function SqlEdgeCases({ initialInput }: ToolUIProps) {
     return () => { live = false; };
   }, []);
 
+  // Your files as tables (CSV or JSON): they replace the made-up table of the same name.
+  const takeFiles = async (list: ArrayLike<File>) => {
+    setFileError('');
+    const [{ loadText }, { fileTable }] = await Promise.all([import('../data-quality/logic/load'), import('./logic/files')]);
+    const files: Dataset = new Map(inp.files ?? []);
+    const notes = fileNotes.filter((n) => ![...Array.from(list)].some((f) => f.name === n.file));
+    for (const f of Array.from(list)) {
+      if (f.size > MAX_BYTES) { setFileError(`${f.name} is over 50 MB.`); continue; }
+      try {
+        const l = loadText(await f.text(), f.name);
+        const t = fileTable(l.table, f.name);
+        files.set(t.key, t);
+        notes.push({ file: f.name, table: t.name, rows: t.rows.length, total: l.totalRows });
+      } catch {
+        setFileError(`${f.name}: couldn't read it as CSV or JSON.`);
+      }
+    }
+    setFileNotes(notes);
+    setInp((x) => ({ ...x, files: files.size ? files : null, data: null, sql: x.sql.trim() || (notes[0] ? `SELECT *\nFROM ${notes[0].table}` : '') }));
+  };
+  useEffect(() => { if (initialInput?.files?.length) void takeFiles(initialInput.files); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const go = async (over: Partial<Inputs> = {}) => {
     if (!mods.current) return;
     const x = { ...inp, ...over };
@@ -64,7 +90,7 @@ export default function SqlEdgeCases({ initialInput }: ToolUIProps) {
     setCopied('');
     const today = new Date().toISOString().slice(0, 10);
     const r = await mods.current.investigate
-      .investigate(x.sql, x.ddl, x.seed, today, mods.current.engine.browserDb(BASE), { assertions: x.assertions, reference: x.reference, ordered: x.ordered, data: x.data ?? undefined })
+      .investigate(x.sql, x.ddl, x.seed, today, mods.current.engine.browserDb(BASE), { assertions: x.assertions, reference: x.reference, ordered: x.ordered, data: x.data ?? undefined, files: x.files ?? undefined })
       .catch((e) => ({ error: String((e as Error).message ?? e) }));
     if (mine !== run.current) return;
     setResult(r);
@@ -92,6 +118,14 @@ export default function SqlEdgeCases({ initialInput }: ToolUIProps) {
     <div className="lm se" data-ready={ready || undefined}>
       <label htmlFor={`${id}-sql`} className="lm-label">SELECT query (DuckDB syntax; WITH / CTEs welcome)</label>
       <textarea id={`${id}-sql`} rows={12} spellCheck={false} value={inp.sql} onChange={(e) => set({ sql: e.target.value, data: null })} placeholder="SELECT … FROM orders …" />
+      <div className="lm-actions">
+        <label className="btn">Use my files as tables<input type="file" className="sr-only" multiple accept=".csv,.tsv,.psv,.txt,.json,.ndjson,.jsonl" onChange={(e) => { if (e.target.files) void takeFiles(e.target.files); e.target.value = ''; }} /></label>
+        {fileNotes.length > 0 && <button type="button" className="btn ghost" onClick={() => { setFileNotes([]); set({ files: null, data: null }); }}>Use made-up data only</button>}
+      </div>
+      {fileError && <p role="alert">✕ {fileError}</p>}
+      {fileNotes.length > 0 && (
+        <p className="muted">Tables from your files (they replace the made-up tables of the same name; edge cases are applied on top): {fileNotes.map((n) => `${n.table} from ${n.file} (${n.rows < n.total ? `first ${n.rows.toLocaleString('en-US')} of ${n.total.toLocaleString('en-US')}` : n.rows.toLocaleString('en-US')} rows)`).join('; ')}.</p>
+      )}
       <details className="lm-ddl" open={!!inp.ddl}>
         <summary>Table definitions (optional: CREATE TABLE statements set the column types)</summary>
         <textarea aria-label="Table definitions" rows={6} spellCheck={false} value={inp.ddl} onChange={(e) => set({ ddl: e.target.value, data: null })} />
@@ -106,7 +140,7 @@ export default function SqlEdgeCases({ initialInput }: ToolUIProps) {
         <label htmlFor={`${id}-seed`}>Seed</label>
         <input id={`${id}-seed`} type="number" min="1" max="999999" value={inp.seed} onChange={(e) => set({ seed: Math.max(1, Math.floor(Number(e.target.value)) || 1), data: null })} className="se-seed" />
         <button type="button" className="btn primary" disabled={!can || !inp.sql.trim()} onClick={() => go()}>Try to break it</button>
-        <button type="button" className="btn" disabled={!can} onClick={() => go({ sql: EXAMPLE_SQL, ddl: EXAMPLE_DDL, reference: '', ordered: false, assertions: EXAMPLE_ASSERTIONS, data: null })}>Try an example</button>
+        <button type="button" className="btn" disabled={!can} onClick={() => { setFileNotes([]); void go({ sql: EXAMPLE_SQL, ddl: EXAMPLE_DDL, reference: '', ordered: false, assertions: EXAMPLE_ASSERTIONS, data: null, files: null }); }}>Try an example</button>
         <button type="button" className="btn" disabled={!done} onClick={() => done && copy(toMarkdown(done), 'Copied the report (rules, names, assertions, row counts; not your query text).')}>Copy report as Markdown</button>
         <span role="status" className="muted">{copied}</span>
       </p>

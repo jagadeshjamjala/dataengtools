@@ -27,7 +27,7 @@ const summary = () => ({
   files: files.map((f) => ({ name: f.table.name, rows: f.table.rows, malformed: f.malformed, columns: f.table.columns, format: f.format, preview: preview(f.table) })),
   info: columnInfo(files.map((f) => f.table)),
 });
-const OWN = /^(the file is empty|expected an array of objects|line \d+ is not valid JSON.*|over [\d,]+ rows: .*)$/;
+const OWN = /^(the file is empty|it has NUL bytes: .*|expected an array of objects|line \d+ is not valid JSON.*|over [\d,]+ rows: .*)$/;
 
 self.onmessage = async (e: MessageEvent<Msg>) => {
   const m = e.data;

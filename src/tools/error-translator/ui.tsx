@@ -90,7 +90,7 @@ function Explanation({ m }: { m: Match }) {
       <h3>Steps</h3>
       <ol>{e.steps.map((s) => <li key={s}>{s}</li>)}</ol>
       <h3>Example fix</h3>
-      <pre><code>{e.fix}</code></pre>
+      <pre tabIndex={0}><code>{e.fix}</code></pre>
       <p><a href={e.docs} target="_blank" rel="noopener noreferrer">Docs: {new URL(e.docs).hostname}</a></p>
     </li>
   );

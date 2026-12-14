@@ -154,7 +154,7 @@ function FindingCard({ f, source, target, onLine }: { f: Finding; source: Source
       </dl>
       <details>
         <summary>Example and docs</summary>
-        <pre><code>{ex.sql}</code></pre>
+        <pre tabIndex={0}><code>{ex.sql}</code></pre>
         <table>
           <thead><tr><th scope="col">{sourceName(source)}</th><th scope="col">{targetName(target)}</th></tr></thead>
           <tbody><tr><td><code>{ex.source}</code></td><td><code>{s.result}</code></td></tr></tbody>

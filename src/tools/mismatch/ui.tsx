@@ -62,6 +62,8 @@ function Files({ initial }: { initial?: File[] }) {
     let stale = false;
     setReport(null);
     setLoadError('');
+    const empty = [src.a, src.b].find((s) => s instanceof File && s.size === 0) as File | undefined;
+    if (empty) return void setLoadError(`${empty.name} is empty.`);
     setBusy('Reading files…');
     Promise.all([engineMod.current!.loadTable(BASE, src.a), engineMod.current!.loadTable(BASE, src.b)])
       .then(([a, b]) => {
@@ -369,7 +371,7 @@ function NoExport() {
         {errors.length > 0 && <div role="alert" className="bp-errors">{errors.map((e) => <p key={e}>✕ {e}</p>)}</div>}
         {sql && (
           <>
-            <pre className="bp-pre"><code>{sql}</code></pre>
+            <pre className="bp-pre" tabIndex={0}><code>{sql}</code></pre>
             <div className="lm-actions">
               <button type="button" className="btn primary" onClick={() => navigator.clipboard.writeText(sql).then(() => setCopied('Copied SQL.'), () => setCopied('Copy failed.'))}>Copy SQL</button>
               <span role="status" className="muted">{copied}</span>

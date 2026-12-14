@@ -294,7 +294,8 @@ Phase 17 completed it: a baseline file (row count and distribution change), rela
 Phase 18 added the SQL Edge Case Generator (`/lab/sql-edge-cases/`: 25 risk categories in a DuckDB SELECT, each replayed on seeded data with one edge case in a locked-down in-browser DuckDB).
 Phase 19 completed it: assertions (7 kinds) and a reference query decide "incorrect", editable base tables, shrinking a failure to its smallest data, and a reproducible .sql test.
 Phase 20 added the Data Masking Studio (`/lab/data-masking/`, its own home section "I need to share data"): 14 methods from one keyed HMAC, mapping domains across files, conflicts checked before masking, verification after, and a Python script that reproduces the output.
-**Next:** the phases in this brief are done. After the owner reviews Phase 20, pick from "Later" (or the spec's shared dataset registry, section 7).
+Phase 21 (integration and QA): files loaded once open in any other tool from "Files in this tab" (memory only); repaired and masked outputs can be kept for other tools; the SQL tool takes files as tables; axe (WCAG 2.1 AA) on every page and tool, light and dark; empty and binary files tested.
+**Next:** after the owner reviews Phase 21, pick from "Later".
 
 - Live site: https://jagadeshjamjala.github.io/dataengtools/
 - Repo: https://github.com/jagadeshjamjala/dataengtools (branch `main`; every push runs tests and deploys)
@@ -307,8 +308,8 @@ Phase 20 added the Data Masking Studio (`/lab/data-masking/`, its own home secti
 ```sh
 pnpm install
 pnpm dev                 # local site (also copies the DuckDB engine into public/duckdb)
-pnpm test                # 785 unit tests (Vitest)
-pnpm build && pnpm e2e   # 64 browser tests on the built site (Playwright)
+pnpm test                # 790 unit tests (Vitest)
+pnpm build && pnpm e2e   # 76 browser tests on the built site (Playwright)
 pnpm og                  # re-render share images after renaming a tool or changing a one-liner
 ```
 
@@ -535,6 +536,14 @@ Phase 20 done when:
 - [x] Profiles (debugging, development, demo, analytics, maximum redaction, custom); 11 preservations; conflicts listed and masking blocked before processing
 - [x] Verification: rows, NULLs, duplicates, keys, orphans, join counts, types, lengths, distributions, intervals, order, residual sensitivity: preserved / changed / failed / not evaluated
 - [x] Exports: masked CSV/JSON, configuration without the secret, report without values, a Python 3.8+ script (standard library) that writes byte-identical files (tested on 3.11–3.13); fits a 375px phone; no requests
+
+### Phase 21: integration and QA (spec sections 7 and 10)
+Phase 21 done when:
+- [x] Files chosen or dropped in a tool join "Files in this tab" (`src/lib/workspace.ts`): memory only, never stored, gone on reload; tick files and "Open in <tool>" for any tool that takes them (`accepts` in the registry: extensions, min/max count); the tool opens in place, Back/Forward restore the previous tool with its files
+- [x] Transformation history: CSV Autopsy's repaired file and the masked files can be kept for other tools, each marked with what made it
+- [x] SQL Edge Case Generator takes files as tables (name from the file, types from the values, first 1,000 rows); edge cases apply on top
+- [x] Release checklist: axe-core WCAG 2.1 A/AA on every sitemap page and every tool after its example, light and dark (fixed: scrollable code blocks are focusable); empty and binary (NUL-byte) files get a message in every file tool; no request carries file content (tested)
+- Not done: findings shared across tools in the spec's `InvestigationFinding` shape (each tool keeps its own report format); a known-limitations page (limits are stated in each tool and in CLAUDE.md)
 
 ### Later (not in the MVP)
 Oracle and PostgreSQL as Migration Landmines sources (owner: not now). Optional AI explanation layer (user's own key, findings only), CSV Health Check, Data Quality Rule Generator,

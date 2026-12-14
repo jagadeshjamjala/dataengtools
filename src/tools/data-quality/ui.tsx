@@ -403,7 +403,7 @@ function RulesView({ r, rules, setRules, related, onFailed, onCopy, file }: {
         <fieldset>
           <legend>Start from</legend>
           <button type="button" className="btn" onClick={() => { const s = suggestRules(r.profiles, r.relations).map((x) => ({ ...x, id: nextId() })); setRules((l) => [...l, ...s]); setMsg(s.length ? `Added ${s.length} suggested rule${s.length > 1 ? 's' : ''}: keys and relationships seen in the data.` : 'No key or relationship to suggest.'); }}>Suggest rules from the data</button>
-          <label className="btn">Import rules (JSON)<input type="file" className="sr-only" accept=".json" onChange={(e) => { void importRules(e.target.files?.[0]); e.target.value = ''; }} /></label>
+          <label className="btn" data-no-workspace>Import rules (JSON)<input type="file" className="sr-only" accept=".json" onChange={(e) => { void importRules(e.target.files?.[0]); e.target.value = ''; }} /></label>
           <button type="button" className="btn" disabled={!rules.length} onClick={() => download('quality_rules.json', rulesToJson(rules), 'application/json')}>Download rules (JSON)</button>
           <button type="button" className="btn ghost" disabled={!rules.length} onClick={() => setRules(() => [])}>Remove all rules</button>
           <p role="status" className="muted">{msg}</p>
@@ -416,7 +416,7 @@ function RulesView({ r, rules, setRules, related, onFailed, onCopy, file }: {
           {TARGETS.map((t) => <button key={t.id} type="button" className="btn" aria-pressed={target === t.id} onClick={() => setTarget(t.id)}>{t.name}</button>)}
         </div>
         {target === 'sql' && <p><label htmlFor={`${id}-table`}>Table name </label><input id={`${id}-table`} value={table} spellCheck={false} onChange={(e) => setTable(e.target.value)} /></p>}
-        <pre className="bp-pre"><code>{code}</code></pre>
+        <pre className="bp-pre" tabIndex={0}><code>{code}</code></pre>
         <p className="lm-actions">
           <button type="button" className="btn" onClick={() => onCopy(code, `Copied the ${TARGETS.find((t) => t.id === target)!.name} checks.`)}>Copy code</button>
           {target === 'dbt' && <a href="https://docs.getdbt.com/reference/resource-properties/data-tests" target="_blank" rel="noopener noreferrer">dbt data tests docs</a>}

@@ -24,6 +24,7 @@ export type Options = {
   reference?: string; // a SELECT known to be right: same data, compared as a multiset
   ordered?: boolean; // also compare row order with the reference
   data?: Dataset; // the user's edited tables, used in place of generated ones with the same columns
+  files?: Dataset; // tables from the user's files: they replace generated tables of the same name
 };
 export type Case = { risk: Risk; change?: string; data?: Dataset; result?: Result; changed?: boolean; verdicts?: Verdict[] };
 export type Investigation =
@@ -132,7 +133,9 @@ export async function investigate(sqlIn: string, ddlText: string, seed: number, 
   if (ddl.error) return { error: ddl.error };
   const m = build(tree.statements[0], ddl.tables);
   const today10 = today.slice(0, 10);
-  const data = merge(generate(m, seed, today10), opts.data);
+  const generated = generate(m, seed, today10);
+  for (const [k, t] of opts.files ?? []) generated.set(k, t); // files first, so edits to them still apply
+  const data = merge(generated, opts.data);
 
   // Every assertion is composed with the query and must itself parse as one SELECT, or it is not run.
   const checks: { a: Assertion; label: string; error?: string }[] = [];

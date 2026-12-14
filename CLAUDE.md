@@ -21,6 +21,7 @@ resume). Work one phase at a time, commit, then stop for review. The name and UR
 - `src/config.ts` name, site/base, sister links · `src/registry.ts` the single list of tools
 - `src/lib/detect.ts` paste-box detection (pure) · `src/lib/prefs.ts` stored prefs + ranking/search (pure parts tested)
 - `src/components/` Home (layout A3: moment sidebar, paste box, "Your tools" from favorites/recents, one box per moment with icon rows and each tool's `sample` from the registry; opens a tool in place with input in memory; moment colors are `.m-<moment>` classes in `styles.css` (light and dark values, no `light-dark()`: older Safari lacks it); icons in `Icon.tsx`), CommandPalette, ToolGroups (moment boxes, shared by Home and /lab/), ToolShell, ToolMount
+- Workspace (`src/lib/workspace.ts`): files the user chose in this tab, in memory only, offered by ToolMount's "Files in this tab" to every tool whose registry `accepts` takes them; a tool opened from it gets them as `initialInput.files`. File inputs inside `[data-no-workspace]` (rule imports) are not captured.
 - Site sections: Lab (`/lab/<id>/`, the tools; old `/tools/<id>/` URLs redirect via `astro.config.ts`) and Radar (open-source directory, Phase 6+). No AI in either (owner's decision A1).
 - Adding a tool: one registry entry + `src/tools/<id>/ui.tsx` (default export, prop `initialInput`). Set `status: 'live'` to publish it. Tools hosted elsewhere set `href` and get no page.
 - Never invent URLs for SQL Flow Diagram (still unknown): ask the owner. SkillSpider and DE Anatomy link out via `href`.
@@ -92,7 +93,7 @@ resume). Work one phase at a time, commit, then stop for review. The name and UR
 - The engine, the Parquet extension and `compare.worker.ts` all load when the tool opens, so nothing is fetched after files are dropped.
 
 ## Commands
-`pnpm dev` · `pnpm test` (Vitest) · `pnpm build` (astro check + build) · `pnpm e2e` (Playwright on the built site, under the base path; build first).
+`pnpm dev` · `pnpm test` (Vitest) · `pnpm build` (astro check + build) · `pnpm e2e` (Playwright on the built site, under the base path; build first; includes axe WCAG 2.1 AA checks in `e2e/a11y.spec.ts` via @axe-core/playwright).
 - Playwright is pinned to 1.56.1: newer Chromium builds don't support macOS 13, which the owner runs.
 - Astro 7 `astro preview` detaches without a TTY, so `pnpm e2e` starts/stops it itself.
 - `astro check` needs TypeScript 6 (pinned).

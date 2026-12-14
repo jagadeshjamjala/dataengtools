@@ -19,8 +19,8 @@ export default function Home({ base, radarCount }: { base: string; radarCount: n
   const groups = moments.map((m) => ({ ...m, list: tools.filter((t) => t.moment === m.id) })).filter((g) => g.list.length);
 
   useEffect(() => {
-    // Back button closes a tool opened in place.
-    const onPop = () => setOpened(null);
+    // Back to the home entry closes a tool opened in place (tool-to-tool steps are ToolMount's).
+    const onPop = () => { if (!history.state?.tool) setOpened(null); };
     addEventListener('popstate', onPop);
     return () => removeEventListener('popstate', onPop);
   }, []);
@@ -30,7 +30,7 @@ export default function Home({ base, radarCount }: { base: string; radarCount: n
     const url = toolUrl(tool, base)!;
     if (tool.href || !hasUI(id)) return void (location.href = url); // hosted elsewhere: can't receive input
     // Hand the input over in memory: same page, no reload. The URL carries only the tool id.
-    history.pushState(null, '', url);
+    history.pushState({ tool: id, n: 0 }, '', url);
     setOpened(id);
     scrollTo(0, 0);
   };

@@ -5,6 +5,7 @@ import { ENCODINGS } from './logic/decode';
 import { DELIMITERS, DELIMITER_NAME } from './logic/dialect';
 import { READERS, readerCode, type Reader } from './logic/readers';
 import type { RepairOptions, Repaired } from './logic/repair';
+import { remember } from '../../lib/workspace';
 import { dialectLine, toJson, toMarkdown } from './logic/report';
 import { RULES, type Severity } from './logic/rules';
 import { NULL_TOKENS, visible } from './logic/values';
@@ -203,7 +204,7 @@ function ReportView({ r, fileName, onCopy, repaired, onRepair }: {
         {r.header && <><dt>Columns</dt><dd>{r.header.map((h, j) => <Fragment key={j}>{j > 0 && ', '}<code>{visible(h) || '(empty)'}</code></Fragment>)}</dd></>}
         {r.encodingNote && <><dt>Encoding</dt><dd>{r.encodingNote}</dd></>}
       </dl>
-      {r.bytes === 0 && <p>The file is empty.</p>}
+      {r.bytes === 0 && <p role="status">The file is empty.</p>}
       {r.bytes > 0 && r.records === 0 && <p>Only a header row: no data records.</p>}
 
       <h2>{r.findings.length ? `${r.findings.length} finding${r.findings.length > 1 ? 's' : ''}` : 'No problems found by the 20 checks'}</h2>
@@ -224,7 +225,7 @@ function ReportView({ r, fileName, onCopy, repaired, onRepair }: {
       <div className="mm-mode" role="group" aria-label="Reader">
         {READERS.map((x) => <button key={x.id} type="button" className="btn" aria-pressed={reader === x.id} onClick={() => setReader(x.id)}>{x.name}</button>)}
       </div>
-      <pre className="bp-pre"><code>{code}</code></pre>
+      <pre className="bp-pre" tabIndex={0}><code>{code}</code></pre>
       <p className="lm-actions">
         <button type="button" className="btn" onClick={() => onCopy(code, `Copied the ${READERS.find((x) => x.id === reader)!.name} code.`)}>Copy code</button>
         <a href={READERS.find((x) => x.id === reader)!.docs} target="_blank" rel="noopener noreferrer">Options in the docs</a>
@@ -267,7 +268,7 @@ function FindingView({ f }: { f: Finding }) {
                   {e.expected !== undefined && ` · ${e.actual} fields, expected ${e.expected}`}
                   {e.note && <> · <span className="mm-val">{e.note}</span></>}
                 </p>
-                <pre>{visible(e.raw)}</pre>
+                <pre tabIndex={0}>{visible(e.raw)}</pre>
               </li>
             ))}
           </ul>
@@ -334,6 +335,7 @@ function RepairView({ r, repaired, onRepair, base }: { r: Report; repaired: Repa
           </div>
           <p className="lm-actions">
             <button type="button" className="btn" onClick={() => download(`${base}.repaired.csv`, repaired.csv, 'text/csv')}>Repaired CSV</button>
+            <button type="button" className="btn" onClick={() => remember([new File([repaired.csv], `${base}.repaired.csv`, { type: 'text/csv' })], 'csv-autopsy', `repaired (${repaired.changes.map((c) => c.what).join(', ') || 'unchanged'})`)}>Keep for other tools</button>
             {repaired.quarantined > 0 && <button type="button" className="btn" onClick={() => download(`${base}.quarantine.csv`, repaired.quarantine, 'text/csv')}>Quarantine CSV</button>}
           </p>
         </div>

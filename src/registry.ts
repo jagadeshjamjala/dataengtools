@@ -10,6 +10,7 @@ export type Tool = {
   status: 'live' | 'soon';
   href?: string; // set only for tools hosted elsewhere
   related?: { id: string; why: string }[]; // Radar profile ids, with when each is useful instead of / alongside this tool
+  accepts?: { exts: string[]; max: number; min?: number }; // files it can open from the tab's workspace (src/lib/workspace.ts)
 };
 
 export const moments: { id: Moment; label: string }[] = [
@@ -44,6 +45,7 @@ export const tools: Tool[] = [
     sample: "'00123' vs '123'\ncause: leading zeros",
     moment: 'numbers-wrong',
     keywords: ['diff', 'compare', 'csv', 'parquet', 'json', 'reconcile', 'mismatch', "why don't they match"],
+    accepts: { exts: ['csv', 'parquet', 'json', 'ndjson', 'jsonl'], min: 2, max: 2 },
     status: 'live',
     related: [
       { id: 'datacompy', why: 'Compares two DataFrames in Python: good inside a test suite or notebook, or for data too big for a browser tab.' },
@@ -58,6 +60,7 @@ export const tools: Tool[] = [
     sample: '1 order × 4 shipments\n= revenue counted 4 times',
     moment: 'numbers-wrong',
     keywords: ['join', 'fan-out', 'fanout', 'duplicates', 'cardinality', 'grain', 'inflated', 'many-to-many', 'row count'],
+    accepts: { exts: ['csv', 'parquet', 'json', 'ndjson', 'jsonl'], min: 2, max: 2 },
     status: 'live',
     related: [
       { id: 'dbt', why: "Its unique and relationships tests catch repeated and orphan keys before they reach a join." },
@@ -86,6 +89,7 @@ export const tools: Tool[] = [
     sample: 'line 10: 7 fields, expected 6\nprobably an unquoted comma',
     moment: 'failing',
     keywords: ['csv', 'tsv', 'delimiter', 'quote', 'encoding', 'bom', 'utf-8', 'malformed', 'parse error', 'bad lines', 'read_csv'],
+    accepts: { exts: ['csv', 'tsv', 'psv', 'txt'], max: 1 },
     status: 'live',
     related: [
       { id: 'duckdb', why: 'Its CSV reader can keep bad lines in a rejects table (store_rejects) instead of failing; the DuckDB code here sets it up.' },
@@ -100,6 +104,7 @@ export const tools: Tool[] = [
     sample: 'C101 \u2192 TOKEN_0TA9PX in every file\njoins, NULLs and orphans kept',
     moment: 'sharing',
     keywords: ['mask', 'masking', 'pii', 'anonymize', 'pseudonymize', 'redact', 'tokenize', 'hmac', 'gdpr', 'sensitive', 'share', 'test data'],
+    accepts: { exts: ['csv', 'tsv', 'psv', 'txt', 'json', 'ndjson', 'jsonl'], max: 20 },
     status: 'live',
     related: [
       { id: 'duckdb', why: 'Query the masked files to check the bug still reproduces before you share them.' },
@@ -114,6 +119,7 @@ export const tools: Tool[] = [
     sample: 'NOT IN + one NULL\n2 rows \u2192 0 rows',
     moment: 'numbers-wrong',
     keywords: ['sql', 'test', 'edge case', 'null', 'not in', 'join', 'duplicates', 'window', 'duckdb', 'bug', 'query'],
+    accepts: { exts: ['csv', 'tsv', 'psv', 'txt', 'json', 'ndjson', 'jsonl'], max: 10 },
     status: 'live',
     related: [
       { id: 'duckdb', why: 'The engine this tool runs your query in; run the generated cases against your real data the same way.' },
@@ -128,6 +134,7 @@ export const tools: Tool[] = [
     sample: 'order_id: 2 values repeat\nship_date before order_date: 1 row',
     moment: 'failing',
     keywords: ['data quality', 'profile', 'profiling', 'duplicates', 'nulls', 'outliers', 'validation', 'pii', 'csv', 'parquet', 'json', 'checks'],
+    accepts: { exts: ['csv', 'tsv', 'psv', 'txt', 'json', 'ndjson', 'jsonl', 'parquet'], max: 1 },
     status: 'live',
     related: [
       { id: 'great-expectations', why: 'Turns the checks you care about into tests that run on every load.' },
@@ -142,6 +149,7 @@ export const tools: Tool[] = [
     sample: 'amount NUMERIC(12,2) → (10,1)\nhigh risk: values rounded',
     moment: 'failing',
     keywords: ['schema', 'ddl', 'json schema', 'alter table', 'breaking change', 'compatibility', 'migration', 'contract', 'drift', 'column'],
+    accepts: { exts: ['csv', 'tsv', 'txt', 'json', 'ndjson', 'jsonl', 'sql', 'ddl'], max: 2 },
     status: 'live',
     related: [
       { id: 'dbt', why: 'Model contracts make a build fail when a column name or type changes, so drift is caught before it ships.' },

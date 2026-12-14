@@ -3,6 +3,8 @@ import { andOr } from '../src/tools/sql-edge-cases/logic/detect';
 import { broken, investigate, readDdl, sameRows, shrink, type Investigation, type Options } from '../src/tools/sql-edge-cases/logic/investigate';
 import { problem, type Assertion } from '../src/tools/sql-edge-cases/logic/assert';
 import { toSqlScript } from '../src/tools/sql-edge-cases/logic/export';
+import { fileTable, MAX_FILE_ROWS, tableName } from '../src/tools/sql-edge-cases/logic/files';
+import { loadText } from '../src/tools/data-quality/logic/load';
 import { clone, parseCell, rng, type Dataset } from '../src/tools/sql-edge-cases/logic/data';
 import { toMarkdown } from '../src/tools/sql-edge-cases/logic/report';
 import { RULES } from '../src/tools/sql-edge-cases/logic/rules';
@@ -278,5 +280,25 @@ describe('assertions, reference query, edited tables, shrinking, export (Phase 1
     expect(rowsOf(results[results.length - 3])).toEqual([]); // the query: 0 rows
     expect(rowsOf(results[results.length - 2])).toEqual([['0']]); // row count check breaks
     expect(rowsOf(results[results.length - 1]).length).toBe(2); // differs from the reference
+  });
+});
+
+describe('your files as tables (workspace hand-over)', () => {
+  test('names, types and the row cap', () => {
+    expect(tableName('Orders 2026.csv')).toBe('orders_2026');
+    expect(tableName('2026.json')).toBe('t_2026');
+    const t = fileTable(loadText('id,amount,day,ts,ok,note\n1,2.5,2026-01-01,2026-01-01 10:00:00,true,a\n2,,2026-01-02,2026-01-02 11:00:00,false,\n', 'x.csv').table, 'x.csv');
+    expect(t.columns.map((c) => c.type)).toEqual(['BIGINT', 'DOUBLE', 'DATE', 'TIMESTAMP', 'BOOLEAN', 'VARCHAR']);
+    expect(t.rows[1]).toEqual([2, null, '2026-01-02', '2026-01-02 11:00:00', false, null]);
+    const big = fileTable(loadText('id\n' + Array.from({ length: MAX_FILE_ROWS + 5 }, (_, i) => i).join('\n'), 'big.csv').table, 'big.csv');
+    expect(big.rows).toHaveLength(MAX_FILE_ROWS);
+  });
+  test('the query reads the real rows, and the edge cases are applied on top of them', async () => {
+    const customers = fileTable(loadText('customer_id\n101\n102\n103\n', 'customers.csv').table, 'customers.csv');
+    const orders = fileTable(loadText('customer_id\n101\n', 'orders.csv').table, 'orders.csv');
+    const files: Dataset = new Map([[customers.key, customers], [orders.key, orders]]);
+    const r = await inv('SELECT customer_id FROM customers WHERE customer_id NOT IN (SELECT customer_id FROM orders)', '', { files });
+    expect(rowsOf(r.base)).toEqual([['102'], ['103']]);
+    expect(rowsOf(r.cases.find((c) => c.risk.rule === 'SQL-001')!.result!)).toEqual([]);
   });
 });

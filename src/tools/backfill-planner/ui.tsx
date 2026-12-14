@@ -150,13 +150,13 @@ export default function BackfillPlanner({ initialInput }: ToolUIProps) {
             {p.notes.map((n) => <p key={n} className="bp-note"><strong>Note:</strong> {n}</p>)}
 
             <h2>{v.output === 'sql' ? 'Rerun-safe SQL per chunk' : 'Commands'}</h2>
-            <pre className="bp-pre"><code>{v.output === 'sql' ? p.sql.join('\n\n') : p.commands.join('\n')}</code></pre>
+            <pre className="bp-pre" tabIndex={0}><code>{v.output === 'sql' ? p.sql.join('\n\n') : p.commands.join('\n')}</code></pre>
 
             {v.output !== 'sql' && (
               <details>
                 <summary>Rerun-safe SQL per chunk</summary>
                 <p className="muted">Delete the chunk's range, then insert it, in one transaction. Adjust the transaction syntax for your warehouse.</p>
-                <pre className="bp-pre"><code>{p.sql.join('\n\n')}</code></pre>
+                <pre className="bp-pre" tabIndex={0}><code>{p.sql.join('\n\n')}</code></pre>
               </details>
             )}
 

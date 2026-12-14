@@ -37,5 +37,7 @@ export function loadJson(text: string, name: string): Loaded {
   return { table: { ...t, data: t.data.map((c) => c.slice(0, MAX_ROWS)), rows: MAX_ROWS }, totalRows: t.rows, malformed: 0 };
 }
 
-export const loadText = (text: string, name: string): Loaded =>
-  /\.(json|ndjson|jsonl)$/i.test(name) || /^\s*[[{]/.test(text) ? loadJson(text, name) : loadCsv(text, name);
+export const loadText = (text: string, name: string): Loaded => {
+  if (text.includes('\u0000')) throw new Error('it has NUL bytes: a binary file, or UTF-16 text (CSV Autopsy reads UTF-16)');
+  return /\.(json|ndjson|jsonl)$/i.test(name) || /^\s*[[{]/.test(text) ? loadJson(text, name) : loadCsv(text, name);
+};
