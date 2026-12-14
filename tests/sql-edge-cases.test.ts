@@ -1,0 +1,165 @@
+import { describe, expect, test } from 'vitest';
+import { andOr } from '../src/tools/sql-edge-cases/logic/detect';
+import { investigate, readDdl, sameRows, type Investigation } from '../src/tools/sql-edge-cases/logic/investigate';
+import { rng } from '../src/tools/sql-edge-cases/logic/data';
+import { toMarkdown } from '../src/tools/sql-edge-cases/logic/report';
+import { RULES } from '../src/tools/sql-edge-cases/logic/rules';
+import { EXAMPLE_DDL, EXAMPLE_SQL } from '../src/tools/sql-edge-cases/fixtures/example';
+import { nodeDb } from './helpers/duckdbNode';
+
+// Real DuckDB-Wasm (the build the site ships) parses and runs every query here.
+const TODAY = '2026-12-13';
+type Done = Exclude<Investigation, { error: string }>;
+const inv = async (sql: string, ddl = '') => { const r = await investigate(sql, ddl, 1, TODAY, nodeDb); if ('error' in r) throw new Error(r.error); return r as Done; };
+const rules = async (sql: string, ddl = '') => (await inv(sql, ddl)).cases.map((c) => c.risk.rule);
+const rowsOf = (r: Done['base']) => ('error' in r ? r.error : r.rows);
+
+// Every rule: a query where it fires, and one where it stays quiet.
+const CASES: Record<string, [fires: string, quiet: string]> = {
+  'SQL-001': ['SELECT id FROM a WHERE id NOT IN (SELECT a_id FROM b)', 'SELECT id FROM a WHERE NOT EXISTS (SELECT 1 FROM b WHERE b.a_id = a.id)'],
+  'SQL-002': ['SELECT a.x FROM a JOIN b ON a.k = b.k', 'SELECT a.x FROM a'],
+  'SQL-003': ['SELECT a.x FROM a JOIN b ON a.k = b.k', 'SELECT a.x FROM a WHERE a.k > 1'],
+  'SQL-004': ['SELECT a.x FROM a JOIN b ON a.k = b.k', 'SELECT x FROM a'],
+  'SQL-005': ['SELECT a.x FROM a JOIN b ON a.k = b.k', 'SELECT a.x FROM a LEFT JOIN b ON a.k = b.k'],
+  'SQL-006': ["SELECT a.x FROM a LEFT JOIN b ON a.k = b.k WHERE b.region = 'EU'", 'SELECT a.x FROM a LEFT JOIN b ON a.k = b.k WHERE b.k IS NULL'],
+  'SQL-007': ['SELECT SUM(amount) FROM a', 'SELECT amount FROM a'],
+  'SQL-008': ['SELECT SUM(amount) FROM a', 'SELECT COUNT(*) FROM a'],
+  'SQL-009': ['SELECT amount / qty FROM a', 'SELECT amount / 2 FROM a'],
+  'SQL-010': ['SELECT qty / units FROM a', 'SELECT amount / qty FROM a'],
+  'SQL-011': ['SELECT id, ROW_NUMBER() OVER (PARTITION BY k ORDER BY created_at) FROM a', 'SELECT id, SUM(amount) OVER (PARTITION BY k) FROM a'],
+  'SQL-012': ['SELECT id FROM a LIMIT 1', 'SELECT id FROM a'],
+  'SQL-013': ["SELECT id FROM a WHERE created_at BETWEEN '2026-01-01' AND '2026-01-31'", "SELECT id FROM a WHERE status = 'x'"],
+  'SQL-014': ['SELECT id, amount FROM a', 'SELECT k, SUM(amount) FROM a GROUP BY k'],
+  'SQL-015': ["SELECT x FROM a WHERE status = 'paid'", "SELECT x FROM a WHERE lower(status) = 'paid' AND qty = 3"],
+  'SQL-016': ["SELECT x FROM a WHERE status = 'paid'", 'SELECT x FROM a WHERE qty = 3'],
+  'SQL-017': ['SELECT ROUND(amount, 1) FROM a', 'SELECT amount FROM a'],
+  'SQL-018': ['SELECT x FROM a WHERE note IS NULL', 'SELECT x FROM a WHERE qty IS NULL'],
+  'SQL-019': ['SELECT k FROM a UNION SELECT k FROM b', 'SELECT k FROM a UNION ALL SELECT k FROM b'],
+  'SQL-020': ['SELECT a.k, SUM(a.amount) FROM a JOIN b ON a.k = b.k GROUP BY a.k', 'SELECT a.k, SUM(a.amount) FROM a GROUP BY a.k'],
+  'SQL-021': ['SELECT a.k, COUNT(*) FROM a LEFT JOIN b ON a.k = b.k GROUP BY a.k', 'SELECT a.k, COUNT(*) FROM a GROUP BY a.k'],
+  'SQL-022': ['SELECT x FROM a WHERE amount > 0', "SELECT x FROM a WHERE status = 'x'"],
+  'SQL-023': ['SELECT SUM(amount) OVER (ORDER BY created_at) FROM a', 'SELECT SUM(amount) OVER (ORDER BY created_at ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) FROM a'],
+  'SQL-024': ["SELECT x FROM a WHERE status = 'a' OR status = 'b' AND qty > 1", "SELECT x FROM a WHERE (status = 'a' OR status = 'b') AND qty > 1"],
+  'SQL-025': ['SELECT x FROM a WHERE event_ts >= CURRENT_DATE - INTERVAL 1 DAY', "SELECT x FROM a WHERE event_ts >= '2026-01-01'"],
+};
+
+describe('every category fires on its pattern and stays quiet on the safe form', () => {
+  for (const r of RULES) {
+    test(r.id, async () => {
+      expect(CASES[r.id], `${r.id} has no case`).toBeDefined();
+      expect(await rules(CASES[r.id][0])).toContain(r.id);
+      expect(await rules(CASES[r.id][1])).not.toContain(r.id);
+    }, 20000);
+  }
+});
+
+describe('the edge cases reproduce the behaviour (run in DuckDB)', () => {
+  const caseOf = async (sql: string, rule: string, ddl = '') => { const r = await inv(sql, ddl); return { r, c: r.cases.find((x) => x.risk.rule === rule)! }; };
+  test('NOT IN: one NULL in the subquery turns rows into no rows', async () => {
+    const { r, c } = await caseOf('SELECT customer_id FROM customers WHERE customer_id NOT IN (SELECT customer_id FROM orders)', 'SQL-001');
+    expect(rowsOf(r.base)).toHaveLength(2);
+    expect(rowsOf(c.result!)).toEqual([]);
+    expect(c.changed).toBe(true);
+  });
+  test('duplicate join key inflates a sum; many-to-many multiplies', async () => {
+    const sql = 'SELECT SUM(o.amount) AS s, COUNT(*) AS n FROM orders o JOIN customers c ON o.customer_id = c.customer_id';
+    const { r, c } = await caseOf(sql, 'SQL-003');
+    const n = (x: Done['base']) => Number((rowsOf(x) as string[][])[0][1]);
+    expect(n(c.result!)).toBe(n(r.base) + 1);
+    const m = (await caseOf(sql, 'SQL-004')).c;
+    expect(n(m.result!)).toBe(n(r.base) + 3); // key 1: 2 × 2 = 4 rows instead of 1
+  });
+  test('LEFT JOIN filtered in WHERE drops the unmatched row; INNER JOIN drops it too', async () => {
+    const { r, c } = await caseOf("SELECT o.order_id FROM orders o LEFT JOIN customers c ON o.customer_id = c.customer_id WHERE c.region = 'EU'", 'SQL-006');
+    expect(c.change).toMatch(/no match/);
+    expect(rowsOf(c.result!)).toEqual(rowsOf(r.base));
+  });
+  test('empty input: aggregate without GROUP BY gives one row, with GROUP BY none', async () => {
+    expect(rowsOf((await caseOf('SELECT COUNT(*), SUM(amount) FROM orders', 'SQL-007')).c.result!)).toEqual([['0', null]]);
+    expect(rowsOf((await caseOf('SELECT k, SUM(amount) FROM orders GROUP BY k', 'SQL-007')).c.result!)).toEqual([]);
+  });
+  test('case and trailing space make a filter miss', async () => {
+    const sql = "SELECT order_id FROM orders WHERE status = 'paid'";
+    const base = (await inv(sql)).base;
+    for (const rule of ['SQL-015', 'SQL-016']) expect((rowsOf((await caseOf(sql, rule)).c.result!) as unknown[]).length).toBe((rowsOf(base) as unknown[]).length - 1);
+  });
+  test('timestamp BETWEEN a date: the afternoon of the last day is left out', async () => {
+    const { c } = await caseOf("SELECT order_id FROM orders WHERE order_ts BETWEEN '2026-01-01' AND '2026-01-31'", 'SQL-013', 'CREATE TABLE orders (order_id INTEGER, order_ts TIMESTAMP);');
+    expect(c.change).toMatch(/2026-01-31 15:30:00/);
+    expect(c.changed).toBe(true); // the afternoon row drops out
+  });
+  test('division by zero: DuckDB returns infinity or NULL, not an error (shown as it is)', async () => {
+    const { c } = await caseOf('SELECT amount / qty AS r FROM orders', 'SQL-009');
+    expect('error' in c.result!).toBe(false);
+  });
+  test('UNION collapses a legitimate duplicate; UNION ALL keeps it', async () => {
+    const { r, c } = await caseOf('SELECT k FROM a UNION SELECT k FROM b', 'SQL-019');
+    expect(c.changed).toBe(false); // the duplicate record vanished: that is the risk
+    expect((rowsOf(r.base) as unknown[]).length).toBe(4);
+  });
+});
+
+describe('safety', () => {
+  test('only one SELECT is accepted; DuckDB refuses everything else', async () => {
+    for (const q of ['DELETE FROM t', 'DROP TABLE t', "COPY t TO 'x.csv'", 'INSERT INTO t VALUES (1)', 'ATTACH \'x.db\'', 'SET enable_external_access = true', 'PRAGMA version']) {
+      expect(await investigate(q, '', 1, TODAY, nodeDb)).toMatchObject({ error: expect.stringMatching(/Only SELECT|parse/) });
+    }
+    expect(await investigate('SELECT 1; SELECT 2', '', 1, TODAY, nodeDb)).toEqual({ error: 'Paste one SELECT statement at a time.' });
+  });
+  test('files, URLs and settings are out of reach', async () => {
+    for (const q of ["SELECT * FROM read_csv('/etc/passwd')", "SELECT * FROM read_text('/etc/hosts')", "SELECT * FROM read_csv('https://example.com/x.csv')", "SELECT current_setting('enable_external_access') AS x"]) {
+      const r = await inv(q);
+      if (q.includes('current_setting')) expect(rowsOf(r.base)).toEqual([['false']]);
+      else expect(rowsOf(r.base)).toMatch(/disabled by configuration|Permission|not exist|Catalog/i);
+    }
+  });
+  test('a trailing comment or semicolon cannot break out of the wrapper', async () => {
+    expect(rowsOf((await inv('SELECT 1 AS x; -- done')).base)).toEqual([['1']]);
+    expect(rowsOf((await inv('SELECT 1 AS x -- done')).base)).toEqual([['1']]);
+    expect(rowsOf((await inv("SELECT ';' AS x; /* a;b */ -- c;")).base)).toEqual([[';']]);
+  });
+  test('names that need quoting work in the sandbox', async () => {
+    const r = await inv('SELECT "order id", "x""y" FROM "my schema"."Order Lines"');
+    expect('error' in r.base).toBe(false);
+  });
+  test('three-part names and table functions are reported as not supported', async () => {
+    expect((await inv('SELECT * FROM db.s.t')).unsupported.join()).toMatch(/three-part/);
+    expect((await inv("SELECT * FROM range(3)")).unsupported.join()).toMatch(/table function/);
+  });
+});
+
+describe('details', () => {
+  test('DDL sets types; without it they are guessed and listed', async () => {
+    const r = await inv('SELECT order_id, note FROM orders', 'CREATE TABLE orders (order_id BIGINT, note TEXT, placed_at TIMESTAMPTZ);');
+    expect(r.guessed).toEqual([]);
+    expect(r.data.get('orders')!.columns.map((c) => c.type)).toEqual(['BIGINT', 'VARCHAR', 'TIMESTAMPTZ']);
+    expect((await inv('SELECT order_id, note FROM orders')).guessed).toEqual(['orders.order_id INTEGER', 'orders.note VARCHAR']);
+    expect(readDdl('CREATE TABLE (').error).toMatch(/table definitions/);
+  });
+  test('the same seed gives the same data; another seed differs', async () => {
+    const a = await investigate('SELECT amount FROM orders', '', 7, TODAY, nodeDb);
+    const b = await investigate('SELECT amount FROM orders', '', 7, TODAY, nodeDb);
+    const c = await investigate('SELECT amount FROM orders', '', 8, TODAY, nodeDb);
+    expect(JSON.stringify((a as Done).base)).toBe(JSON.stringify((b as Done).base));
+    expect(JSON.stringify((a as Done).base)).not.toBe(JSON.stringify((c as Done).base));
+    expect(rng(1)()).toBe(rng(1)());
+  });
+  test('AND/OR: same level only; BETWEEN … AND and parentheses do not count', () => {
+    expect(andOr("SELECT 1 FROM t WHERE a = 1 OR b = 2 AND c = 3")).toEqual([1]);
+    expect(andOr("SELECT 1 FROM t WHERE (a = 1 OR b = 2) AND c BETWEEN 1 AND 2")).toEqual([]);
+    expect(andOr("SELECT 1 FROM t WHERE a = 'x OR y' AND b = 1")).toEqual([]);
+  });
+  test('sameRows ignores order, not multiplicity', () => {
+    expect(sameRows({ columns: ['a'], rows: [['1'], ['2']] }, { columns: ['a'], rows: [['2'], ['1']] })).toBe(true);
+    expect(sameRows({ columns: ['a'], rows: [['1']] }, { columns: ['a'], rows: [['1'], ['1']] })).toBe(false);
+  });
+  test('the example finds the main traps and the report leaves the query out', async () => {
+    const r = await inv(EXAMPLE_SQL, EXAMPLE_DDL);
+    const ids = r.cases.map((c) => c.risk.rule);
+    for (const id of ['SQL-001', 'SQL-006', 'SQL-012', 'SQL-013', 'SQL-024']) expect(ids).toContain(id);
+    const md = toMarkdown(r);
+    expect(md).not.toContain('SELECT customer_id FROM blocked_customers');
+    expect(md).not.toContain("BETWEEN '2026-01-01'");
+    expect(md).toContain('SQL-001');
+  });
+});

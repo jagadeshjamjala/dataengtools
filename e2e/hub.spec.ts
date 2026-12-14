@@ -92,6 +92,7 @@ test('every page in the sitemap fits a 375px phone', async ({ page, request }) =
   const xml = await (await request.get('sitemap.xml')).text();
   const pages = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
   expect(pages.length).toBeGreaterThanOrEqual(4);
+  test.setTimeout(pages.length * 3000); // some tools load a 34 MB engine before the network is idle
   await page.setViewportSize({ width: 375, height: 800 });
   for (const p of pages) {
     await page.goto(p.replace(/^\/dataengtools\//, './'));

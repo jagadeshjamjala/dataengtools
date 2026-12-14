@@ -276,7 +276,7 @@ Accounts, backend, AI features, live database connections, other migration targe
 
 ---
 
-## Status and how to resume (updated 2026-12-12)
+## Status and how to resume (updated 2026-12-13)
 
 **Phases 0 to 9 are built, tested and deployed** (Radar: 27 profiles approved by Jagadesh; Phase 8 upgraded
 Why Don't They Match? into the File Difference Investigator). Phase 9 added the Join Explosion Detective (`/lab/join-explosion/`). A security review (2026-12-12) hardened SQL names,
@@ -291,7 +291,8 @@ Phase 14 added CSV Autopsy (`/lab/csv-autopsy/`, 20 checks, reader code for 5 re
 Phase 15 added the Schema Drift Investigator (`/lab/schema-drift/`: DDL in 4 dialects, JSON Schema, CSV/JSON data; risk both ways, possible renames, validation and migration SQL).
 Phase 16 added the Data Quality Detective (`/lab/data-quality/`: CSV, JSON and Parquet; column profiles with histograms; 22 of the 25 checks, the other 3 need a second file).
 Phase 17 completed it: a baseline file (row count and distribution change), related files (orphan keys), a rule builder with a weighted score and coverage, failing-row downloads, and the rules as SQL, pandas, PySpark and dbt.
-**Next:** Phase 18 (SQL Edge Case Generator: risk detection), after the owner reviews Phase 17.
+Phase 18 added the SQL Edge Case Generator (`/lab/sql-edge-cases/`: 25 risk categories in a DuckDB SELECT, each replayed on seeded data with one edge case in a locked-down in-browser DuckDB).
+**Next:** Phase 19 (SQL Edge Case Generator: assertions, reference query, shrinking, export), after the owner reviews Phase 18.
 
 - Live site: https://jagadeshjamjala.github.io/dataengtools/
 - Repo: https://github.com/jagadeshjamjala/dataengtools (branch `main`; every push runs tests and deploys)
@@ -304,8 +305,8 @@ Phase 17 completed it: a baseline file (row count and distribution change), rela
 ```sh
 pnpm install
 pnpm dev                 # local site (also copies the DuckDB engine into public/duckdb)
-pnpm test                # 719 unit tests (Vitest)
-pnpm build && pnpm e2e   # 57 browser tests on the built site (Playwright)
+pnpm test                # 762 unit tests (Vitest)
+pnpm build && pnpm e2e   # 60 browser tests on the built site (Playwright)
 pnpm og                  # re-render share images after renaming a tool or changing a one-liner
 ```
 
@@ -505,6 +506,13 @@ Phase 17 done when:
 18: risk detection (SQL-001…025) on DuckDB-compatible SELECT/CTEs, seeded small datasets, run locally in a
 terminable worker with external access off. 19: assertions, reference-query comparison, shrinking a failing dataset, export.
 A query is called incorrect only when an explicit assertion or reference result is violated.
+
+Phase 18 done when:
+- [x] One SELECT (with CTEs) parsed by DuckDB itself (`json_serialize_sql`); anything else, or several statements, refused
+- [x] Runs in its own DuckDB-Wasm with external access off and the configuration locked (json and icu extensions vendored and hash-pinned, loaded first); 5 s limit terminates the worker
+- [x] SQL-001…025 detected with line numbers; each with an edit replayed on seeded base data (same seed, same data), base vs edge results shown as "changed" or "same", never "wrong"
+- [x] Columns followed through CTEs and subqueries; types from DDL, else guessed from names and usage and listed
+- [x] A fires and a stays-quiet test per category, run in real DuckDB-Wasm in Node; Markdown report without the query text; zero network requests after loading; fits a 375px phone
 
 ### Phase 20: Data Masking Studio
 Sensitive-column detection (shared with DQ-025), the spec's methods, mapping domains across files, HMAC-SHA-256 via

@@ -93,6 +93,20 @@ export const tools: Tool[] = [
     ],
   },
   {
+    id: 'sql-edge-cases',
+    name: 'SQL Edge Case Generator',
+    oneLiner: "Don't just test your SQL. Try to break it.",
+    sample: 'NOT IN + one NULL\n2 rows \u2192 0 rows',
+    moment: 'numbers-wrong',
+    keywords: ['sql', 'test', 'edge case', 'null', 'not in', 'join', 'duplicates', 'window', 'duckdb', 'bug', 'query'],
+    status: 'live',
+    related: [
+      { id: 'duckdb', why: 'The engine this tool runs your query in; run the generated cases against your real data the same way.' },
+      { id: 'sqlglot', why: 'Parses and rewrites SQL across dialects, for checks this tool does on DuckDB SQL only.' },
+      { id: 'dbt', why: 'Unit tests with fixed input rows keep an edge case that broke a model from coming back.' },
+    ],
+  },
+  {
     id: 'data-quality',
     name: 'Data Quality Detective',
     oneLiner: 'Profile a file and find what is wrong with the data: 25 checks.',

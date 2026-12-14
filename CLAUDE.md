@@ -68,13 +68,19 @@ resume). Work one phase at a time, commit, then stop for review. The name and UR
 - Examples, top values and failing rows are on screen or in the user's own failed-rows download only; `logic/report.ts` exports column names, counts, row numbers and rules, never cell values (tested).
 - Adding a check: a rule in `RULES`, its logic, and a fires / stays-quiet case in `tests/data-quality.test.ts` (a test fails if a rule has none).
 
+## SQL Edge Case Generator (src/tools/sql-edge-cases)
+- DuckDB parses the query (`json_serialize_sql`, json extension): only one SELECT/CTE statement passes, checked again on the wrapped text that runs. No keyword blacklist. `engine.ts` is its own DuckDB-Wasm (not the mismatch one): json and icu loaded from this site, then `LOCKDOWN` (external access off, configuration locked); 5 s limit terminates the worker.
+- `logic/model.ts` resolves columns to base tables (through CTEs/subqueries via `derived`), key classes (union-find over equalities), literal pools and types (DDL > query > name > VARCHAR). `logic/data.ts` makes 4 seeded rows per table (same seed, same data). `logic/detect.ts` finds SQL-001…025 (`logic/rules.ts`); each risk may carry one edit, which `logic/investigate.ts` replays on a copy and compares as a multiset.
+- A changed result is "changed", never "wrong" (Phase 19 assertions decide that). The Markdown report holds rules, names and row counts, never the query text.
+- Tests run the real DuckDB-Wasm in Node (`tests/helpers/duckdbNode.ts`, extensions served from a child process). Adding a category: a rule, its detector, and a fires / stays-quiet pair in `tests/sql-edge-cases.test.ts` (a test fails if a rule has none).
+
 ## Backfill Planner (src/tools/backfill-planner)
 - Dates are integers (days since epoch) in `logic/dates.ts`: never Date objects or UTC, so DST can't move them. Only the blackout window uses a time zone (`logic/zone.ts`, Intl only).
 - Command syntax and end-date inclusivity are checked against the docs linked in `logic/plan.ts`. Airflow 2 and dbt don't document end inclusivity: the UI says what is assumed.
 
 ## File Difference Investigator (src/tools/mismatch; formerly "Why Don't They Match?", id and URL unchanged)
 - `logic/compare.ts` is pure: tables are columnar text (`Cell[][]`). Causes are tested in the brief's order; the first that makes a pair equal claims it; the rest is always shown as Unexplained.
-- `engine.ts` (dynamically imported) loads DuckDB-Wasm 1.32.0 ("eh", single-threaded) from `public/duckdb/`, copied at build by `scripts/copy-duckdb.mjs` with the vendored, hash-pinned Parquet extension (`vendor/duckdb-extensions/`). Never fetch extensions from DuckDB's CDN. Bump the package and the extension together.
+- `engine.ts` (dynamically imported) loads DuckDB-Wasm 1.32.0 ("eh", single-threaded) from `public/duckdb/`, copied at build by `scripts/copy-duckdb.mjs` with the vendored, hash-pinned Parquet, json and icu extensions (`vendor/duckdb-extensions/`). Never fetch extensions from DuckDB's CDN. Bump the package and the extension together.
 - JSON (array, single object, or NDJSON) is parsed in TS (`logic/json.ts`, keeps number source text). Columns holding lists of objects are compared item by item (`logic/nested.ts`): child tables keyed by parent key + an item key (ID-like field unique per parent, else list position `#`), compared recursively (2 levels) into `Report.nested`. `logic/profile.ts` infers types (number/date/boolean/text) and profiles columns; shifts are "check this", never causes. `Report.totals` splits a numeric total's A − B into keys only in A/B, duplicate keys, each cause and unexplained, and the parts must sum to the difference (tested).
 - The engine, the Parquet extension and `compare.worker.ts` all load when the tool opens, so nothing is fetched after files are dropped.
 
