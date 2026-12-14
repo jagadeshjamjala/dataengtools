@@ -2,6 +2,7 @@
 import type { Diff } from './diff';
 import { FORMAT_NAME } from './read';
 import type { Schema } from './model';
+import { finish, findingsJson } from '../../../lib/findings';
 
 const COMPAT = { ok: 'works', check: 'check', breaks: 'breaks' } as const;
 
@@ -39,5 +40,24 @@ export function toMarkdown(d: Diff, base: Schema, inc: Schema): string {
   return out.join('\n');
 }
 
+const COMPAT_TEXT = { ok: 'works', check: 'needs checking', breaks: 'breaks' } as const;
+
+/** Each change is certain (the two schemas show it); whether it hurts is "suspected" when it depends on the data or the type is unknown. */
+export const toFindings = (d: Diff, base: Schema, inc: Schema) =>
+  finish('schema-drift', [
+    ...d.changes.map((c) => ({
+      ruleId: c.what, title: `${c.path}: ${c.what}`, column: c.column,
+      severity: c.risk === 'depends' ? 'medium' as const : c.risk,
+      status: c.risk === 'depends' || c.status === 'unknown' ? 'suspected' as const : 'confirmed' as const,
+      description: `Before: ${c.before ?? '(none)'}. After: ${c.after ?? '(none)'}. ${c.why} Old reader on new data: ${COMPAT_TEXT[c.oldReadsNew]}; new schema on old data: ${COMPAT_TEXT[c.newReadsOld]}.`,
+      datasetId: inc.name, evidence: [], recommendations: [],
+    })),
+    ...d.dataChecks.filter((x) => x.count > 0).map((x) => ({
+      ruleId: 'data-check', title: `${x.path}: ${x.count} values ${x.what}`, column: x.path, severity: 'high' as const, status: 'confirmed' as const,
+      description: `${x.count} of ${x.checked} values ${x.what}.`, datasetId: d.dataSide === 'baseline' ? base.name : inc.name, affectedRecordCount: x.count,
+      evidence: [{ rows: x.rows, count: x.count, checked: x.checked }], recommendations: [],
+    })),
+  ]);
+
 export const toJson = (d: Diff, base: Schema, inc: Schema) =>
-  JSON.stringify({ tool: 'schema-drift', baseline: { name: base.name, format: base.format }, incoming: { name: inc.name, format: inc.format }, ...d }, null, 2);
+  findingsJson('schema-drift', toFindings(d, base, inc), { baseline: { name: base.name, format: base.format }, incoming: { name: inc.name, format: inc.format }, ...d });

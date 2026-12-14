@@ -1,12 +1,18 @@
 // Shareable exports: positions, counts and column names, never cell values (evidence raw text and notes stay on screen). Pure.
 import type { Finding, Report } from './analyze';
 import { DELIMITER_NAME } from './dialect';
+import { finish, findingsJson } from '../../../lib/findings';
 
-const strip = (f: Finding) => ({ ...f, evidence: f.evidence.map(({ raw: _raw, note: _note, ...e }) => e) });
+export const toFindings = (r: Report) =>
+  finish('csv-autopsy', r.findings.map((f: Finding) => ({
+    ruleId: f.rule, severity: f.severity, status: f.status === 'suspected' ? 'suspected' : 'confirmed', title: f.title,
+    description: `${f.detail} ${f.why}`, affectedRecordCount: f.count, recommendations: [f.fix],
+    evidence: f.evidence.map(({ record, line, endLine, byte, column, expected, actual }) => ({ record, line, endLine, byte, column, expected, actual })),
+  })));
 
 export function toJson(r: Report) {
-  const { findings, header: _header, ...rest } = r;
-  return JSON.stringify({ tool: 'csv-autopsy', ...rest, header: r.header ? { columns: r.header.length } : null, findings: findings.map(strip) }, null, 2);
+  const { findings: _f, header: _header, ...rest } = r;
+  return findingsJson('csv-autopsy', toFindings(r), { ...rest, header: r.header ? { columns: r.header.length } : null });
 }
 
 export const dialectLine = (r: Report) =>

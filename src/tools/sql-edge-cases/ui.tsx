@@ -4,7 +4,7 @@ import { broken as isBroken, describe, KIND_LABEL, problem, type Agg, type Asser
 import { parseCell, type Dataset } from './logic/data';
 import { toSqlScript } from './logic/export';
 import type { Case, Investigation, Result, Verdict } from './logic/investigate';
-import { toMarkdown } from './logic/report';
+import { toJson, toMarkdown } from './logic/report';
 import { RULES, type Severity } from './logic/rules';
 import { EXAMPLE_ASSERTIONS, EXAMPLE_DDL, EXAMPLE_SQL } from './fixtures/example';
 
@@ -142,6 +142,7 @@ export default function SqlEdgeCases({ initialInput }: ToolUIProps) {
         <button type="button" className="btn primary" disabled={!can || !inp.sql.trim()} onClick={() => go()}>Try to break it</button>
         <button type="button" className="btn" disabled={!can} onClick={() => { setFileNotes([]); void go({ sql: EXAMPLE_SQL, ddl: EXAMPLE_DDL, reference: '', ordered: false, assertions: EXAMPLE_ASSERTIONS, data: null, files: null }); }}>Try an example</button>
         <button type="button" className="btn" disabled={!done} onClick={() => done && copy(toMarkdown(done), 'Copied the report (rules, names, assertions, row counts; not your query text).')}>Copy report as Markdown</button>
+        <button type="button" className="btn" disabled={!done} onClick={() => done && download('sql-edge-cases.findings.json', toJson(done), 'application/json')}>Findings (JSON)</button>
         <span role="status" className="muted">{copied}</span>
       </p>
       <p role="status" className="muted">

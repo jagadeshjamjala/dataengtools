@@ -1,0 +1,76 @@
+---
+// Known limitations: what each tool doesn't do or hasn't been tested on. Keep in step with CLAUDE.md and docs/PLAN.md.
+import Base from '../layouts/Base.astro';
+import { tools, toolUrl } from '../registry';
+const base = import.meta.env.BASE_URL;
+const name = (id: string) => tools.find((t) => t.id === id)!.name;
+
+const everywhere = [
+  'Only Chromium-based browsers are tested. Safari and Firefox should work but are untested.',
+  'Everything runs in your browser tab, so the tab’s memory is the limit. Most file tools refuse files over 50 MB; very large files can still be slow.',
+  'A click or keystroke in the first moment, before a tool page has finished loading, can be lost.',
+  'Findings are observations about the input you gave. "Confirmed" means the input proves it; "suspected" means check it. Neither is a guarantee about your production data.',
+];
+
+const perTool: [string, string[]][] = [
+  ['migration-landmines', [
+    'Sources: Teradata and SQL Server only. Targets: Snowflake, Databricks and BigQuery.',
+    'A rule ships only where the target’s documentation (or a trial run) shows the difference. Some known differences are held back until they are checked, so no findings does not mean no differences.',
+    'Some evidence is weaker: a few Teradata rules rely on Snowflake’s migration docs or search excerpts of Teradata’s docs.',
+  ]],
+  ['mismatch', [
+    'Files over 200 MB are untested; the tool warns but does not stop you.',
+    'Nested lists are compared two levels deep.',
+    'The “can’t export data?” SQL has not been run on a real warehouse.',
+  ]],
+  ['join-explosion', ['Counts are exact for the files given. A sample shows what the sample holds, not the full tables.']],
+  ['error-translator', [
+    'Covers Airflow, dbt, Spark, Snowflake, PostgreSQL and Python. An error outside its catalog is “Not recognized”: it never guesses.',
+  ]],
+  ['csv-autopsy', [
+    'Files over 50 MB are refused.',
+    'Reads UTF-8, UTF-16 and Windows-1252. Other encodings are not detected.',
+    'Repair never rewrites dates, and changes only what you tick.',
+    'The PySpark reader code was not run; the pandas, Polars and DuckDB code was.',
+  ]],
+  ['schema-drift', [
+    'Files over 20 MB are refused; data samples are read up to 200,000 rows.',
+    'A data sample never proves a column is NOT NULL.',
+    'Renames are only ever “possible”.',
+    'It never counts rows in your warehouse: it writes validation queries for you to run. The PostgreSQL cast check needs PostgreSQL 16 or later.',
+  ]],
+  ['data-quality', [
+    'Files over 50 MB are refused; the first 500,000 rows are analysed, and the report says when it sampled.',
+    'Comparing with a baseline or related file needs that file; without it those checks are “not evaluated”.',
+    'The generated PySpark checks were not run; the pandas and DuckDB checks were.',
+    'A quality score is not a guarantee that the data can be trusted.',
+  ]],
+  ['sql-edge-cases', [
+    'One SELECT (with CTEs) at a time, up to 50,000 characters, in DuckDB’s SQL. Each run stops after 5 seconds.',
+    'Test data is small (4 generated rows per table, or the first 1,000 rows of a file you give).',
+    'A changed result is not a bug by itself. Only your assertions or a reference query can say the query is wrong.',
+  ]],
+  ['data-masking', [
+    'Files over 50 MB or 500,000 rows are refused: masking needs every row.',
+    'Masking is deterministic for a given secret. It is not a guarantee of anonymity or of legal compliance.',
+    'The residual-sensitivity check uses names and value patterns, so it can miss sensitive data it has no pattern for.',
+  ]],
+  ['backfill-planner', [
+    'Commands assume a daily Airflow schedule.',
+    'Airflow 2 and dbt do not document whether the end date is included; the tool says what it assumes. Dry-run first.',
+    'The blackout window is untested in time zones with 30-minute offsets.',
+  ]],
+];
+---
+<Base title="Known limitations" description="What each DataEngTools tool doesn't do yet, and what hasn't been tested.">
+  <h1>Known limitations</h1>
+  <p class="lead">What each tool doesn't do, and what hasn't been tested. Each tool also says this where it matters.</p>
+  <h2>Every tool</h2>
+  <ul>{everywhere.map((x) => <li>{x}</li>)}</ul>
+  {perTool.map(([id, items]) => (
+    <section>
+      <h2><a href={toolUrl(tools.find((t) => t.id === id)!, base)!}>{name(id)}</a></h2>
+      <ul>{items.map((x) => <li>{x}</li>)}</ul>
+    </section>
+  ))}
+</Base>

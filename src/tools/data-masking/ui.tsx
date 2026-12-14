@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ToolUIProps } from '../../components/ToolMount';
 import type { Table } from '../mismatch/logic/types';
-import { configJson, reportMarkdown } from './logic/export';
+import { configJson, findingsFile, reportMarkdown } from './logic/export';
 import { randomSecret } from './logic/keyed';
 import { remember } from '../../lib/workspace';
 import type { ColRef, Config, Preserve } from './logic/mask';
@@ -233,6 +233,7 @@ export default function DataMasking({ initialInput }: ToolUIProps) {
             <button type="button" className="btn" onClick={keep}>Keep masked files for other tools</button>
             <button type="button" className="btn" onClick={() => download('masking-report.md', report(), 'text/markdown')}>Report (Markdown)</button>
             <button type="button" className="btn" onClick={() => copy(report(), 'Copied the report (names, counts and statuses; no values).')}>Copy report</button>
+            <button type="button" className="btn" onClick={() => download('masking-findings.json', findingsFile(config, done.checks), 'application/json')}>Findings (JSON)</button>
             <button type="button" className="btn" onClick={() => download('masking-config.json', configJson(config), 'application/json')}>Configuration (JSON, no secret)</button>
             <button type="button" className="btn" onClick={() => download('mask.py', pythonScript(config, summary.files.map((f) => f.format)), 'text/x-python')}>Python script</button>
           </p>

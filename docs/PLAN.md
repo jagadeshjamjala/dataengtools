@@ -295,7 +295,8 @@ Phase 18 added the SQL Edge Case Generator (`/lab/sql-edge-cases/`: 25 risk cate
 Phase 19 completed it: assertions (7 kinds) and a reference query decide "incorrect", editable base tables, shrinking a failure to its smallest data, and a reproducible .sql test.
 Phase 20 added the Data Masking Studio (`/lab/data-masking/`, its own home section "I need to share data"): 14 methods from one keyed HMAC, mapping domains across files, conflicts checked before masking, verification after, and a Python script that reproduces the output.
 Phase 21 (integration and QA): files loaded once open in any other tool from "Files in this tab" (memory only); repaired and masked outputs can be kept for other tools; the SQL tool takes files as tables; axe (WCAG 2.1 AA) on every page and tool, light and dark; empty and binary files tested.
-**Next:** after the owner reviews Phase 21, pick from "Later".
+Phase 21b closed it out: one shared findings format ("Findings (JSON)" in the five investigation tools) and a known-limitations page (`/limits/`).
+**Next:** after the owner reviews Phase 21b, pick from "Later" (Tool Comparison dropped: the Alternative Finder covers it).
 
 - Live site: https://jagadeshjamjala.github.io/dataengtools/
 - Repo: https://github.com/jagadeshjamjala/dataengtools (branch `main`; every push runs tests and deploys)
@@ -543,7 +544,8 @@ Phase 21 done when:
 - [x] Transformation history: CSV Autopsy's repaired file and the masked files can be kept for other tools, each marked with what made it
 - [x] SQL Edge Case Generator takes files as tables (name from the file, types from the values, first 1,000 rows); edge cases apply on top
 - [x] Release checklist: axe-core WCAG 2.1 A/AA on every sitemap page and every tool after its example, light and dark (fixed: scrollable code blocks are focusable); empty and binary (NUL-byte) files get a message in every file tool; no request carries file content (tested)
-- Not done: findings shared across tools in the spec's `InvestigationFinding` shape (each tool keeps its own report format); a known-limitations page (limits are stated in each tool and in CLAUDE.md)
+- [x] (Phase 21b, 2026-12-14) Shared findings: `src/lib/findings.ts` holds the spec's `InvestigationFinding`; CSV Autopsy, Schema Drift, Data Quality, SQL Edge Cases and Data Masking each have `toFindings` and a "Findings (JSON)" download in that shape (`format: dataengtools.findings/1`, the tool's own summary alongside). `possibleCauses` / `potentialImpact` stay empty: the tools explain both together in `description`, and splitting them would be guesswork. No `preventionCode` yet. Every file is checked for the shape and for no cell values (tested)
+- [x] (Phase 21b) Known-limitations page `/limits/` (footer link, sitemap, axe-checked)
 
 ### Later (not in the MVP)
 Oracle and PostgreSQL as Migration Landmines sources (owner: not now). Optional AI explanation layer (user's own key, findings only), CSV Health Check, Data Quality Rule Generator,

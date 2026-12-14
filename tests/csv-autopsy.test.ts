@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { expectFindingsFile } from './helpers/findings';
 import { autopsy, DEFAULT_OPTIONS, type Options } from '../src/tools/csv-autopsy/logic/analyze';
 import { readerCode } from '../src/tools/csv-autopsy/logic/readers';
 import { repair, uniqueNames, type RepairOptions } from '../src/tools/csv-autopsy/logic/repair';
@@ -192,6 +193,7 @@ describe('CSV Autopsy exports', () => {
       for (const v of ['Ava', 'Houston', 'HYPERLINK', 'Boston', '1,050.00', 'example.com']) expect(out).not.toContain(v);
     }
     expect(JSON.parse(toJson(r)).findings[0].evidence[0]).not.toHaveProperty('raw');
+    expect(expectFindingsFile(toJson(r), 'csv-autopsy').length).toBe(r.findings.length);
   });
   it('shows invisible characters', () => expect(visible('a\u00A0b\u200B\tc\r\n')).toBe('a[NBSP]b[ZWSP]→c␍␊\n'));
 });

@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { expectFindingsFile } from './helpers/findings';
 import { andOr } from '../src/tools/sql-edge-cases/logic/detect';
 import { broken, investigate, readDdl, sameRows, shrink, type Investigation, type Options } from '../src/tools/sql-edge-cases/logic/investigate';
 import { problem, type Assertion } from '../src/tools/sql-edge-cases/logic/assert';
@@ -6,7 +7,7 @@ import { toSqlScript } from '../src/tools/sql-edge-cases/logic/export';
 import { fileTable, MAX_FILE_ROWS, tableName } from '../src/tools/sql-edge-cases/logic/files';
 import { loadText } from '../src/tools/data-quality/logic/load';
 import { clone, parseCell, rng, type Dataset } from '../src/tools/sql-edge-cases/logic/data';
-import { toMarkdown } from '../src/tools/sql-edge-cases/logic/report';
+import { toJson, toMarkdown } from '../src/tools/sql-edge-cases/logic/report';
 import { RULES } from '../src/tools/sql-edge-cases/logic/rules';
 import { EXAMPLE_DDL, EXAMPLE_SQL } from '../src/tools/sql-edge-cases/fixtures/example';
 import { nodeDb, sql as rawSql } from './helpers/duckdbNode';
@@ -161,10 +162,12 @@ describe('details', () => {
     const r = await inv(EXAMPLE_SQL, EXAMPLE_DDL);
     const ids = r.cases.map((c) => c.risk.rule);
     for (const id of ['SQL-001', 'SQL-006', 'SQL-012', 'SQL-013', 'SQL-024']) expect(ids).toContain(id);
-    const md = toMarkdown(r);
-    expect(md).not.toContain('SELECT customer_id FROM blocked_customers');
-    expect(md).not.toContain("BETWEEN '2026-01-01'");
-    expect(md).toContain('SQL-001');
+    for (const md of [toMarkdown(r), toJson(r)]) {
+      expect(md).not.toContain('SELECT customer_id FROM blocked_customers');
+      expect(md).not.toContain("BETWEEN '2026-01-01'");
+      expect(md).toContain('SQL-001');
+    }
+    expect(expectFindingsFile(toJson(r), 'sql-edge-cases').every((f) => f.status === 'suspected')).toBe(true);
   });
 });
 

@@ -3,8 +3,9 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
+import { expectFindingsFile } from './helpers/findings';
 import { CUSTOMERS_CSV, ORDERS_CSV } from '../src/tools/data-masking/fixtures/example';
-import { configJson, reportMarkdown, toCsv, toJson } from '../src/tools/data-masking/logic/export';
+import { configJson, findingsFile, reportMarkdown, toCsv, toJson } from '../src/tools/data-masking/logic/export';
 import { base32, keyed, randomSecret, type Keyed } from '../src/tools/data-masking/logic/keyed';
 import { loadForMasking } from '../src/tools/data-masking/logic/load';
 import { mask, type Config, type Preserve } from '../src/tools/data-masking/logic/mask';
@@ -44,6 +45,9 @@ describe('relationships and mapping domains', () => {
     expect(conflicts(cfg, columnInfo(t), t)).toEqual([]);
     const m = await run(cfg);
     const checks = verify(t, m.tables, cfg);
+    const file = findingsFile(cfg, checks);
+    expect(file).not.toMatch(/John Avery|example\.org|555-010|Springfield|1984-03-14/);
+    expect(expectFindingsFile(file, 'data-masking').length).toBe(checks.filter((c) => c.status !== 'preserved').length);
     const fk = checks.filter((c) => c.where.startsWith('orders.csv.customer_id →'));
     expect(fk.map((c) => [c.check, c.status, c.detail])).toEqual([
       ['foreign keys', 'preserved', '1 orphan before, 1 after.'],

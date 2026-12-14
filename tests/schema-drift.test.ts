@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { expectFindingsFile } from './helpers/findings';
 import { parseDdl } from '../src/tools/schema-drift/logic/ddl';
 import { diffSchemas, nameScore, type Change } from '../src/tools/schema-drift/logic/diff';
 import { inferCsv, inferJson } from '../src/tools/schema-drift/logic/infer';
@@ -221,6 +222,7 @@ describe('Example, SQL and exports', () => {
     const data = inferCsv('id,secret\n1,hunter2\n');
     const dd = diffSchemas(ddl('id INT, secret VARCHAR(3)'), data);
     for (const out of [toMarkdown(dd, ddl('id INT'), data), toJson(dd, ddl('id INT'), data)]) expect(out).not.toContain('hunter2');
+    expect(expectFindingsFile(toJson(dd, ddl('id INT'), data), 'schema-drift').some((f) => f.ruleId === 'data-check' && f.status === 'confirmed')).toBe(true);
     expect(toMarkdown(d, a, b)).toContain('| amount | Decimal scale reduced | high | decimal(12,2) | decimal(10,1) | works | check |');
   });
   it('stays fast on hostile DDL', () => {

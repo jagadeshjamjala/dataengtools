@@ -4,6 +4,7 @@ import type { Table } from '../../mismatch/logic/types';
 import type { Config } from './mask';
 import { familyOf, isNumber, METHOD_LABEL } from './methods';
 import type { Check } from './verify';
+import { finish, findingsJson } from '../../../lib/findings';
 
 const csvCell = (v: string | null) => (v === null ? '' : v === '' || /[",\r\n]|^\s|\s$/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
 
@@ -38,3 +39,16 @@ export function reportMarkdown(config: Config, checks: Check[], notes: string[])
   out.push('', 'Pseudonymized, not anonymized: combinations of the remaining columns may still identify people. This report is not a compliance statement.');
   return out.join('\n') + '\n';
 }
+
+/** Verification checks as findings: failed (a kept property broke, or rows were lost) is confirmed; a kept column that
+ *  still looks sensitive is suspected; preserved checks are not findings. Names and counts only. */
+export const toFindings = (checks: Check[]) =>
+  finish('data-masking', checks.filter((c) => c.status !== 'preserved').map((c) => ({
+    ruleId: c.check, title: `${c.where}: ${c.check} ${c.status}`, description: c.detail, evidence: [], recommendations: [],
+    ...(c.status === 'failed' ? { severity: 'high' as const, status: 'confirmed' as const }
+      : c.status === 'not evaluated' ? { severity: 'info' as const, status: 'not_evaluated' as const }
+      : c.check === 'residual' ? { severity: 'medium' as const, status: 'suspected' as const }
+      : { severity: 'info' as const, status: 'confirmed' as const }),
+  })));
+
+export const findingsFile = (config: Config, checks: Check[]) => findingsJson('data-masking', toFindings(checks), { profile: config.profile, preserve: config.preserve });

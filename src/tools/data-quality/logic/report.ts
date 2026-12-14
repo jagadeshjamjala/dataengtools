@@ -1,6 +1,7 @@
 // Exports: rule ids, column names, counts and row numbers. Never cell values (examples, top values, min/max). Pure.
 import type { Report } from './analyze';
 import { describe } from './rules';
+import { finish, findingsJson } from '../../../lib/findings';
 
 const cell = (s: string) => s.replace(/\|/g, '\\|').replace(/\n/g, ' ');
 const pct = (n: number, d: number) => (d ? `${((n / d) * 100).toFixed(1)}%` : '0%');
@@ -32,14 +33,31 @@ export function toMarkdown(r: Report): string {
   return out.join('\n') + '\n';
 }
 
+/** Observations (DQ rules), the user's rules (failures are confirmed) and checks that could not run. */
+export function toFindings(r: Report) {
+  const limitations = r.rows < r.totalRows ? [scopeLine(r)] : undefined;
+  return finish('data-quality', [
+    ...r.findings.map((f) => ({
+      ruleId: f.rule, severity: f.severity, status: f.status === 'suspected' ? 'suspected' as const : 'confirmed' as const, title: f.title,
+      description: `${f.detail} ${f.why}`, datasetId: r.name, column: f.columns.length === 1 ? f.columns[0] : undefined, affectedRecordCount: f.count,
+      evidence: [{ rows: f.rows, count: f.count }], recommendations: [f.fix], limitations,
+    })),
+    ...r.rules.map((x) => ({
+      ruleId: x.rule.kind, severity: x.rule.critical ? 'critical' as const : 'high' as const, title: describe(x.rule), datasetId: r.name, column: x.rule.column,
+      ...(x.evaluated
+        ? { status: 'confirmed' as const, description: `${x.failed} of ${x.checked} rows fail.`, affectedRecordCount: x.failed, evidence: [{ rows: x.rows, count: x.failed, checked: x.checked }] }
+        : { status: 'not_evaluated' as const, description: `Not evaluated: ${x.reason ?? ''}`, evidence: [] }),
+      recommendations: [], limitations,
+    })).filter((f) => f.status === 'not_evaluated' || f.affectedRecordCount),
+    ...r.notEvaluated.map((n) => ({ ruleId: n.rule, severity: 'info' as const, status: 'not_evaluated' as const, title: n.title, description: `Not evaluated: ${n.why}.`, datasetId: r.name, evidence: [], recommendations: [] })),
+  ]);
+}
+
 export function toJson(r: Report): string {
-  return JSON.stringify({
+  return findingsJson('data-quality', toFindings(r), {
     name: r.name, rows: r.rows, totalRows: r.totalRows, malformed: r.malformed, columns: r.columns,
-    findings: r.findings.map(({ examples: _e, ...f }) => f),
     profiles: r.profiles.map((p) => ({ name: p.name, kind: p.kind, rows: p.rows, nulls: p.nulls, distinct: p.distinct, singletons: p.singletons })),
-    notEvaluated: r.notEvaluated,
     baseline: r.baseline, related: r.related,
     score: { ...r.score, criticalFailures: r.score.criticalFailures.map((x) => x.rule.id) },
-    rules: r.rules.map(({ examples: _e, ...x }) => x),
-  }, null, 2);
+  });
 }

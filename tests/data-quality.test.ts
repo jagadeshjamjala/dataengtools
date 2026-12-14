@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { expectFindingsFile } from './helpers/findings';
 import { analyze } from '../src/tools/data-quality/logic/analyze';
 import { RULES } from '../src/tools/data-quality/logic/checks';
 import { dbt, pandas, pyspark, sql } from '../src/tools/data-quality/logic/codegen';
@@ -149,6 +150,7 @@ describe('exports never hold cell values', () => {
       expect(s).not.toMatch(/qwerty|broken-mail|Zanzibarra/);
       expect(s).toContain('DQ-009');
     }
+    expect(expectFindingsFile(toJson(r), 'data-quality').map((f) => f.ruleId)).toContain('DQ-009');
   });
 });
 
