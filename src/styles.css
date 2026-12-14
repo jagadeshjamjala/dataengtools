@@ -94,6 +94,10 @@ kbd { font-size: 0.75em; border: 1px solid var(--line); border-radius: 4px; padd
 .lm-finding.sev-low { border-left-color: #a16207; }
 .ca-evidence { list-style: none; padding: 0; }
 .dq-cols { display: grid; gap: 0.5rem; }
+.dq label.btn { position: relative; overflow: hidden; } /* keeps its hidden file input inside on a phone */
+.lm-finding.sev-ok { border-left-color: var(--accent); }
+.dq-score { border: 1px solid var(--line); border-radius: 8px; padding: 0.75rem 1rem; background: var(--card); margin-bottom: 0.75rem; }
+.dq-big { font-size: 2rem; font-weight: 700; margin: 0; }
 .dq-col { border: 1px solid var(--line); border-radius: 8px; padding: 0.5rem 0.75rem; background: var(--card); }
 .dq-col summary { cursor: pointer; overflow-wrap: anywhere; }
 .dq-val { white-space: pre-wrap; overflow-wrap: anywhere; margin-right: 0.4rem; }

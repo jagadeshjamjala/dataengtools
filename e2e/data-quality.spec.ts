@@ -17,7 +17,8 @@ test('example: findings by severity, rows, column profiles with a histogram, exp
   const dup = report.locator('.lm-finding', { hasText: 'Exact duplicate rows' });
   await expect(dup.getByText('confirmed')).toBeVisible();
   await expect(report.getByText('1 row(s) where ship_date is before order_date.')).toBeVisible();
-  await expect(report.getByText(/Not evaluated: DQ-016/)).toBeVisible();
+  await expect(report.getByText('customer_id: 2 value(s) not found in customers.csv.customer_id.')).toBeVisible();
+  await expect(report.getByText('80 \u2192 60 rows (-25.0%; threshold \u00B120.0%).')).toBeVisible();
 
   await report.getByLabel('high (').uncheck();
   await expect(dup).toHaveCount(0);
@@ -31,6 +32,35 @@ test('example: findings by severity, rows, column profiles with a histogram, exp
   expect(md).toContain('DQ-003');
   expect(md).not.toMatch(/user5@example|Germny|returnd/);
   expect(errors).toEqual([]);
+});
+
+test('rule builder: suggested and hand-made rules, score with coverage, failing rows, dbt code', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Try an example' }).click();
+  const rules = page.getByRole('region', { name: 'Your rules' });
+  await rules.getByRole('button', { name: 'Suggest rules from the data' }).click();
+  await expect(rules.locator('.lm-finding strong', { hasText: 'customer_id exists in customers.csv.customer_id' })).toBeVisible();
+  await rules.getByLabel('Check').selectOption('range');
+  await rules.getByLabel('Column', { exact: true }).selectOption('amount');
+  await rules.getByLabel('Minimum (empty = none)').fill('0');
+  await rules.getByLabel('Weight').fill('3');
+  await rules.getByLabel(/Critical/).check();
+  await rules.getByRole('button', { name: 'Add rule' }).click();
+  await rules.getByLabel('Check').selectOption('relationship');
+  await rules.getByLabel('Column', { exact: true }).selectOption('order_id');
+  await rules.getByLabel('Column there').fill('no_such_column');
+  await rules.getByRole('button', { name: 'Add rule' }).click();
+  await expect(rules.getByText('Not evaluated: customers.csv has no column no_such_column.')).toBeVisible();
+  // (58/60 × 1 + 59/60 × 3) / 4 = 97.9
+  await expect(rules.getByText('97.9 / 100')).toBeVisible();
+  await expect(rules.getByText(/Coverage: 2 of 3 rules evaluated \(weight 4 of 7\)/)).toBeVisible();
+  await expect(rules.getByText(/1 critical rule failing: amount is a number/)).toBeVisible();
+
+  const dl = page.waitForEvent('download');
+  await rules.locator('.lm-finding', { hasText: 'amount is a number' }).getByRole('button', { name: 'Download failing rows (CSV)' }).click();
+  expect(readFileSync((await (await dl).path())!, 'utf8')).toMatch(/^data_row,order_id,[^\n]*\r\n16,1016,/);
+  await rules.getByRole('button', { name: 'dbt' }).click();
+  await expect(rules.getByText(/dbt_utils\.accepted_range:/)).toBeVisible();
 });
 
 test('a chosen CSV file is checked with zero network requests', async ({ page }) => {
@@ -58,5 +88,7 @@ test('fits a 375px phone', async ({ page }) => {
   await page.getByRole('button', { name: 'Try an example' }).click();
   await page.locator('.dq-col summary').first().click();
   await expect(page.getByRole('region', { name: 'Quality report' })).toBeVisible();
+  const wide = await page.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > 376).slice(0, 5).map((e) => `${e.tagName}.${e.className} ${Math.round(e.getBoundingClientRect().right)}`));
+  expect(wide).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });

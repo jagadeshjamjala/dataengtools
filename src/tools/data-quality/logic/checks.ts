@@ -27,22 +27,17 @@ export const RULES: Meta[] = [
   { id: 'DQ-013', title: 'Same category written differently', dimension: 'consistency', severity: 'medium', why: 'Values that differ only in case, spaces or punctuation ("New York", "new york", "NewYork"). Group-bys split one category into several.', fix: 'Map the variants to one spelling (a lookup table) and fix the input that creates them.' },
   { id: 'DQ-014', title: 'Leading or trailing spaces', dimension: 'consistency', severity: 'low', why: '"Paris " is not "Paris": joins, filters and distinct counts split on the space.', fix: 'Trim on load, and find the source that adds them.' },
   { id: 'DQ-015', title: 'Several ways of writing "no value"', dimension: 'consistency', severity: 'medium', why: 'Empty cells, NULL and N/A in one column. A reader treats only some as missing; the rest become text, so null counts are wrong.', fix: 'Agree on one representation, or list every token as null in your reader.' },
-  { id: 'DQ-016', title: 'Orphan foreign keys', dimension: 'integrity', severity: 'high', why: 'Values with no match in the related table.', fix: '' },
+  { id: 'DQ-016', title: 'Orphan foreign keys', dimension: 'integrity', severity: 'high', why: 'Values with no match in the related file.', fix: 'Check whether the related file is complete and from the same time.' },
   { id: 'DQ-017', title: 'Possible primary key', dimension: 'uniqueness', severity: 'info', why: 'Unique and never empty in this data, so it can identify a row. A sample cannot prove it will stay unique.', fix: 'If it is the key, enforce it (a unique test or constraint) so a duplicate fails the load.' },
   { id: 'DQ-018', title: 'Placeholder values', dimension: 'validity', severity: 'medium', why: 'Values often used to mean "unknown" (-1, 9999, 1900-01-01, 9999-12-31, "unknown", "test"). They pass type checks but distort averages, ranges and date math.', fix: 'Replace them with real nulls, or document what each placeholder means.' },
-  { id: 'DQ-019', title: 'Distribution change against a baseline', dimension: 'distribution', severity: 'medium', why: 'Needs a baseline file.', fix: '' },
-  { id: 'DQ-020', title: 'Record count change against a baseline', dimension: 'completeness', severity: 'medium', why: 'Needs a baseline file.', fix: '' },
+  { id: 'DQ-019', title: 'Distribution change against a baseline', dimension: 'distribution', severity: 'medium', why: 'The column looks different from the baseline.', fix: 'Check whether the source, a filter or the business changed.' },
+  { id: 'DQ-020', title: 'Record count change against a baseline', dimension: 'completeness', severity: 'medium', why: 'The row count changed more than expected against the baseline.', fix: 'Compare the loads: a partition missing, a load run twice, or a filter changed.' },
   { id: 'DQ-021', title: 'Values in the wrong order across columns', dimension: 'consistency', severity: 'high', why: 'Rows where a column that should come later is earlier (end before start, shipped before ordered, max below min).', fix: 'Check these rows: swapped columns, a time zone shift, or a default date in one of them.' },
   { id: 'DQ-022', title: 'Broken one-to-one mapping between columns', dimension: 'consistency', severity: 'medium', why: 'Almost every value of one column always comes with the same value of another (zip → city, product_id → name), but a few do not. Usually a typo or a stale copy.', fix: 'Look at the codes with more than one partner and keep the correct one; consider a lookup table as the single source.' },
   { id: 'DQ-023', title: 'Unusually long text', dimension: 'validity', severity: 'low', why: 'Values far longer than the rest of the column (or over the 32,767 characters a spreadsheet cell holds). Often merged fields or a missing delimiter.', fix: 'Check whether the long values are real; if not, look at how the file was written.' },
   { id: 'DQ-024', title: 'Rare categories', dimension: 'validity', severity: 'low', why: 'In a column with a few repeated categories, these values appear only once. Without a list of allowed values this is a hint, not a failure.', fix: 'Check each: a typo, a test value, or a real new category.' },
   { id: 'DQ-025', title: 'Possibly sensitive data', dimension: 'validity', severity: 'info', why: 'The column name or its values look like personal or secret data. Detection is not exhaustive: review the columns yourself before sharing.', fix: 'Mask or drop it before sharing the file (a masking tool is planned for this site).' },
 ];
-export const NOT_EVALUATED: Record<string, string> = {
-  'DQ-016': 'needs a related file; checks across files are planned',
-  'DQ-019': 'needs a baseline file; baseline comparison is planned',
-  'DQ-020': 'needs a baseline file; baseline comparison is planned',
-};
 
 export type Finding = {
   rule: RuleId;
@@ -285,7 +280,7 @@ export function runChecks(t: Table, profiles: ColumnProfile[], o: Options): Find
         const broken = multi.filter(([, m]) => m.size > 1);
         const total = multi.reduce((s, [, m]) => s + [...m.values()].reduce((a, b) => a + b, 0), 0);
         const off = broken.reduce((s, [, m]) => s + [...m.values()].reduce((a, b) => a + b, 0) - Math.max(...m.values()), 0);
-        if (multi.length < 3 || !broken.length || off / total > 0.05) continue;
+        if (multi.length < 3 || !broken.length || off / total > 0.05 || broken.length / multi.length > 0.2) continue;
         const bad = new Set(broken.map(([k]) => k));
         const rows: number[] = [];
         for (let r = 0; r < sampleRows && rows.length < ROWS; r++) if (bad.has(t.data[x.index][r] as string)) rows.push(r + 1);

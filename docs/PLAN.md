@@ -290,7 +290,8 @@ icon rows with a true example per tool, "Your tools" row, light and dark.
 Phase 14 added CSV Autopsy (`/lab/csv-autopsy/`, 20 checks, reader code for 5 readers, repair with quarantine).
 Phase 15 added the Schema Drift Investigator (`/lab/schema-drift/`: DDL in 4 dialects, JSON Schema, CSV/JSON data; risk both ways, possible renames, validation and migration SQL).
 Phase 16 added the Data Quality Detective (`/lab/data-quality/`: CSV, JSON and Parquet; column profiles with histograms; 22 of the 25 checks, the other 3 need a second file).
-**Next:** Phase 17 (Data Quality: baseline, related files, rule builder, score, generated checks), after the owner reviews Phase 16.
+Phase 17 completed it: a baseline file (row count and distribution change), related files (orphan keys), a rule builder with a weighted score and coverage, failing-row downloads, and the rules as SQL, pandas, PySpark and dbt.
+**Next:** Phase 18 (SQL Edge Case Generator: risk detection), after the owner reviews Phase 17.
 
 - Live site: https://jagadeshjamjala.github.io/dataengtools/
 - Repo: https://github.com/jagadeshjamjala/dataengtools (branch `main`; every push runs tests and deploys)
@@ -303,8 +304,8 @@ Phase 16 added the Data Quality Detective (`/lab/data-quality/`: CSV, JSON and P
 ```sh
 pnpm install
 pnpm dev                 # local site (also copies the DuckDB engine into public/duckdb)
-pnpm test                # 704 unit tests (Vitest)
-pnpm build && pnpm e2e   # 56 browser tests on the built site (Playwright)
+pnpm test                # 719 unit tests (Vitest)
+pnpm build && pnpm e2e   # 57 browser tests on the built site (Playwright)
 pnpm og                  # re-render share images after renaming a tool or changing a one-liner
 ```
 
@@ -493,6 +494,12 @@ Phase 16 done when:
 - [x] Column profiles: type, empties and their forms, distinct, lengths, shapes, numeric stats and percentiles with a histogram (and a table view), date ranges and formats
 - [x] DQ-001…025 with confirmed / check / info status, row numbers and examples on screen; DQ-016, 019, 020 listed as not evaluated with the reason
 - [x] A fires and a stays-quiet test per evaluated rule; exports hold no cell values; zero network requests for a CSV; fits a 375px phone
+
+Phase 17 done when:
+- [x] Baseline: DQ-020 row count change and DQ-019 distribution change (PSI, empty share, new or missing categories), thresholds configurable; related files: DQ-016 orphan keys with rows
+- [x] Rule builder (not empty, unique, range, allowed values, pattern, relationship) with weight and critical flag; score = 100 × Σ(w × pass) / Σ(evaluated w), coverage shown, critical failures always shown
+- [x] Rules exported and imported as JSON (validated); failing rows downloadable; suggestions from keys and relations only
+- [x] SQL, pandas, PySpark and dbt checks; pandas and DuckDB runs match the tool's counts (differences explained in the SQL comments)
 
 ### Phases 18–19: SQL Edge Case Generator
 18: risk detection (SQL-001…025) on DuckDB-compatible SELECT/CTEs, seeded small datasets, run locally in a

@@ -1,5 +1,6 @@
 // Exports: rule ids, column names, counts and row numbers. Never cell values (examples, top values, min/max). Pure.
 import type { Report } from './analyze';
+import { describe } from './rules';
 
 const cell = (s: string) => s.replace(/\|/g, '\\|').replace(/\n/g, ' ');
 const pct = (n: number, d: number) => (d ? `${((n / d) * 100).toFixed(1)}%` : '0%');
@@ -9,12 +10,21 @@ export const scopeLine = (r: Report) =>
 
 export function toMarkdown(r: Report): string {
   const out = [`# Data quality: ${cell(r.name)}`, '', `${r.columns} columns. ${scopeLine(r)}`];
+  if (r.baseline) out.push(`Baseline: ${cell(r.baseline.name)} (${r.baseline.rows} rows).`);
+  if (r.related.length) out.push(`Related files: ${r.related.map((x) => `${cell(x.name)} (${x.rows} rows)`).join(', ')}.`);
   if (r.malformed) out.push(`${r.malformed} record(s) with the wrong number of fields were skipped (CSV Autopsy explains them).`);
   out.push('', 'These are observations about the data, not failures of your business rules.', '', '## Findings', '');
   if (!r.findings.length) out.push('None of the checks found anything.');
   else {
     out.push('| Rule | Severity | Status | Columns | Count | Detail |', '|---|---|---|---|---|---|');
     for (const f of r.findings) out.push(`| ${f.rule} ${f.title} | ${f.severity} | ${f.status} | ${cell(f.columns.join(', '))} | ${f.count} | ${cell(f.detail)}${f.rows.length ? ` Rows: ${f.rows.join(', ')}${f.count > f.rows.length ? ', …' : ''}.` : ''} |`);
+  }
+  if (r.rules.length) {
+    const sc = r.score;
+    out.push('', '## Your rules', '', sc.score === null ? 'No rule could be evaluated.' : `Score ${sc.score.toFixed(1)} / 100 over ${sc.evaluated} of ${sc.total} rules (coverage: weight ${sc.evaluatedWeight} of ${sc.totalWeight}). A score is not a guarantee that the data can be trusted.`, '');
+    if (sc.criticalFailures.length) out.push(`Critical failures: ${sc.criticalFailures.map((x) => cell(describe(x.rule))).join('; ')}.`, '');
+    out.push('| Rule | Weight | Critical | Result |', '|---|---|---|---|');
+    for (const x of r.rules) out.push(`| ${cell(describe(x.rule))} | ${x.rule.weight} | ${x.rule.critical ? 'yes' : ''} | ${x.evaluated ? `${x.failed} of ${x.checked} rows fail${x.rows.length ? ` (rows ${x.rows.join(', ')}${x.failed > x.rows.length ? ', …' : ''})` : ''}` : `not evaluated: ${cell(x.reason ?? '')}`} |`);
   }
   out.push('', '## Columns', '', '| Column | Type | Empty | Distinct |', '|---|---|---|---|');
   for (const p of r.profiles) out.push(`| ${cell(p.name)} | ${p.kind} | ${pct(p.nulls, p.rows)} | ${p.distinct} |`);
@@ -28,5 +38,8 @@ export function toJson(r: Report): string {
     findings: r.findings.map(({ examples: _e, ...f }) => f),
     profiles: r.profiles.map((p) => ({ name: p.name, kind: p.kind, rows: p.rows, nulls: p.nulls, distinct: p.distinct, singletons: p.singletons })),
     notEvaluated: r.notEvaluated,
+    baseline: r.baseline, related: r.related,
+    score: { ...r.score, criticalFailures: r.score.criticalFailures.map((x) => x.rule.id) },
+    rules: r.rules.map(({ examples: _e, ...x }) => x),
   }, null, 2);
 }
