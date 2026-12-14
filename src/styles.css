@@ -107,6 +107,19 @@ kbd { font-size: 0.75em; border: 1px solid var(--line); border-radius: 4px; padd
 .se-verdict.good { border-color: var(--accent); }
 .se-verdict.bad, .tag.se-bad { border-color: #b91c1c; }
 .se-cell { width: 8rem; min-width: 4rem; font: inherit; }
+.dk .bp-form select { align-self: start; height: auto; }
+.dk .se-compare { grid-template-columns: 1fr; }
+.dk-note { border-left: 4px solid var(--focus); padding: 0.5rem 0.75rem; }
+.dk-preserve { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+.dk-rules td, .dk-rules th { vertical-align: top; }
+.dk-rules select, .dk-rules input { max-width: 12rem; }
+.dk-num { width: 5.5rem; margin-left: 0.25rem; }
+.dk-ex { font-size: 0.8rem; }
+.dk-val { max-width: 14rem; overflow-wrap: anywhere; }
+.dk-secret { width: min(100%, 24rem); font-family: ui-monospace, monospace; }
+.dk-conflicts { border-left: 4px solid #b91c1c; padding: 0.25rem 0.75rem; }
+.dk-counts { font-weight: 600; }
+tr.dk-failed td:first-child { color: #b91c1c; font-weight: 600; }
 .se-small { border-left: 3px solid var(--line); padding-left: 0.75rem; }
 .dq label.btn { position: relative; overflow: hidden; } /* keeps its hidden file input inside on a phone */
 .lm-finding.sev-ok { border-left-color: var(--accent); }
@@ -221,12 +234,13 @@ kbd { font-size: 0.75em; border: 1px solid var(--line); border-radius: 4px; padd
 .m-failing { --ink-l: #be123c; --tint-l: #ffe8ee; --ink-d: #ff7a9a; --tint-d: #3b1822; }
 .m-backfilling { --ink-l: #0f766e; --tint-l: #e3f7f4; --ink-d: #4fd1c1; --tint-d: #12312d; }
 .m-understanding { --ink-l: #1d4ed8; --tint-l: #e6eeff; --ink-d: #7fa7ff; --tint-d: #172645; }
+.m-sharing { --ink-l: #4d7c0f; --tint-l: #eef7df; --ink-d: #a6d96a; --tint-d: #1f2b12; }
 .m-learning { --ink-l: #a21caf; --tint-l: #fbe8ff; --ink-d: #e58af0; --tint-d: #35173a; }
-:is(.m-migrating, .m-numbers-wrong, .m-failing, .m-backfilling, .m-understanding, .m-learning) { --ink: var(--ink-l); --tint: var(--tint-l); }
+:is(.m-migrating, .m-numbers-wrong, .m-failing, .m-backfilling, .m-understanding, .m-sharing, .m-learning) { --ink: var(--ink-l); --tint: var(--tint-l); }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) :is(.m-migrating, .m-numbers-wrong, .m-failing, .m-backfilling, .m-understanding, .m-learning) { --ink: var(--ink-d); --tint: var(--tint-d); }
+  :root:not([data-theme='light']) :is(.m-migrating, .m-numbers-wrong, .m-failing, .m-backfilling, .m-understanding, .m-sharing, .m-learning) { --ink: var(--ink-d); --tint: var(--tint-d); }
 }
-:root[data-theme='dark'] :is(.m-migrating, .m-numbers-wrong, .m-failing, .m-backfilling, .m-understanding, .m-learning) { --ink: var(--ink-d); --tint: var(--tint-d); }
+:root[data-theme='dark'] :is(.m-migrating, .m-numbers-wrong, .m-failing, .m-backfilling, .m-understanding, .m-sharing, .m-learning) { --ink: var(--ink-d); --tint: var(--tint-d); }
 main:has(> .home) { max-width: 80rem; }
 .home { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
 @media (min-width: 56rem) { .home { grid-template-columns: 14rem minmax(0, 1fr); gap: 2rem; } .home-side { position: sticky; top: 1rem; align-self: start; } }

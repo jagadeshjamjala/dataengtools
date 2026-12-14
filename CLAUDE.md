@@ -76,6 +76,11 @@ resume). Work one phase at a time, commit, then stop for review. The name and UR
 - The Markdown report holds rules, names, assertions and row counts, never the query text. The .sql download (`logic/export.ts`) is the user's own test and holds the query.
 - Tests run the real DuckDB-Wasm in Node (`tests/helpers/duckdbNode.ts`, extensions served from a child process). Adding a category: a rule, its detector, and a fires / stays-quiet pair in `tests/sql-edge-cases.test.ts` (a test fails if a rule has none).
 
+## Data Masking Studio (src/tools/data-masking)
+- Home section "sharing" (owner: its own moment). Every masked value comes from `logic/keyed.ts`: HMAC-SHA-256(secret, purpose \x1f domain \x1f value) through Web Crypto, so output is deterministic per secret and consistent across files within a mapping domain. The secret and mappings live only in memory (worker + React state); never in config, report, filenames or errors (the worker sends fixed error texts).
+- `logic/methods.ts` holds the methods, their properties (`PROPS`) and the profiles; `logic/plan.ts` suggests a config (domains = column name, `dates` for dates, per file for generic names; relationships from value overlap) and lists `conflicts` with the chosen preservations, which block masking. `logic/mask.ts` masks; `logic/verify.ts` measures (counts only, never values). Files over the row limit are refused, never masked in part; skipped malformed rows fail the row check.
+- `logic/python.ts` must stay byte-for-byte equal to `mask.ts`: `tests/data-masking.test.ts` runs the script with Python 3.12+ (skipped if absent) and compares the files. Change both together.
+
 ## Backfill Planner (src/tools/backfill-planner)
 - Dates are integers (days since epoch) in `logic/dates.ts`: never Date objects or UTC, so DST can't move them. Only the blackout window uses a time zone (`logic/zone.ts`, Intl only).
 - Command syntax and end-date inclusivity are checked against the docs linked in `logic/plan.ts`. Airflow 2 and dbt don't document end inclusivity: the UI says what is assumed.

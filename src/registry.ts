@@ -1,4 +1,4 @@
-export type Moment = 'migrating' | 'numbers-wrong' | 'failing' | 'backfilling' | 'understanding' | 'learning';
+export type Moment = 'migrating' | 'numbers-wrong' | 'failing' | 'backfilling' | 'understanding' | 'sharing' | 'learning';
 
 export type Tool = {
   id: string;
@@ -18,6 +18,7 @@ export const moments: { id: Moment; label: string }[] = [
   { id: 'failing', label: 'My pipeline failed' },
   { id: 'backfilling', label: "I'm backfilling" },
   { id: 'understanding', label: 'What does this query do?' },
+  { id: 'sharing', label: 'I need to share data' },
   { id: 'learning', label: "I'm learning" },
 ];
 
@@ -90,6 +91,20 @@ export const tools: Tool[] = [
       { id: 'duckdb', why: 'Its CSV reader can keep bad lines in a rejects table (store_rejects) instead of failing; the DuckDB code here sets it up.' },
       { id: 'polars', why: 'A fast DataFrame reader for clean CSV at scale, once this tool has shown the settings the file needs.' },
       { id: 'pandera', why: 'Turn what you learned here (types, allowed nulls) into checks that fail the pipeline the next time the file breaks.' },
+    ],
+  },
+  {
+    id: 'data-masking',
+    name: 'Data Masking Studio',
+    oneLiner: 'Share the problem, not the sensitive data.',
+    sample: 'C101 \u2192 TOKEN_0TA9PX in every file\njoins, NULLs and orphans kept',
+    moment: 'sharing',
+    keywords: ['mask', 'masking', 'pii', 'anonymize', 'pseudonymize', 'redact', 'tokenize', 'hmac', 'gdpr', 'sensitive', 'share', 'test data'],
+    status: 'live',
+    related: [
+      { id: 'duckdb', why: 'Query the masked files to check the bug still reproduces before you share them.' },
+      { id: 'polars', why: 'For files too big for the browser: apply the same rules in a DataFrame pipeline.' },
+      { id: 'pandera', why: 'Keep checking in your pipeline that masked data still has the keys and types the code expects.' },
     ],
   },
   {

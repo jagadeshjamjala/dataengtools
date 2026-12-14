@@ -293,7 +293,8 @@ Phase 16 added the Data Quality Detective (`/lab/data-quality/`: CSV, JSON and P
 Phase 17 completed it: a baseline file (row count and distribution change), related files (orphan keys), a rule builder with a weighted score and coverage, failing-row downloads, and the rules as SQL, pandas, PySpark and dbt.
 Phase 18 added the SQL Edge Case Generator (`/lab/sql-edge-cases/`: 25 risk categories in a DuckDB SELECT, each replayed on seeded data with one edge case in a locked-down in-browser DuckDB).
 Phase 19 completed it: assertions (7 kinds) and a reference query decide "incorrect", editable base tables, shrinking a failure to its smallest data, and a reproducible .sql test.
-**Next:** Phase 20 (Data Masking Studio), after the owner reviews Phase 19.
+Phase 20 added the Data Masking Studio (`/lab/data-masking/`, its own home section "I need to share data"): 14 methods from one keyed HMAC, mapping domains across files, conflicts checked before masking, verification after, and a Python script that reproduces the output.
+**Next:** the phases in this brief are done. After the owner reviews Phase 20, pick from "Later" (or the spec's shared dataset registry, section 7).
 
 - Live site: https://jagadeshjamjala.github.io/dataengtools/
 - Repo: https://github.com/jagadeshjamjala/dataengtools (branch `main`; every push runs tests and deploys)
@@ -306,8 +307,8 @@ Phase 19 completed it: assertions (7 kinds) and a reference query decide "incorr
 ```sh
 pnpm install
 pnpm dev                 # local site (also copies the DuckDB engine into public/duckdb)
-pnpm test                # 771 unit tests (Vitest)
-pnpm build && pnpm e2e   # 61 browser tests on the built site (Playwright)
+pnpm test                # 785 unit tests (Vitest)
+pnpm build && pnpm e2e   # 64 browser tests on the built site (Playwright)
 pnpm og                  # re-render share images after renaming a tool or changing a one-liner
 ```
 
@@ -526,6 +527,14 @@ Phase 19 done when:
 ### Phase 20: Data Masking Studio
 Sensitive-column detection (shared with DQ-025), the spec's methods, mapping domains across files, HMAC-SHA-256 via
 Web Crypto, key and mappings in memory only, verification report. Never claims anonymity or compliance.
+
+Phase 20 done when:
+- [x] Several CSV/JSON files; sensitive columns detected by name and values (shared with DQ-025) plus identifiers and free text, always for review
+- [x] Methods: redact, partial, synthetic, deterministic token (collision-free per domain), HMAC-SHA-256, email, bucket, noise, date shift, month, shuffle, NULL, drop; all from HMAC(secret, purpose, domain, value) via Web Crypto
+- [x] Mapping domains: equal originals in a domain map alike across files; relationships suggested (≥ 80% of values found in a unique key) and editable
+- [x] Profiles (debugging, development, demo, analytics, maximum redaction, custom); 11 preservations; conflicts listed and masking blocked before processing
+- [x] Verification: rows, NULLs, duplicates, keys, orphans, join counts, types, lengths, distributions, intervals, order, residual sensitivity: preserved / changed / failed / not evaluated
+- [x] Exports: masked CSV/JSON, configuration without the secret, report without values, a Python 3.12 script that writes byte-identical files (tested); fits a 375px phone; no requests
 
 ### Later (not in the MVP)
 Oracle and PostgreSQL as Migration Landmines sources (owner: not now). Optional AI explanation layer (user's own key, findings only), CSV Health Check, Data Quality Rule Generator,
