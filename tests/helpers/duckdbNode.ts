@@ -50,15 +50,16 @@ export const nodeDb: Db = {
     const s = c.prepare('SELECT json_serialize_sql(?::VARCHAR)::VARCHAR AS j');
     try { return s.query(sql).toArray()[0].toJSON().j; } finally { s.close(); }
   },
-  async run(setup, query, teardown) {
+  async run(setup, queries, teardown) {
     const c = await connect();
+    const fail = (e: unknown): Result => ({ error: String((e as Error).message ?? e).split('\n')[0] });
     try {
       for (const st of setup) c.query(st);
-      return rows(c.query(wrap(query)));
+      return queries.map((q) => { try { return rows(c.query(wrap(q))); } catch (e) { return fail(e); } });
     } catch (e) {
-      return { error: String((e as Error).message ?? e).split('\n')[0] };
+      return queries.map(() => fail(e));
     } finally {
-      for (const st of teardown) try { c.query(st); } catch { /* already gone */ }
+      for (const st of teardown) { try { c.query(st); } catch { /* already gone */ } }
     }
   },
 };

@@ -71,7 +71,9 @@ resume). Work one phase at a time, commit, then stop for review. The name and UR
 ## SQL Edge Case Generator (src/tools/sql-edge-cases)
 - DuckDB parses the query (`json_serialize_sql`, json extension): only one SELECT/CTE statement passes, checked again on the wrapped text that runs. No keyword blacklist. `engine.ts` is its own DuckDB-Wasm (not the mismatch one): json and icu loaded from this site, then `LOCKDOWN` (external access off, configuration locked); 5 s limit terminates the worker.
 - `logic/model.ts` resolves columns to base tables (through CTEs/subqueries via `derived`), key classes (union-find over equalities), literal pools and types (DDL > query > name > VARCHAR). `logic/data.ts` makes 4 seeded rows per table (same seed, same data). `logic/detect.ts` finds SQL-001…025 (`logic/rules.ts`); each risk may carry one edit, which `logic/investigate.ts` replays on a copy and compares as a multiset.
-- A changed result is "changed", never "wrong" (Phase 19 assertions decide that). The Markdown report holds rules, names and row counts, never the query text.
+- A changed result is "changed", never "wrong". Only `logic/assert.ts` assertions (each a SELECT over the CTE `result` that returns the breaking rows, parsed as one SELECT before it runs) or a reference query (EXCEPT ALL both ways) can make it "incorrect" (`broken`).
+- Edited base tables (`Options.data`) replace generated ones with the same columns; edge cases apply on top. `shrink` removes base rows only while the base passes and the same edge case still breaks it, so the edge case stays the cause.
+- The Markdown report holds rules, names, assertions and row counts, never the query text. The .sql download (`logic/export.ts`) is the user's own test and holds the query.
 - Tests run the real DuckDB-Wasm in Node (`tests/helpers/duckdbNode.ts`, extensions served from a child process). Adding a category: a rule, its detector, and a fires / stays-quiet pair in `tests/sql-edge-cases.test.ts` (a test fails if a rule has none).
 
 ## Backfill Planner (src/tools/backfill-planner)

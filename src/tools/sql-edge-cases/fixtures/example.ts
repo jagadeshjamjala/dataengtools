@@ -1,3 +1,5 @@
+import type { Assertion } from '../logic/assert';
+
 // An invented revenue query with several classic traps, and the tables it reads.
 export const EXAMPLE_SQL = `WITH january AS (
   SELECT * FROM orders
@@ -24,3 +26,9 @@ export const EXAMPLE_DDL = `CREATE TABLE orders (
 );
 CREATE TABLE customers (customer_id INTEGER, region VARCHAR(10));
 CREATE TABLE blocked_customers (customer_id INTEGER);`;
+
+/** What the example query must do: the EU always has a revenue row, and revenue is never NULL. */
+export const EXAMPLE_ASSERTIONS: Assertion[] = [
+  { id: 1, kind: 'row_count', min: 1 },
+  { id: 2, kind: 'not_null', column: 'revenue' },
+];

@@ -1,16 +1,18 @@
 import { describe, expect, test } from 'vitest';
 import { andOr } from '../src/tools/sql-edge-cases/logic/detect';
-import { investigate, readDdl, sameRows, type Investigation } from '../src/tools/sql-edge-cases/logic/investigate';
-import { rng } from '../src/tools/sql-edge-cases/logic/data';
+import { broken, investigate, readDdl, sameRows, shrink, type Investigation, type Options } from '../src/tools/sql-edge-cases/logic/investigate';
+import { problem, type Assertion } from '../src/tools/sql-edge-cases/logic/assert';
+import { toSqlScript } from '../src/tools/sql-edge-cases/logic/export';
+import { clone, parseCell, rng, type Dataset } from '../src/tools/sql-edge-cases/logic/data';
 import { toMarkdown } from '../src/tools/sql-edge-cases/logic/report';
 import { RULES } from '../src/tools/sql-edge-cases/logic/rules';
 import { EXAMPLE_DDL, EXAMPLE_SQL } from '../src/tools/sql-edge-cases/fixtures/example';
-import { nodeDb } from './helpers/duckdbNode';
+import { nodeDb, sql as rawSql } from './helpers/duckdbNode';
 
 // Real DuckDB-Wasm (the build the site ships) parses and runs every query here.
 const TODAY = '2026-12-13';
 type Done = Exclude<Investigation, { error: string }>;
-const inv = async (sql: string, ddl = '') => { const r = await investigate(sql, ddl, 1, TODAY, nodeDb); if ('error' in r) throw new Error(r.error); return r as Done; };
+const inv = async (sql: string, ddl = '', o: Options = {}) => { const r = await investigate(sql, ddl, 1, TODAY, nodeDb, o); if ('error' in r) throw new Error(r.error); return r as Done; };
 const rules = async (sql: string, ddl = '') => (await inv(sql, ddl)).cases.map((c) => c.risk.rule);
 const rowsOf = (r: Done['base']) => ('error' in r ? r.error : r.rows);
 
@@ -161,5 +163,120 @@ describe('details', () => {
     expect(md).not.toContain('SELECT customer_id FROM blocked_customers');
     expect(md).not.toContain("BETWEEN '2026-01-01'");
     expect(md).toContain('SQL-001');
+  });
+});
+
+describe('assertions, reference query, edited tables, shrinking, export (Phase 19)', () => {
+  const NOT_IN = 'SELECT customer_id FROM customers WHERE customer_id NOT IN (SELECT customer_id FROM orders)';
+  const NOT_EXISTS = 'SELECT c.customer_id FROM customers c WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id)';
+  const notIn = (r: Done) => r.cases.find((c) => c.risk.rule === 'SQL-001')!;
+  const failing = (v: { failing?: unknown }) => (v.failing as { rows: unknown[] }).rows.length;
+
+  test('a reference query makes the NOT IN edge case "incorrect"; the base data passes', async () => {
+    const r = await inv(NOT_IN, '', { reference: NOT_EXISTS });
+    expect(broken(r.baseVerdicts)).toBe(false);
+    expect(broken(notIn(r).verdicts)).toBe(true);
+    expect(notIn(r).verdicts![0].failing).toMatchObject({ rows: [['only in the reference', '3'], ['only in the reference', '4']] });
+    expect(broken(r.cases.find((c) => c.risk.rule === 'SQL-014')!.verdicts)).toBe(false); // changed nothing that matters
+  });
+
+  test('without assertions nothing is called incorrect', async () => {
+    const r = await inv(NOT_IN);
+    expect(r.cases.every((c) => !broken(c.verdicts))).toBe(true);
+  });
+
+  test('shrinking keeps only the rows the failure needs: one customer and the NULL order', async () => {
+    const r = await inv(NOT_IN, '', { reference: NOT_EXISTS });
+    const s = await shrink(r, notIn(r), nodeDb);
+    const rows = [...s.data.values()].map((t) => t.rows);
+    expect(rows.flat()).toHaveLength(2); // one customer without orders, and the NULL order the edge case adds
+    expect(rows[1]).toEqual([[null]]);
+    expect(broken(s.verdicts)).toBe(true);
+    expect(s.runs).toBeLessThan(40);
+  });
+
+  test('every assertion kind: holds on the base data, breaks when the data says so', async () => {
+    const q = 'SELECT o.order_id, o.customer_id, o.amount FROM orders o LEFT JOIN customers c ON o.customer_id = c.customer_id';
+    const A: Assertion[] = [
+      { id: 1, kind: 'row_count', min: 1, max: 10 },
+      { id: 2, kind: 'unique', columns: ['order_id'] },
+      { id: 3, kind: 'not_null', column: 'amount' },
+      { id: 4, kind: 'range', column: 'amount', min: '0' },
+      { id: 5, kind: 'relationship', column: 'customer_id', table: 'customers', tableColumn: 'customer_id' },
+      { id: 6, kind: 'aggregate', agg: 'sum', column: 'amount', table: 'orders', tableColumn: 'amount' },
+      { id: 7, kind: 'custom', sql: 'SELECT * FROM result WHERE amount > 1000000' },
+    ];
+    const ddl = 'CREATE TABLE orders (order_id INTEGER, customer_id INTEGER, amount DECIMAL(12,2)); CREATE TABLE customers (customer_id INTEGER);';
+    const ok = await inv(q, ddl, { assertions: A });
+    expect(ok.checks.map((c) => c.error)).toEqual(A.map(() => undefined));
+    expect(ok.baseVerdicts.map((v) => [v.id, failing(v)])).toEqual(A.map((a) => [a.id, 0]));
+    // Break each one with edited tables.
+    const d: Dataset = clone(ok.data);
+    const o = d.get('orders')!.rows;
+    o.push([...o[0]]); // duplicate order_id
+    o[1][2] = null; // NULL amount
+    o[2][2] = -5; // negative
+    o[3][1] = 999; // no such customer
+    const bad = await inv(q, ddl, { assertions: [...A.slice(0, 5), { id: 8, kind: 'row_count', max: 3 }, { id: 9, kind: 'aggregate', agg: 'count', column: 'order_id', value: '4' }], data: d });
+    expect(Object.fromEntries(bad.baseVerdicts.map((v) => [v.id, failing(v)]))).toEqual({ 1: 0, 2: 1, 3: 1, 4: 1, 5: 1, 8: 1, 9: 1 });
+  });
+
+  test('an assertion is SQL the sandbox parses as one SELECT: anything else is not run', async () => {
+    const r = await inv('SELECT 1 AS x', '', { assertions: [
+      { id: 1, kind: 'custom', sql: 'DELETE FROM orders' },
+      { id: 2, kind: 'custom', sql: 'SELECT 1; DROP TABLE x' },
+      { id: 3, kind: 'custom', sql: "SELECT * FROM read_csv('/etc/passwd')" },
+    ] });
+    expect(r.checks[0].error).toMatch(/parse|Only SELECT/);
+    expect(r.checks[1].error).toMatch(/Only SELECT|one SELECT/);
+    expect((await inv('SELECT 1 AS x', '', { assertions: [{ id: 1, kind: 'relationship', column: 'x', table: 'nowhere', tableColumn: 'id' }] })).checks[0].error).toMatch(/table the query reads/);
+    expect(r.baseVerdicts[0].error).toMatch(/disabled by configuration/);
+    expect(broken(r.baseVerdicts)).toBe(false);
+    expect(await investigate('SELECT 1', '', 1, TODAY, nodeDb, { reference: 'DROP TABLE t' })).toEqual({ error: expect.stringMatching(/^Reference query: .*Only SELECT/) });
+  });
+
+  test('shrinking keeps the edge case as the cause (emptying the tables would also give 0 rows)', async () => {
+    const r = await inv(EXAMPLE_SQL, EXAMPLE_DDL, { assertions: [{ id: 1, kind: 'row_count', min: 1 }] });
+    const s = await shrink(r, notIn(r), nodeDb);
+    expect(s.data.get('blocked_customers')!.rows).toContainEqual([null]);
+    expect(s.data.get('orders')!.rows.length).toBeGreaterThan(0);
+    expect(broken(s.verdicts)).toBe(true);
+  });
+
+  test('order is compared only when asked', async () => {
+    const q = 'SELECT order_id FROM orders ORDER BY order_id', ref = 'SELECT order_id FROM orders ORDER BY order_id DESC';
+    expect(broken((await inv(q, '', { reference: ref })).baseVerdicts)).toBe(false);
+    expect(broken((await inv(q, '', { reference: ref, ordered: true })).baseVerdicts)).toBe(true);
+  });
+
+  test('edited cells: NULL, numbers by column type, text kept', async () => {
+    expect(parseCell('null', 'INTEGER')).toBe(null);
+    expect(parseCell(' 12 ', 'INTEGER')).toBe(12);
+    expect(parseCell('12', 'VARCHAR')).toBe('12');
+    expect(parseCell('true', 'BOOLEAN')).toBe(true);
+    expect(parseCell('2026-01-31', 'DATE')).toBe('2026-01-31');
+    const r = await inv(NOT_IN);
+    const d = clone(r.data);
+    d.get('orders')!.rows.push([null]);
+    expect(rowsOf((await inv(NOT_IN, '', { data: d })).base)).toEqual([]);
+    // Edited tables whose columns no longer match the query are replaced by generated ones.
+    d.set('orders', { ...d.get('orders')!, columns: [{ name: 'other', type: 'VARCHAR' }] });
+    expect(rowsOf((await inv(NOT_IN, '', { data: d })).base)).toHaveLength(2);
+    expect(problem({ id: 1, kind: 'range', column: 'nope', min: '1' }, ['x'], d)).toMatch(/not in the result/);
+    expect(problem({ id: 1, kind: 'aggregate', agg: 'sum', column: 'x', value: 'abc' }, ['x'], d)).toMatch(/number/);
+  });
+
+  test('the exported script reproduces the failure in plain DuckDB', async () => {
+    const q = 'SELECT customer_id FROM shop_customers WHERE customer_id NOT IN (SELECT customer_id FROM shop_orders)';
+    const r = await inv(q, '', { reference: 'SELECT c.customer_id FROM shop_customers c WHERE NOT EXISTS (SELECT 1 FROM shop_orders o WHERE o.customer_id = c.customer_id)', assertions: [{ id: 1, kind: 'row_count', min: 1 }] });
+    const script = toSqlScript(r, notIn(r).data!, 'SQL-001');
+    expect(script).toContain('INSERT INTO "shop_orders"');
+    const statements = script.split(/;\n/).map((x) => x.replace(/^(--[^\n]*\n|\n)+/, '').trim()).filter(Boolean);
+    const results = [];
+    for (const st of statements) results.push(await rawSql(st));
+    await rawSql('DROP TABLE shop_customers; DROP TABLE shop_orders');
+    expect(rowsOf(results[results.length - 3])).toEqual([]); // the query: 0 rows
+    expect(rowsOf(results[results.length - 2])).toEqual([['0']]); // row count check breaks
+    expect(rowsOf(results[results.length - 1]).length).toBe(2); // differs from the reference
   });
 });

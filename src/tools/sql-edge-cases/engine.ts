@@ -42,18 +42,29 @@ export function browserDb(base: string): Db {
       const st = await conn.prepare('SELECT json_serialize_sql(?::VARCHAR)::VARCHAR AS j');
       try { return String((await st.query(sql)).toArray()[0].toJSON().j); } finally { await st.close(); }
     },
-    async run(setup, query, teardown): Promise<Result> {
+    async run(setup, queries, teardown): Promise<Result[]> {
       const { conn } = await start(base);
       let timer: ReturnType<typeof setTimeout> | undefined;
       const limit = new Promise<never>((_, fail) => { timer = setTimeout(() => fail(new Error('timeout')), TIME_LIMIT_MS); });
+      limit.catch(() => {}); // handled where raced; avoids an unhandled rejection during setup
+      const one = async (q: string): Promise<Result> => {
+        try {
+          const t = await Promise.race([conn.query(wrap(q)), limit]);
+          const columns = t.schema.fields.map((f) => f.name);
+          return { columns, rows: t.toArray().map((r) => columns.map((c) => { const v = r[c]; return v === null || v === undefined ? null : String(v); })) };
+        } catch (e) {
+          if (message(e) === 'timeout') throw e;
+          return { error: message(e) };
+        }
+      };
       try {
         for (const s of setup) await conn.query(s);
-        const t = await Promise.race([conn.query(wrap(query)), limit]);
-        const columns = t.schema.fields.map((f) => f.name);
-        return { columns, rows: t.toArray().map((r) => columns.map((c) => { const v = r[c]; return v === null || v === undefined ? null : String(v); })) };
+        const out: Result[] = [];
+        for (const q of queries) out.push(await one(q));
+        return out;
       } catch (e) {
-        if (message(e) === 'timeout') { await stop(); return { error: `Stopped after ${TIME_LIMIT_MS / 1000} seconds.` }; }
-        return { error: message(e) };
+        if (message(e) === 'timeout') { await stop(); return queries.map(() => ({ error: `Stopped after ${TIME_LIMIT_MS / 1000} seconds.` })); }
+        return queries.map(() => ({ error: message(e) }));
       } finally {
         clearTimeout(timer);
         if (engine) for (const s of teardown) await conn.query(s).catch(() => {});

@@ -81,7 +81,7 @@ export function generate(m: Model, seed: number, today: string): Dataset {
 
 export const clone = (d: Dataset): Dataset => new Map([...d].map(([k, t]) => [k, { ...t, rows: t.rows.map((r) => [...r]) }]));
 
-const quote = (id: string) => `"${id.replace(/"/g, '""')}"`;
+export const quote = (id: string) => `"${id.replace(/"/g, '""')}"`;
 export const qualified = (t: DataTable) => (t.schema ? `${quote(t.schema)}.${quote(t.name)}` : quote(t.name));
 
 export function literal(v: Value, type: ColType): string {
@@ -90,6 +90,15 @@ export function literal(v: Value, type: ColType): string {
   if (typeof v === 'number') return Number.isFinite(v) ? String(v) : 'NULL';
   const s = `'${v.replace(/'/g, "''")}'`;
   return type === 'DATE' ? `DATE ${s}` : type === 'TIMESTAMP' ? `TIMESTAMP ${s}` : type === 'TIMESTAMPTZ' ? `TIMESTAMPTZ ${s}` : s;
+}
+
+/** A cell the user typed: NULL (exactly, any case) is NULL; numbers in numeric columns and true/false in boolean ones become values; the rest stays text and DuckDB casts it on insert. */
+export function parseCell(text: string, type: ColType): Value {
+  const s = text.trim();
+  if (/^null$/i.test(s)) return null;
+  if (isNumType(type) && /^-?\d+(\.\d+)?(e-?\d+)?$/i.test(s)) return Number(s);
+  if (type === 'BOOLEAN' && /^(true|false)$/i.test(s)) return /^true$/i.test(s);
+  return text;
 }
 
 /** CREATE + INSERT statements for the sandbox (fully quoted names, so any table or column name works). */
