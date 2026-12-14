@@ -79,7 +79,7 @@ resume). Work one phase at a time, commit, then stop for review. The name and UR
 ## Data Masking Studio (src/tools/data-masking)
 - Home section "sharing" (owner: its own moment). Every masked value comes from `logic/keyed.ts`: HMAC-SHA-256(secret, purpose \x1f domain \x1f value) through Web Crypto, so output is deterministic per secret and consistent across files within a mapping domain. The secret and mappings live only in memory (worker + React state); never in config, report, filenames or errors (the worker sends fixed error texts).
 - `logic/methods.ts` holds the methods, their properties (`PROPS`) and the profiles; `logic/plan.ts` suggests a config (domains = column name, `dates` for dates, per file for generic names; relationships from value overlap) and lists `conflicts` with the chosen preservations, which block masking. `logic/mask.ts` masks; `logic/verify.ts` measures (counts only, never values). Files over the row limit are refused, never masked in part; skipped malformed rows fail the row check.
-- `logic/python.ts` must stay byte-for-byte equal to `mask.ts`: `tests/data-masking.test.ts` runs the script with Python 3.12+ (skipped if absent) and compares the files. Change both together.
+- `logic/python.ts` must stay byte-for-byte equal to `mask.ts`: `tests/data-masking.test.ts` runs the script with python3 (3.8+, skipped if absent; checked on 3.11–3.13) and compares the files. Change both together.
 
 ## Backfill Planner (src/tools/backfill-planner)
 - Dates are integers (days since epoch) in `logic/dates.ts`: never Date objects or UTC, so DST can't move them. Only the blackout window uses a time zone (`logic/zone.ts`, Intl only).

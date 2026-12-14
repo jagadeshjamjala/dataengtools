@@ -534,7 +534,7 @@ Phase 20 done when:
 - [x] Mapping domains: equal originals in a domain map alike across files; relationships suggested (≥ 80% of values found in a unique key) and editable
 - [x] Profiles (debugging, development, demo, analytics, maximum redaction, custom); 11 preservations; conflicts listed and masking blocked before processing
 - [x] Verification: rows, NULLs, duplicates, keys, orphans, join counts, types, lengths, distributions, intervals, order, residual sensitivity: preserved / changed / failed / not evaluated
-- [x] Exports: masked CSV/JSON, configuration without the secret, report without values, a Python 3.12 script that writes byte-identical files (tested); fits a 375px phone; no requests
+- [x] Exports: masked CSV/JSON, configuration without the secret, report without values, a Python 3.8+ script (standard library) that writes byte-identical files (tested on 3.11–3.13); fits a 375px phone; no requests
 
 ### Later (not in the MVP)
 Oracle and PostgreSQL as Migration Landmines sources (owner: not now). Optional AI explanation layer (user's own key, findings only), CSV Health Check, Data Quality Rule Generator,

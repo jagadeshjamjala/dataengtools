@@ -1,4 +1,4 @@
-// A standalone Python 3.12+ script (standard library only) that applies the same configuration with the same secret
+// A standalone Python 3.8+ script (standard library only) that applies the same configuration with the same secret
 // and writes the same masked files. The secret is read from the MASK_SECRET environment variable, never written into
 // the script. Checked against the tool's own output on the example (see tests/data-masking.test.ts). Pure.
 import type { Config } from './mask';
@@ -15,15 +15,15 @@ export function pythonScript(config: Config, formats: FileFormat[]): string {
 """Masks files exactly as the DataEngTools Data Masking Studio did, given the same secret.
 
 Usage:  MASK_SECRET='...' python3 mask.py <the ${config.files.length} input file(s), in the order shown when run without them>
-Writes masked_<name> next to each input. Python 3.12+, standard library only.
+Writes masked_<name> next to each input. Python 3.8+, standard library only.
 Pseudonymized, not anonymized: other columns may still identify people.
 """
-import csv, datetime, hashlib, hmac, io, json, math, os, re, sys
+import datetime, hashlib, hmac, json, math, os, re, sys
 
 CONFIG = json.loads(${JSON.stringify(JSON.stringify(cfg))})
 
-if sys.version_info < (3, 12):
-    sys.exit("Python 3.12 or newer is needed (csv.QUOTE_NOTNULL).")
+if sys.version_info < (3, 8):
+    sys.exit("Python 3.8 or newer is needed.")
 SECRET = os.environ.get("MASK_SECRET", "")
 if not SECRET:
     sys.exit("Set MASK_SECRET to the secret used in the browser.")
@@ -68,6 +68,47 @@ def to_fixed(x, decimals):
     return f"{x:.{decimals}f}"
 
 
+def parse_csv(text, delim):
+    # Quote-aware, like the browser: an unquoted empty field is None (NULL), a quoted one is "".
+    rows, row, field, quoted, in_q, i, n = [], [], [], False, False, 0, len(text)
+
+    def end_field():
+        v = "".join(field)
+        row.append(v if quoted or v != "" else None)
+
+    while i < n:
+        ch = text[i]
+        if in_q:
+            if ch == '"' and i + 1 < n and text[i + 1] == '"':
+                field.append('"')
+                i += 2
+                continue
+            if ch == '"':
+                in_q = False
+            else:
+                field.append(ch)
+            i += 1
+            continue
+        if ch == '"' and not field and not quoted:
+            in_q = quoted = True
+        elif ch == delim:
+            end_field()
+            field, quoted = [], False
+        elif ch in "\\r\\n":
+            end_field()
+            rows.append(row)
+            row, field, quoted = [], [], False
+            if ch == "\\r" and i + 1 < n and text[i + 1] == "\\n":
+                i += 1
+        else:
+            field.append(ch)
+        i += 1
+    if field or row or quoted:
+        end_field()
+        rows.append(row)
+    return rows
+
+
 def read(path, f):
     with open(path, encoding="utf-8-sig", newline="") as fh:
         text = fh.read()
@@ -92,7 +133,7 @@ def read(path, f):
                     columns.append(k)
         cell = lambda v: None if v is None else ("true" if v is True else "false" if v is False else str(v))
         return columns, [[cell(r.get(c)) for r in records] for c in columns]
-    rows = list(csv.reader(io.StringIO(text), delimiter=f["delimiter"], quotechar='"', quoting=csv.QUOTE_NOTNULL))
+    rows = parse_csv(text, f["delimiter"])
     rows = [r for r in rows if not all(v is None for v in r)]
     if not rows:
         sys.exit(f"{path}: the file is empty")

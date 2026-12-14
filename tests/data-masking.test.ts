@@ -179,9 +179,9 @@ describe('exports never leak originals or the secret', () => {
   });
 });
 
-// The generated Python script, run on the example, writes the same files as the browser. Needs Python 3.12+;
+// The generated Python script, run on the example, writes the same files as the browser. Needs Python 3.8+;
 // skipped where it isn't installed.
-const python = ['python3.13', 'python3.12', 'python3'].find((p) => { try { return Number(execFileSync(p, ['-c', 'import sys; print(sys.version_info >= (3, 12))']).toString().trim() === 'True'); } catch { return false; } });
+const python = (process.env.MASK_PY ? [process.env.MASK_PY] : ['python3']).find((p) => { try { return Number(execFileSync(p, ['-c', 'import sys; print(sys.version_info >= (3, 8))']).toString().trim() === 'True'); } catch { return false; } });
 describe.skipIf(!python)('reproducible Python', () => {
   test('same masked files as the browser for every method, CSV and JSON', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'mask-'));
