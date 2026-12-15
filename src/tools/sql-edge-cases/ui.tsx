@@ -14,7 +14,7 @@ type Engine = { state: 'loading'; pct: number } | { state: 'ready' } | { state: 
 type Done = Exclude<Investigation, { error: string }>;
 type Mods = { engine: typeof import('./engine'); investigate: typeof import('./logic/investigate') };
 type Inputs = { sql: string; ddl: string; seed: number; reference: string; ordered: boolean; assertions: Assertion[]; data: Dataset | null; files: Dataset | null };
-type FileNote = { file: string; table: string; rows: number; total: number };
+type FileNote = { file: string; table: string; rows: number; total: number; text: string[] };
 const MAX_BYTES = 50 * 1024 * 1024;
 type Ctx = { mods: Mods; r: Done };
 
@@ -61,7 +61,7 @@ export default function SqlEdgeCases({ initialInput }: ToolUIProps) {
   // Your files as tables (CSV or JSON): they replace the made-up table of the same name.
   const takeFiles = async (list: ArrayLike<File>) => {
     setFileError('');
-    const [{ loadText }, { fileTable }] = await Promise.all([import('../data-quality/logic/load'), import('./logic/files')]);
+    const [{ loadText }, { fileTable, textColumnNotes }] = await Promise.all([import('../data-quality/logic/load'), import('./logic/files')]);
     const files: Dataset = new Map(inp.files ?? []);
     const notes = fileNotes.filter((n) => ![...Array.from(list)].some((f) => f.name === n.file));
     for (const f of Array.from(list)) {
@@ -70,7 +70,7 @@ export default function SqlEdgeCases({ initialInput }: ToolUIProps) {
         const l = loadText(await f.text(), f.name);
         const t = fileTable(l.table, f.name);
         files.set(t.key, t);
-        notes.push({ file: f.name, table: t.name, rows: t.rows.length, total: l.totalRows });
+        notes.push({ file: f.name, table: t.name, rows: t.rows.length, total: l.totalRows, text: textColumnNotes(l.table, t) });
       } catch {
         setFileError(`${f.name}: couldn't read it as CSV or JSON.`);
       }
@@ -125,6 +125,9 @@ export default function SqlEdgeCases({ initialInput }: ToolUIProps) {
       {fileError && <p role="alert">✕ {fileError}</p>}
       {fileNotes.length > 0 && (
         <p className="muted">Tables from your files (they replace the made-up tables of the same name; edge cases are applied on top): {fileNotes.map((n) => `${n.table} from ${n.file} (${n.rows < n.total ? `first ${n.rows.toLocaleString('en-US')} of ${n.total.toLocaleString('en-US')}` : n.rows.toLocaleString('en-US')} rows)`).join('; ')}.</p>
+      )}
+      {fileNotes.some((n) => n.text.length > 0) && (
+        <ul className="muted" aria-label="Columns read as text">{fileNotes.flatMap((n) => n.text.map((t) => <li key={n.table + t}>{n.table}.{t}</li>))}</ul>
       )}
       <details className="lm-ddl" open={!!inp.ddl}>
         <summary>Table definitions (optional: CREATE TABLE statements set the column types)</summary>

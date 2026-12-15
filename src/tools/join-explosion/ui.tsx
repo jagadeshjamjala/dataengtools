@@ -4,7 +4,7 @@ import type { Pair, Table } from '../mismatch/logic/types';
 import { toCsv } from '../mismatch/fixtures/pairs';
 import { analyzeJoin, RELATIONSHIP, type JoinReport, type JoinType } from './logic/analyze';
 import { sentences, toMarkdown } from './logic/sentences';
-import { formatNumber as money } from '../mismatch/logic/profile';
+import { groupDigits } from './logic/decimal';
 import { joinSql, validateSql } from './logic/sql';
 import { examplePair } from './fixtures/joins';
 import { isNum } from '../mismatch/logic/parse';
@@ -215,10 +215,10 @@ function ReportView({ r, left, right }: { r: JoinReport; left: string; right: st
         <table className="bp-table">
           <caption className="muted">SUM({r.measure.column}), exactly</caption>
           <tbody>
-            <tr><th scope="row">Before the join</th><td className="num">{money(r.measure.before, r.measure.scale)}</td></tr>
-            <tr><th scope="row">Added by duplicate keys</th><td className="num">{money(r.measure.fromDuplicates, r.measure.scale)}</td></tr>
-            <tr><th scope="row">Lost with unmatched rows</th><td className="num">{money(r.measure.fromUnmatched, r.measure.scale)}</td></tr>
-            <tr><th scope="row">After the join</th><td className="num"><strong>{money(r.measure.after, r.measure.scale)}</strong></td></tr>
+            <tr><th scope="row">Before the join</th><td className="num">{groupDigits(r.measure.before)}</td></tr>
+            <tr><th scope="row">Added by duplicate keys</th><td className="num">{groupDigits(r.measure.fromDuplicates)}</td></tr>
+            <tr><th scope="row">Lost with unmatched rows</th><td className="num">{groupDigits(r.measure.fromUnmatched)}</td></tr>
+            <tr><th scope="row">After the join</th><td className="num"><strong>{groupDigits(r.measure.after)}</strong></td></tr>
           </tbody>
         </table>
       )}

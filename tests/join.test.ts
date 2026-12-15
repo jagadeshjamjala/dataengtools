@@ -11,7 +11,7 @@ describe('relationship types', () => {
     expect(analyzeJoin(a.left, a.right, [['customer_id', 'customer_id']], 'inner')).toMatchObject({ relationship: '1:1', rows: { left: 3, after: 3 }, fanOut: { keys: 0, extra: 0 } });
     const b = manyToOne();
     expect(analyzeJoin(b.left, b.right, [['customer_id', 'customer_id']], 'inner', 'revenue')).toMatchObject({
-      relationship: 'N:1', rows: { left: 4, after: 4 }, fanOut: { extra: 0 }, measure: { before: 40, after: 40 },
+      relationship: 'N:1', rows: { left: 4, after: 4 }, fanOut: { extra: 0 }, measure: { before: '40.00', after: '40.00' },
     });
   });
   it('1:N repeats a left row once per right match', () => {
@@ -32,6 +32,20 @@ describe('relationship types', () => {
   });
 });
 
+describe('measure sums are exact', () => {
+  it('past 2^53 and at 0.1 + 0.2, the parts add up', () => {
+    const left = table('o.csv', ['k', 'q'], [['1', '999999999999999999999'], ['1', '2'], ['2', '0.1'], [null, '0.2'], ['3', '1e3']]);
+    const right = table('c.csv', ['k'], [['1'], ['1'], ['2']]);
+    const r = analyzeJoin(left, right, [['k', 'k']], 'inner', 'q');
+    expect(r.measure).toEqual({ column: 'q', scale: 1, before: '1000000000000000001001.3', fromDuplicates: '1000000000000000000001.0', fromUnmatched: '-1000.2', after: '2000000000000000000002.1' });
+    expect(sentences(r).find((x) => x.startsWith('SUM'))).toBe('SUM(q): 1,000,000,000,000,000,001,001.3 before the join, 2,000,000,000,000,000,000,002.1 after (+999,999,999,999,999,999,000.8, +100.0%): +1,000,000,000,000,000,000,001.0 from duplicate keys, −1,000.2 from rows the INNER JOIN drops.');
+  });
+  it('hostile exponents count as not numbers instead of building huge numbers', () => {
+    const r = analyzeJoin(table('o.csv', ['k', 'q'], [['1', '1e999999'], ['1', '5']]), table('c.csv', ['k'], [['1']]), [['k', 'k']], 'inner', 'q');
+    expect(r.measure!.before).toBe('5');
+  });
+});
+
 describe('inflated revenue (the example)', () => {
   const { left, right } = inflatedRevenue();
   const keys: [string, string][] = [['customer_id', 'customer_id']];
@@ -41,12 +55,12 @@ describe('inflated revenue (the example)', () => {
     expect(r.relationship).toBe('N:M');
     expect(r.fanOut).toMatchObject({ keys: 4, extra: 25, maxRows: 3 });
     expect(r.fanOut.top[0]).toEqual({ key: ['4'], leftRows: 5, rightRows: 3, extra: 10 });
-    expect(r.measure).toEqual({ column: 'revenue', scale: 2, before: 2500, after: 3100, fromDuplicates: 625, fromUnmatched: -25 });
+    expect(r.measure).toEqual({ column: 'revenue', scale: 2, before: '2500.00', after: '3100.00', fromDuplicates: '625.00', fromUnmatched: '-25.00' });
     expect(r.unmatched).toMatchObject({ leftRows: 1, leftNullKey: 1 });
   });
   it('a LEFT JOIN keeps the NULL-key order', () => {
     const r = analyzeJoin(left, right, keys, 'left', 'revenue');
-    expect([r.rows.after, r.measure!.after, r.measure!.fromUnmatched]).toEqual([125, 3125, 0]);
+    expect([r.rows.after, r.measure!.after, r.measure!.fromUnmatched]).toEqual([125, '3125.00', '0.00']);
   });
   it('names the columns that make the right table finer than the key', () => {
     expect(analyzeJoin(left, right, keys, 'inner').grain).toEqual({ kind: 'varies', keys: 4, columns: [{ name: 'is_current', keys: 4 }, { name: 'valid_from', keys: 4 }] });

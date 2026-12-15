@@ -1,6 +1,6 @@
 // Join Explosion Detective: what a join does to row counts and totals, computed exactly from both tables. Pure.
 import type { Cell, Pair, Table } from '../../mismatch/logic/types';
-import { isNum, scaleOf } from '../../mismatch/logic/parse';
+import { decimalsOf, fromUnits, toUnits } from './decimal';
 
 export type JoinType = 'inner' | 'left';
 export type Relationship = '1:1' | '1:N' | 'N:1' | 'N:M';
@@ -8,7 +8,8 @@ export type FanKey = { key: string[]; leftRows: number; rightRows: number; extra
 export type Grain =
   | { kind: 'exact-duplicates'; keys: number }
   | { kind: 'varies'; columns: { name: string; keys: number }[]; keys: number };
-export type Measure = { column: string; scale: number; before: number; after: number; fromDuplicates: number; fromUnmatched: number };
+/** Exact decimal strings ("-1234.50"), summed without rounding; non-numbers count as 0. */
+export type Measure = { column: string; scale: number; before: string; after: string; fromDuplicates: string; fromUnmatched: string };
 export type JoinReport = {
   join: JoinType;
   rows: { left: number; right: number; after: number };
@@ -24,7 +25,6 @@ export type JoinReport = {
 
 const SEP = '\u0001';
 const TOP = 10;
-const num = (v: Cell) => (v !== null && isNum(v) ? Number(v) : 0);
 const norm = (v: string) => { const t = v.trim().toUpperCase(); return /^\d+$/.test(t) ? t.replace(/^0+(?=\d)/, '') : t; };
 
 /** Rows per key. Keys with a NULL part are kept apart: in SQL they never match. */
@@ -67,19 +67,21 @@ export function analyzeJoin(left: Table, right: Table, keys: Pair[], join: JoinT
   if (!keys.length) throw new Error('Pick at least one join key.');
   const L = index(left, keys.map((k) => k[0]));
   const R = index(right, keys.map((k) => k[1]));
-  const m = measure ? left.data[left.columns.indexOf(measure)] : null;
+  const col = measure ? left.data[left.columns.indexOf(measure)] : null;
+  const scale = col ? col.reduce((s: number, v) => (v === null ? s : Math.max(s, decimalsOf(v))), 0) : 0;
+  const m = col?.map((v) => (v === null ? 0n : toUnits(v, scale) ?? 0n)) ?? null;
 
   let after = 0, extra = 0, fanKeys = 0, maxRows = 0, leftDup = 0, unmatchedLeft = 0;
-  let mBefore = 0, mDup = 0, mUnmatched = 0;
+  let mBefore = 0n, mDup = 0n, mUnmatched = 0n;
   const fans: FanKey[] = [];
   const dupRowsMatched: number[][] = [];
   const unmatchedKeys: string[] = [];
-  if (m) for (const v of m) mBefore += num(v);
+  if (m) for (const v of m) mBefore += v;
 
   for (const [k, lr] of L.byKey) {
     const rr = R.byKey.get(k);
     const nR = rr?.length ?? 0;
-    const sum = m ? lr.reduce((s, r) => s + num(m[r]), 0) : 0;
+    const sum = m ? lr.reduce((s, r) => s + m[r], 0n) : 0n;
     if (!nR) {
       unmatchedLeft += lr.length;
       unmatchedKeys.push(k);
@@ -93,7 +95,7 @@ export function analyzeJoin(left: Table, right: Table, keys: Pair[], join: JoinT
       fanKeys++;
       extra += lr.length * (nR - 1);
       maxRows = Math.max(maxRows, nR);
-      mDup += sum * (nR - 1);
+      mDup += sum * BigInt(nR - 1);
       dupRowsMatched.push(rr!);
       fans.push({ key: k.split(SEP), leftRows: lr.length, rightRows: nR, extra: lr.length * (nR - 1) });
     }
@@ -102,7 +104,7 @@ export function analyzeJoin(left: Table, right: Table, keys: Pair[], join: JoinT
   if (join === 'left') after += L.nullKey;
   else if (m && L.nullKey) {
     const keyIdx = keys.map((k) => left.columns.indexOf(k[0]));
-    for (let r = 0; r < left.rows; r++) if (keyIdx.some((i) => left.data[i][r] === null)) mUnmatched -= num(m[r]);
+    for (let r = 0; r < left.rows; r++) if (keyIdx.some((i) => left.data[i][r] === null)) mUnmatched -= m[r];
   }
 
   let rightUnmatchedKeys = 0, rightUnmatchedRows = 0;
@@ -115,7 +117,6 @@ export function analyzeJoin(left: Table, right: Table, keys: Pair[], join: JoinT
   const leftUnique = leftDup === 0;
   const relationship: Relationship = leftUnique ? (rightUnique ? '1:1' : '1:N') : rightUnique ? 'N:1' : 'N:M';
 
-  const scale = m ? Math.min(6, Math.max(0, ...m.slice(0, 1000).filter((v): v is string => v !== null && isNum(v)).map(scaleOf))) : 0;
   return {
     join,
     rows: { left: left.rows, right: right.rows, after },
@@ -124,7 +125,7 @@ export function analyzeJoin(left: Table, right: Table, keys: Pair[], join: JoinT
     leftDuplicateKeys: leftDup,
     grain: grainOf(right, dupRowsMatched, keys.map((k) => k[1])),
     unmatched: { leftRows: unmatchedLeft + L.nullKey, leftNullKey: L.nullKey, rightKeys: rightUnmatchedKeys, rightRows: rightUnmatchedRows, fixableByNormalizing: fixable },
-    measure: m ? { column: measure!, scale, before: mBefore, after: mBefore + mDup + mUnmatched, fromDuplicates: mDup, fromUnmatched: mUnmatched } : null,
+    measure: m ? { column: measure!, scale, before: fromUnits(mBefore, scale), after: fromUnits(mBefore + mDup + mUnmatched, scale), fromDuplicates: fromUnits(mDup, scale), fromUnmatched: fromUnits(mUnmatched, scale) } : null,
   };
 }
 

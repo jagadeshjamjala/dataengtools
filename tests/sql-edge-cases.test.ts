@@ -4,7 +4,7 @@ import { andOr } from '../src/tools/sql-edge-cases/logic/detect';
 import { broken, investigate, readDdl, sameRows, shrink, type Investigation, type Options } from '../src/tools/sql-edge-cases/logic/investigate';
 import { problem, type Assertion } from '../src/tools/sql-edge-cases/logic/assert';
 import { toSqlScript } from '../src/tools/sql-edge-cases/logic/export';
-import { fileTable, MAX_FILE_ROWS, tableName } from '../src/tools/sql-edge-cases/logic/files';
+import { fileTable, MAX_FILE_ROWS, tableName, textColumnNotes } from '../src/tools/sql-edge-cases/logic/files';
 import { loadText } from '../src/tools/data-quality/logic/load';
 import { clone, parseCell, rng, type Dataset } from '../src/tools/sql-edge-cases/logic/data';
 import { toJson, toMarkdown } from '../src/tools/sql-edge-cases/logic/report';
@@ -293,6 +293,14 @@ describe('your files as tables (workspace hand-over)', () => {
     const t = fileTable(loadText('id,amount,day,ts,ok,note\n1,2.5,2026-01-01,2026-01-01 10:00:00,true,a\n2,,2026-01-02,2026-01-02 11:00:00,false,\n', 'x.csv').table, 'x.csv');
     expect(t.columns.map((c) => c.type)).toEqual(['BIGINT', 'DOUBLE', 'DATE', 'TIMESTAMP', 'BOOLEAN', 'VARCHAR']);
     expect(t.rows[1]).toEqual([2, null, '2026-01-02', '2026-01-02 11:00:00', false, null]);
+    const odd = loadText('qty,day,"my col"\n1,2026-01-01,1\n2,2026-02-30,2\ntwo,2026-01-03,3\n4,2026-01-04,4\n5,2026-01-05,5\n6,2026-01-06,x\n', 'odd.csv').table;
+    const ot = fileTable(odd, 'odd.csv');
+    expect(ot.columns.map((c) => c.type)).toEqual(['VARCHAR', 'VARCHAR', 'VARCHAR']); // 2026-02-30 is not a DATE
+    expect(textColumnNotes(odd, ot)).toEqual([
+      'qty is text, not BIGINT: 1 of 6 values doesn\'t fit, first "two". Use TRY_CAST(qty AS BIGINT): values that can\'t be cast become NULL.',
+      'day is text, not DATE: 1 of 6 values doesn\'t fit, first "2026-02-30". Use TRY_CAST(day AS DATE): values that can\'t be cast become NULL.',
+      'my col is text, not BIGINT: 1 of 6 values doesn\'t fit, first "x". Use TRY_CAST("my col" AS BIGINT): values that can\'t be cast become NULL.',
+    ]);
     const big = fileTable(loadText('id\n' + Array.from({ length: MAX_FILE_ROWS + 5 }, (_, i) => i).join('\n'), 'big.csv').table, 'big.csv');
     expect(big.rows).toHaveLength(MAX_FILE_ROWS);
   });

@@ -546,6 +546,7 @@ Phase 21 done when:
 - [x] Release checklist: axe-core WCAG 2.1 A/AA on every sitemap page and every tool after its example, light and dark (fixed: scrollable code blocks are focusable); empty and binary (NUL-byte) files get a message in every file tool; no request carries file content (tested)
 - [x] (Phase 21b, 2026-12-14) Shared findings: `src/lib/findings.ts` holds the spec's `InvestigationFinding`; CSV Autopsy, Schema Drift, Data Quality, SQL Edge Cases and Data Masking each have `toFindings` and a "Findings (JSON)" download in that shape (`format: dataengtools.findings/1`, the tool's own summary alongside). `possibleCauses` / `potentialImpact` stay empty: the tools explain both together in `description`, and splitting them would be guesswork. No `preventionCode` yet. Every file is checked for the shape and for no cell values (tested)
 - [x] (Phase 21b) Known-limitations page `/limits/` (footer link, sitemap, axe-checked)
+- [x] (2026-12-14, tested with the owner's bad_orders.csv) Join Explosion sums the measure exactly (BigInt; a 21-digit value no longer hides the parts); SQL Edge Cases says which file column became text and why, and no longer types an impossible date (2026-02-30) as DATE
 
 ### Later (not in the MVP)
 Oracle and PostgreSQL as Migration Landmines sources (owner: not now). Optional AI explanation layer (user's own key, findings only), CSV Health Check, Data Quality Rule Generator,

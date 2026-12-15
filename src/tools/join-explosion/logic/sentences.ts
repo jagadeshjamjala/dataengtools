@@ -1,8 +1,8 @@
 import { RELATIONSHIP, type JoinReport } from './analyze';
-import { formatNumber as money } from '../../mismatch/logic/profile';
+import { fromUnits, groupDigits, toUnits } from './decimal';
 
 const n = (x: number) => x.toLocaleString('en-US');
-const signed = (x: number, scale: number) => `${x >= 0 ? '+' : '−'}${money(Math.abs(x), scale)}`;
+const signed = (x: string) => (x.startsWith('-') ? `−${groupDigits(x.slice(1))}` : `+${groupDigits(x)}`);
 const pct = (x: number, of: number) => (of ? `${x >= 0 ? '+' : '−'}${Math.abs((x / of) * 100).toFixed(1)}%` : 'n/a');
 
 /** The findings as plain sentences, most important first. Counts and column names only, never row values. */
@@ -21,9 +21,10 @@ export function sentences(r: JoinReport, leftName = 'the left table', rightName 
   }
   if (r.measure) {
     const x = r.measure;
-    const delta = x.after - x.before;
-    const parts = [x.fromDuplicates && `${signed(x.fromDuplicates, x.scale)} from duplicate keys`, x.fromUnmatched && `${signed(x.fromUnmatched, x.scale)} from rows the INNER JOIN drops`].filter(Boolean);
-    out.push(`SUM(${x.column}): ${money(x.before, x.scale)} before the join, ${money(x.after, x.scale)} after (${signed(delta, x.scale)}, ${pct(delta, x.before)})${parts.length ? `: ${parts.join(', ')}` : ''}.`);
+    const delta = fromUnits(toUnits(x.after, x.scale)! - toUnits(x.before, x.scale)!, x.scale);
+    const zero = (v: string) => toUnits(v, x.scale) === 0n;
+    const parts = [!zero(x.fromDuplicates) && `${signed(x.fromDuplicates)} from duplicate keys`, !zero(x.fromUnmatched) && `${signed(x.fromUnmatched)} from rows the INNER JOIN drops`].filter(Boolean);
+    out.push(`SUM(${x.column}): ${groupDigits(x.before)} before the join, ${groupDigits(x.after)} after (${signed(delta)}, ${pct(Number(delta), Number(x.before))})${parts.length ? `: ${parts.join(', ')}` : ''}.`);
   }
   if (r.unmatched.leftRows) {
     const nulls = r.unmatched.leftNullKey ? ` (${n(r.unmatched.leftNullKey)} with a NULL key, which never matches)` : '';

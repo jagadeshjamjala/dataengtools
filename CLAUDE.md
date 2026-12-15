@@ -37,7 +37,7 @@ resume). Work one phase at a time, commit, then stop for review. The name and UR
 - Lab ↔ Radar links live only in `registry.ts` (`related` on a tool, with a `why`); profile pages derive "Try it in the Lab" from it. Every live Lab tool needs 2+ related profiles and every problem chip 1+ profile (tested).
 
 ## Join Explosion Detective (src/tools/join-explosion)
-- `logic/analyze.ts` is pure and exact: rows after = Σ left×right per key; NULL keys never match (kept by LEFT, dropped by INNER). Relationship is judged on keys that actually match. Measure is from the left table: after = before + duplicates + (INNER) unmatched.
+- `logic/analyze.ts` is pure and exact: rows after = Σ left×right per key; NULL keys never match (kept by LEFT, dropped by INNER). Relationship is judged on keys that actually match. Measure is from the left table: after = before + duplicates + (INNER) unmatched, summed exactly in BigInt units (`logic/decimal.ts`) and returned as decimal strings; non-numbers and exponents past ±40 count as 0.
 - Reuses the mismatch tool's engine (`../mismatch/engine`), types and fixtures helpers; no worker (analysis is a single hash pass).
 
 ## Pipeline Error Translator (src/tools/error-translator)
@@ -77,6 +77,7 @@ resume). Work one phase at a time, commit, then stop for review. The name and UR
 - A changed result is "changed", never "wrong". Only `logic/assert.ts` assertions (each a SELECT over the CTE `result` that returns the breaking rows, parsed as one SELECT before it runs) or a reference query (EXCEPT ALL both ways) can make it "incorrect" (`broken`).
 - Edited base tables (`Options.data`) replace generated ones with the same columns; edge cases apply on top. `shrink` removes base rows only while the base passes and the same edge case still breaks it, so the edge case stays the cause.
 - The Markdown report holds rules, names, assertions and row counts, never the query text. The .sql download (`logic/export.ts`) is the user's own test and holds the query.
+- Files as tables (`logic/files.ts`): a column is typed only when every value fits (DATE/TIMESTAMP must be real days); otherwise VARCHAR, and `textColumnNotes` names the type it nearly had, the count and the first blocking value (on screen only).
 - Tests run the real DuckDB-Wasm in Node (`tests/helpers/duckdbNode.ts`, extensions served from a child process). Adding a category: a rule, its detector, and a fires / stays-quiet pair in `tests/sql-edge-cases.test.ts` (a test fails if a rule has none).
 
 ## Data Masking Studio (src/tools/data-masking)
