@@ -20,20 +20,19 @@ export default function RadarDirectory({ profiles, base, today }: Props) {
 
   return (
     <div className="rd" data-ready={ready || undefined}>
-      <fieldset className="rd-problems">
-        <legend>I want to…</legend>
-        {(Object.entries(problems) as [Problem, string][]).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            className="chip"
-            aria-pressed={f.problem === id}
-            onClick={() => setF({ ...f, problem: f.problem === id ? undefined : id })}
-          >
-            {label}
-          </button>
-        ))}
-      </fieldset>
+      <div className="rd-controls rd-want">
+        <label>
+          I want to…
+          <select value={f.problem ?? ''} onChange={(e) => setF({ ...f, problem: (e.target.value || undefined) as Problem | undefined })}>
+            <option value="">Anything</option>
+            {(Object.entries(problems) as [Problem, string][]).map(([id, label]) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
       <div className="rd-controls" role="search">
         <label>
           Search

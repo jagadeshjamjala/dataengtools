@@ -36,17 +36,14 @@ test('a profile shows when not to choose it, its real license and when it was ch
   await expect(page.getByRole('link', { name: 'Radar', exact: true })).toHaveAttribute('aria-current', 'page');
 });
 
-test('"I want to…" chips filter by problem and can be turned off', async ({ page }) => {
+test('"I want to…" dropdown filters by problem and can be reset', async ({ page }) => {
   await page.goto('radar/');
   await page.locator('.rd[data-ready]').waitFor();
-  const chip = page.getByRole('button', { name: 'Compare two datasets' });
-  await chip.focus();
-  await page.keyboard.press('Enter');
-  await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  const pick = page.getByLabel('I want to…');
+  await pick.selectOption({ label: 'Compare two datasets' });
   await expect(page.getByText('3 of 27 tools')).toBeVisible();
   await expect(page.getByRole('link', { name: 'DataComPy' })).toBeVisible();
-  await page.keyboard.press('Space');
-  await expect(chip).toHaveAttribute('aria-pressed', 'false');
+  await pick.selectOption({ label: 'Anything' });
   await expect(page.getByText('27 of 27 tools')).toBeVisible();
 });
 

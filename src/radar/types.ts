@@ -11,7 +11,7 @@ export const categories = {
   utilities: 'Developer utilities',
 } as const;
 
-// "I want to solve…" choices, shown as chips on /radar/. Every one must have at least one profile (tested).
+// "I want to solve…" choices, shown as the "I want to…" dropdown on /radar/ (chips in the Stack Builder). Every one must have at least one profile (tested).
 export const problems = {
   'load-api': 'Load data from an API',
   'load-database': 'Copy data out of a database',
