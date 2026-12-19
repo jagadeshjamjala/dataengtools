@@ -4,7 +4,7 @@ export type Tool = {
   id: string;
   name: string;
   oneLiner: string; // the problem, in the user's words
-  sample?: string; // a true example of what the tool shows, for the home page card
+  sample?: string; // a true example of what the tool shows; not shown on the cards (owner, 2026-12-19), kept to bring back
   moment: Moment;
   keywords: string[]; // for search
   status: 'live' | 'soon';

@@ -274,4 +274,3 @@ main:has(> .home) { max-width: 80rem; }
 .trow p { margin: 0; font-size: 0.9rem; }
 .trow .star { z-index: 1; color: var(--ink); }
 .trow.soon h3 { color: var(--muted); }
-.sample { display: block; margin-top: 0.4rem; font-size: 0.8rem; line-height: 1.4; color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; }

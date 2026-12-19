@@ -41,7 +41,6 @@ function ToolRow({ t, url, favorite, onStar }: { t: Tool; url: string | null; fa
           {t.href && url && <span className="badge">External</span>}
         </h3>
         <p className="muted">{t.oneLiner}</p>
-        {t.sample && <code className="sample">{t.sample}</code>}
       </div>
       {url && (
         <button type="button" className="star" aria-pressed={favorite} aria-label={`Favorite ${t.name}`} onClick={onStar}>
