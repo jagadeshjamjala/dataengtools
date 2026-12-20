@@ -200,6 +200,18 @@ export const tools: Tool[] = [
     ],
   },
   {
+    id: 'incident-update',
+    name: 'Incident Update Writer',
+    oneLiner: 'Write the incident update stakeholders actually need, in two minutes.',
+    moment: 'failing',
+    keywords: ['incident', 'outage', 'status update', 'stakeholders', 'communication', 'slack', 'email', 'postmortem', 'sev1', 'sev2', 'data incident', 'stale data', 'eta'],
+    status: 'live',
+    related: [
+      { id: 'datahub', why: "Lineage shows which dashboards and reports read the broken table, so \"What's affected\" is complete." },
+      { id: 'great-expectations', why: 'Freshness and volume checks that catch the next incident before a stakeholder does.' },
+    ],
+  },
+  {
     id: 'sql-flow-diagram',
     name: 'SQL Flow Diagram',
     oneLiner: 'See how a long query with CTEs fits together.',

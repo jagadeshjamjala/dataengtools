@@ -98,6 +98,12 @@ resume). Work one phase at a time, commit, then stop for review. The name and UR
 - Fixtures are written by `scripts/parquet-fixtures.py` (pyarrow, run from a throwaway venv; the files and `fixtures/example.ts` are committed). Adding a finding: its logic in `findings()`, and a fires / stays-quiet pair in `CASES` in `tests/parquet-inspector.test.ts` (a test fails if a finding has none). The DuckDB DDL is run in DuckDB in tests.
 - No sample rows: reading rows would load the 35 MB engine after a file is dropped (the brief made it optional).
 
+## Incident Update Writer (src/tools/incident-update)
+- No AI, templates and rules: `logic/render.ts` builds one update per audience (leadership, business, engineering) as labelled lines and formats it per channel (Slack mrkdwn with &, <, > escaped; email with subject; plain). `problems()` in `logic/incident.ts` blocks output: no "next update" unless Resolved; Resolved needs what was corrected, the range now correct and whether to rerun/refresh. With no ETA it only says "Next update by".
+- Times are wall-clock datetime-local values in the incident's zone, through the Backfill Planner's Intl-only `zone.ts`; `formatTime` always shows the zone and UTC (DST fixture: 2026-03-08 America/New_York).
+- `logic/checks.ts`: jargon (leadership and business only, whole words) and blame (every audience), only on fields that audience's update shows. Hints, never blocking.
+- State is user content: never stored. `logic/file.ts` downloads/opens `dataengtools.incident/1` JSON; opening validates every field and size (trust boundary). Round trip is tested lossless.
+
 ## Backfill Planner (src/tools/backfill-planner)
 - Dates are integers (days since epoch) in `logic/dates.ts`: never Date objects or UTC, so DST can't move them. Only the blackout window uses a time zone (`logic/zone.ts`, Intl only).
 - Command syntax and end-date inclusivity are checked against the docs linked in `logic/plan.ts`. Airflow 2 and dbt don't document end inclusivity: the UI says what is assumed.

@@ -602,6 +602,19 @@ the tool can't know which columns are filtered on; PQ02 needs 2+ row groups (one
 - State never stored; download/open `.json` round trip, validated on open (trust boundary).
 - Slack paste check is manual (noted in the commit).
 
+Phase 24 done when (2026-12-20):
+- [x] Snapshot tests: each status × audience × channel (36) for one fixture incident, plus the brief's Slack example word for word
+- [x] Missing "next update" blocks output for every status but Resolved, with a clear message
+- [x] Times across the DST change (2026-03-08, America/New_York): 1:30 AM EST (06:30 UTC), 1:00 PM EDT (17:00 UTC); every time shows its zone and UTC
+- [x] Jargon and blame checks: fires and must-not-fire tests ("partition" in an engineering update is fine; never inside other words)
+- [ ] Slack output pasted into Slack: NOT checked by hand yet. Formatting follows Slack's mrkdwn rules, with &, < and > escaped
+- [x] Download JSON → open → the same form and the same update (unit round trip and e2e)
+Also: Resolved requires what was corrected, the data now correct, and whether anyone must rerun/refresh; blameless postmortem outline.
+
+After all three (2026-12-20): README lists every Lab tool (six from earlier phases were missing); share images for the three
+pages; /limits/ and CLAUDE.md sections for each; home "counts" come from the registry (nothing hard-coded). Nothing new
+learned about DuckDB-Wasm: Parquet Inspector reads footers without it.
+
 ### After all three
 Home counts, README list, share images (`pnpm og`), `/limits/`, a CLAUDE.md section per tool, 2+ Radar `related` profiles per
 tool (tested), axe checks, and what was learned about Parquet loading.

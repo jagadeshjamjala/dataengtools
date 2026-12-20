@@ -294,3 +294,12 @@ main:has(> .home) { max-width: 80rem; }
 .pq-rgs li { margin: 0.4rem 0; }
 .pq-bar { display: block; height: 0.6rem; background: var(--line); border-radius: 3px; max-width: 24rem; margin-top: 0.2rem; }
 .pq-bar span { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+
+/* Incident Update Writer */
+.iu-tags { list-style: none; padding: 0; margin: 0.25rem 0; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.iu-tags .tag { white-space: normal; overflow-wrap: anywhere; }
+.iu-hint { display: block; font-size: 0.8rem; }
+.iu-timeline { padding-left: 1.5rem; overflow-wrap: anywhere; }
+.iu-out { white-space: pre-wrap; overflow-wrap: anywhere; }
+.se-grow { flex: 1 1 14rem; }
+.se-grow input { max-width: none; width: 100%; }

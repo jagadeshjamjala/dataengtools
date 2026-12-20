@@ -1,0 +1,472 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`every status × audience × channel > identified / business / email 1`] = `
+"[SEV2] Sales dashboard shows yesterday's numbers
+Status: Identified
+What's affected: Daily Sales dashboard and Regional Revenue report
+Who's affected: Sales leadership and Finance
+Data affected: orders from Mar 7 onward
+What to do: Don't rely on them for current numbers until this is fixed. Use the Finance extract from 9:00 AM instead.
+Cause: A delayed source file from the order system.
+Next update: by Mar 8, 1:00 PM EDT (17:00 UTC)"
+`;
+
+exports[`every status × audience × channel > identified / business / plain 1`] = `
+"[SEV2] Sales dashboard shows yesterday's numbers
+Status: Identified
+What's affected: Daily Sales dashboard and Regional Revenue report
+Who's affected: Sales leadership and Finance
+Data affected: orders from Mar 7 onward
+What to do: Don't rely on them for current numbers until this is fixed. Use the Finance extract from 9:00 AM instead.
+Cause: A delayed source file from the order system.
+Next update: by Mar 8, 1:00 PM EDT (17:00 UTC)"
+`;
+
+exports[`every status × audience × channel > identified / business / slack 1`] = `
+"*[SEV2] Sales dashboard shows yesterday's numbers*
+*Status:* Identified
+*What's affected:* Daily Sales dashboard and Regional Revenue report
+*Who's affected:* Sales leadership and Finance
+*Data affected:* orders from Mar 7 onward
+*What to do:* Don't rely on them for current numbers until this is fixed. Use the Finance extract from 9:00 AM instead.
+*Cause:* A delayed source file from the order system.
+*Next update:* by Mar 8, 1:00 PM EDT (17:00 UTC)"
+`;
+
+exports[`every status × audience × channel > identified / engineering / email 1`] = `
+"[SEV2] Sales dashboard shows yesterday's numbers
+Status: Identified
+Severity: SEV2: Important reports wrong or late; fix today.
+What's affected: Daily Sales dashboard and Regional Revenue report
+Who's affected: Sales leadership and Finance
+Data affected: orders from Mar 7 onward
+Problem: Stale data
+Started: Mar 8, 1:30 AM EST (06:30 UTC)
+Detected: Mar 8, 7:15 AM EDT (11:15 UTC) (4 h 45 min after it started)
+Cause: A delayed source file from the order system.
+Workaround: Use the Finance extract from 9:00 AM instead.
+Next update: by Mar 8, 1:00 PM EDT (17:00 UTC)
+Owner: Data platform on-call
+Ticket: DATA-1234
+Timeline:
+- Mar 8, 1:30 AM EST (06:30 UTC): Order file did not arrive
+- Mar 8, 7:15 AM EDT (11:15 UTC): Freshness check failed on daily_sales
+- Mar 8, 8:05 AM EDT (12:05 UTC): Cause found: the order file is late"
+`;
+
+exports[`every status × audience × channel > identified / engineering / plain 1`] = `
+"[SEV2] Sales dashboard shows yesterday's numbers
+Status: Identified
+Severity: SEV2: Important reports wrong or late; fix today.
+What's affected: Daily Sales dashboard and Regional Revenue report
+Who's affected: Sales leadership and Finance
+Data affected: orders from Mar 7 onward
+Problem: Stale data
+Started: Mar 8, 1:30 AM EST (06:30 UTC)
+Detected: Mar 8, 7:15 AM EDT (11:15 UTC) (4 h 45 min after it started)
+Cause: A delayed source file from the order system.
+Workaround: Use the Finance extract from 9:00 AM instead.
+Next update: by Mar 8, 1:00 PM EDT (17:00 UTC)
+Owner: Data platform on-call
+Ticket: DATA-1234
+Timeline:
+- Mar 8, 1:30 AM EST (06:30 UTC): Order file did not arrive
+- Mar 8, 7:15 AM EDT (11:15 UTC): Freshness check failed on daily_sales
+- Mar 8, 8:05 AM EDT (12:05 UTC): Cause found: the order file is late"
+`;
+
+exports[`every status × audience × channel > identified / engineering / slack 1`] = `
+"*[SEV2] Sales dashboard shows yesterday's numbers*
+*Status:* Identified
+*Severity:* SEV2: Important reports wrong or late; fix today.
+*What's affected:* Daily Sales dashboard and Regional Revenue report
+*Who's affected:* Sales leadership and Finance
+*Data affected:* orders from Mar 7 onward
+*Problem:* Stale data
+*Started:* Mar 8, 1:30 AM EST (06:30 UTC)
+*Detected:* Mar 8, 7:15 AM EDT (11:15 UTC) (4 h 45 min after it started)
+*Cause:* A delayed source file from the order system.
+*Workaround:* Use the Finance extract from 9:00 AM instead.
+*Next update:* by Mar 8, 1:00 PM EDT (17:00 UTC)
+*Owner:* Data platform on-call
+*Ticket:* DATA-1234
+*Timeline:*
+• Mar 8, 1:30 AM EST (06:30 UTC): Order file did not arrive
+• Mar 8, 7:15 AM EDT (11:15 UTC): Freshness check failed on daily_sales
+• Mar 8, 8:05 AM EDT (12:05 UTC): Cause found: the order file is late"
+`;
+
+exports[`every status × audience × channel > identified / leadership / email 1`] = `
+"[SEV2] Sales dashboard shows yesterday's numbers (Identified)
+Impact: Daily Sales dashboard and Regional Revenue report show out-of-date numbers, affecting Sales leadership and Finance since Mar 8, 1:30 AM EST (06:30 UTC). We've found the cause and are fixing it.
+Next update: by Mar 8, 1:00 PM EDT (17:00 UTC)"
+`;
+
+exports[`every status × audience × channel > identified / leadership / plain 1`] = `
+"[SEV2] Sales dashboard shows yesterday's numbers (Identified)
+Impact: Daily Sales dashboard and Regional Revenue report show out-of-date numbers, affecting Sales leadership and Finance since Mar 8, 1:30 AM EST (06:30 UTC). We've found the cause and are fixing it.
+Next update: by Mar 8, 1:00 PM EDT (17:00 UTC)"
+`;
+
+exports[`every status × audience × channel > identified / leadership / slack 1`] = `
+"*[SEV2] Sales dashboard shows yesterday's numbers (Identified)*
+*Impact:* Daily Sales dashboard and Regional Revenue report show out-of-date numbers, affecting Sales leadership and Finance since Mar 8, 1:30 AM EST (06:30 UTC). We've found the cause and are fixing it.
+*Next update:* by Mar 8, 1:00 PM EDT (17:00 UTC)"
+`;
+
+exports[`every status × audience × channel > investigating / business / email 1`] = `
+"[SEV2] Sales dashboard shows yesterday's numbers
+Status: Investigating
+What's affected: Daily Sales dashboard and Regional Revenue report
+Who's affected: Sales leadership and Finance
+Data affected: orders from Mar 7 onward
+What to do: Don't rely on them for current numbers until this is fixed. Use the Finance extract from 9:00 AM instead.
+Cause: A delayed source file from the order system.
+Next update: by Mar 8, 1:00 PM EDT (17:00 UTC)"
+`;
+
+exports[`every status × audience × channel > investigating / business / plain 1`] = `
+"[SEV2] Sales dashboard shows yesterday's numbers
+Status: Investigating
+What's affected: Daily Sales dashboard and Regional Revenue report
+Who's affected: Sales leadership and Finance
+Data affected: orders from Mar 7 onward
+What to do: Don't rely on them for current numbers until this is fixed. Use the Finance extract from 9:00 AM instead.
+Cause: A delayed source file from the order system.
+Next update: by Mar 8, 1:00 PM EDT (17:00 UTC)"
+`;
+
+exports[`every status × audience × channel > investigating / business / slack 1`] = `
+"*[SEV2] Sales dashboard shows yesterday's numbers*
+*Status:* Investigating
+*What's affected:* Daily Sales dashboard and Regional Revenue report
+*Who's affected:* Sales leadership and Finance
+*Data affected:* orders from Mar 7 onward
+*What to do:* Don't rely on them for current numbers until this is fixed. Use the Finance extract from 9:00 AM instead.
+*Cause:* A delayed source file from the order system.
+*Next update:* by Mar 8, 1:00 PM EDT (17:00 UTC)"
+`;
+
+exports[`every status × audience × channel > investigating / engineering / email 1`] = `
+"[SEV2] Sales dashboard shows yesterday's numbers
+Status: Investigating
+Severity: SEV2: Important reports wrong or late; fix today.
+What's affected: Daily Sales dashboard and Regional Revenue report
+Who's affected: Sales leadership and Finance
+Data affected: orders from Mar 7 onward
+Problem: Stale data
+Started: Mar 8, 1:30 AM EST (06:30 UTC)
+Detected: Mar 8, 7:15 AM EDT (11:15 UTC) (4 h 45 min after it started)
+Cause: A delayed source file from the order system.
+Workaround: Use the Finance extract from 9:00 AM instead.
+Next update: by Mar 8, 1:00 PM EDT (17:00 UTC)
+Owner: Data platform on-call
+Ticket: DATA-1234
+Timeline:
+- Mar 8, 1:30 AM EST (06:30 UTC): Order file did not arrive
+- Mar 8, 7:15 AM EDT (11:15 UTC): Freshness check failed on daily_sales
+- Mar 8, 8:05 AM EDT (12:05 UTC): Cause found: the order file is late"
+`;
+
+exports[`every status × audience × channel > investigating / engineering / plain 1`] = `
+"[SEV2] Sales dashboard shows yesterday's numbers
+Status: Investigating
+Severity: SEV2: Important reports wrong or late; fix today.
+What's affected: Daily Sales dashboard and Regional Revenue report
+Who's affected: Sales leadership and Finance
+Data affected: orders from Mar 7 onward
+Problem: Stale data
+Started: Mar 8, 1:30 AM EST (06:30 UTC)
+Detected: Mar 8, 7:15 AM EDT (11:15 UTC) (4 h 45 min after it started)
+Cause: A delayed source file from the order system.
+Workaround: Use the Finance extract from 9:00 AM instead.
+Next update: by Mar 8, 1:00 PM EDT (17:00 UTC)
+Owner: Data platform on-call
+Ticket: DATA-1234
+Timeline:
+- Mar 8, 1:30 AM EST (06:30 UTC): Order file did not arrive
+- Mar 8, 7:15 AM EDT (11:15 UTC): Freshness check failed on daily_sales
+- Mar 8, 8:05 AM EDT (12:05 UTC): Cause found: the order file is late"
+`;
+
+exports[`every status × audience × channel > investigating / engineering / slack 1`] = `
+"*[SEV2] Sales dashboard shows yesterday's numbers*
+*Status:* Investigating
+*Severity:* SEV2: Important reports wrong or late; fix today.
+*What's affected:* Daily Sales dashboard and Regional Revenue report
+*Who's affected:* Sales leadership and Finance
+*Data affected:* orders from Mar 7 onward
+*Problem:* Stale data
+*Started:* Mar 8, 1:30 AM EST (06:30 UTC)
+*Detected:* Mar 8, 7:15 AM EDT (11:15 UTC) (4 h 45 min after it started)
+*Cause:* A delayed source file from the order system.
+*Workaround:* Use the Finance extract from 9:00 AM instead.
+*Next update:* by Mar 8, 1:00 PM EDT (17:00 UTC)
+*Owner:* Data platform on-call
+*Ticket:* DATA-1234
+*Timeline:*
+• Mar 8, 1:30 AM EST (06:30 UTC): Order file did not arrive
+• Mar 8, 7:15 AM EDT (11:15 UTC): Freshness check failed on daily_sales
+• Mar 8, 8:05 AM EDT (12:05 UTC): Cause found: the order file is late"
+`;
+
+exports[`every status × audience × channel > investigating / leadership / email 1`] = `
+"[SEV2] Sales dashboard shows yesterday's numbers (Investigating)
+Impact: Daily Sales dashboard and Regional Revenue report show out-of-date numbers, affecting Sales leadership and Finance since Mar 8, 1:30 AM EST (06:30 UTC). We're investigating.
+Next update: by Mar 8, 1:00 PM EDT (17:00 UTC)"
+`;
+
+exports[`every status × audience × channel > investigating / leadership / plain 1`] = `
+"[SEV2] Sales dashboard shows yesterday's numbers (Investigating)
+Impact: Daily Sales dashboard and Regional Revenue report show out-of-date numbers, affecting Sales leadership and Finance since Mar 8, 1:30 AM EST (06:30 UTC). We're investigating.
+Next update: by Mar 8, 1:00 PM EDT (17:00 UTC)"
+`;
+
+exports[`every status × audience × channel > investigating / leadership / slack 1`] = `
+"*[SEV2] Sales dashboard shows yesterday's numbers (Investigating)*
+*Impact:* Daily Sales dashboard and Regional Revenue report show out-of-date numbers, affecting Sales leadership and Finance since Mar 8, 1:30 AM EST (06:30 UTC). We're investigating.
+*Next update:* by Mar 8, 1:00 PM EDT (17:00 UTC)"
+`;
+
+exports[`every status × audience × channel > monitoring / business / email 1`] = `
+"[SEV2] Sales dashboard shows yesterday's numbers
+Status: Monitoring
+What's affected: Daily Sales dashboard and Regional Revenue report
+Who's affected: Sales leadership and Finance
+Data affected: orders from Mar 7 onward
+What to do: Don't rely on them for current numbers until this is fixed. Use the Finance extract from 9:00 AM instead.
+Cause: A delayed source file from the order system.
+Next update: by Mar 8, 1:00 PM EDT (17:00 UTC)"
+`;
+
+exports[`every status × audience × channel > monitoring / business / plain 1`] = `
+"[SEV2] Sales dashboard shows yesterday's numbers
+Status: Monitoring
+What's affected: Daily Sales dashboard and Regional Revenue report
+Who's affected: Sales leadership and Finance
+Data affected: orders from Mar 7 onward
+What to do: Don't rely on them for current numbers until this is fixed. Use the Finance extract from 9:00 AM instead.
+Cause: A delayed source file from the order system.
+Next update: by Mar 8, 1:00 PM EDT (17:00 UTC)"
+`;
+
+exports[`every status × audience × channel > monitoring / business / slack 1`] = `
+"*[SEV2] Sales dashboard shows yesterday's numbers*
+*Status:* Monitoring
+*What's affected:* Daily Sales dashboard and Regional Revenue report
+*Who's affected:* Sales leadership and Finance
+*Data affected:* orders from Mar 7 onward
+*What to do:* Don't rely on them for current numbers until this is fixed. Use the Finance extract from 9:00 AM instead.
+*Cause:* A delayed source file from the order system.
+*Next update:* by Mar 8, 1:00 PM EDT (17:00 UTC)"
+`;
+
+exports[`every status × audience × channel > monitoring / engineering / email 1`] = `
+"[SEV2] Sales dashboard shows yesterday's numbers
+Status: Monitoring
+Severity: SEV2: Important reports wrong or late; fix today.
+What's affected: Daily Sales dashboard and Regional Revenue report
+Who's affected: Sales leadership and Finance
+Data affected: orders from Mar 7 onward
+Problem: Stale data
+Started: Mar 8, 1:30 AM EST (06:30 UTC)
+Detected: Mar 8, 7:15 AM EDT (11:15 UTC) (4 h 45 min after it started)
+Cause: A delayed source file from the order system.
+Workaround: Use the Finance extract from 9:00 AM instead.
+Next update: by Mar 8, 1:00 PM EDT (17:00 UTC)
+Owner: Data platform on-call
+Ticket: DATA-1234
+Timeline:
+- Mar 8, 1:30 AM EST (06:30 UTC): Order file did not arrive
+- Mar 8, 7:15 AM EDT (11:15 UTC): Freshness check failed on daily_sales
+- Mar 8, 8:05 AM EDT (12:05 UTC): Cause found: the order file is late"
+`;
+
+exports[`every status × audience × channel > monitoring / engineering / plain 1`] = `
+"[SEV2] Sales dashboard shows yesterday's numbers
+Status: Monitoring
+Severity: SEV2: Important reports wrong or late; fix today.
+What's affected: Daily Sales dashboard and Regional Revenue report
+Who's affected: Sales leadership and Finance
+Data affected: orders from Mar 7 onward
+Problem: Stale data
+Started: Mar 8, 1:30 AM EST (06:30 UTC)
+Detected: Mar 8, 7:15 AM EDT (11:15 UTC) (4 h 45 min after it started)
+Cause: A delayed source file from the order system.
+Workaround: Use the Finance extract from 9:00 AM instead.
+Next update: by Mar 8, 1:00 PM EDT (17:00 UTC)
+Owner: Data platform on-call
+Ticket: DATA-1234
+Timeline:
+- Mar 8, 1:30 AM EST (06:30 UTC): Order file did not arrive
+- Mar 8, 7:15 AM EDT (11:15 UTC): Freshness check failed on daily_sales
+- Mar 8, 8:05 AM EDT (12:05 UTC): Cause found: the order file is late"
+`;
+
+exports[`every status × audience × channel > monitoring / engineering / slack 1`] = `
+"*[SEV2] Sales dashboard shows yesterday's numbers*
+*Status:* Monitoring
+*Severity:* SEV2: Important reports wrong or late; fix today.
+*What's affected:* Daily Sales dashboard and Regional Revenue report
+*Who's affected:* Sales leadership and Finance
+*Data affected:* orders from Mar 7 onward
+*Problem:* Stale data
+*Started:* Mar 8, 1:30 AM EST (06:30 UTC)
+*Detected:* Mar 8, 7:15 AM EDT (11:15 UTC) (4 h 45 min after it started)
+*Cause:* A delayed source file from the order system.
+*Workaround:* Use the Finance extract from 9:00 AM instead.
+*Next update:* by Mar 8, 1:00 PM EDT (17:00 UTC)
+*Owner:* Data platform on-call
+*Ticket:* DATA-1234
+*Timeline:*
+• Mar 8, 1:30 AM EST (06:30 UTC): Order file did not arrive
+• Mar 8, 7:15 AM EDT (11:15 UTC): Freshness check failed on daily_sales
+• Mar 8, 8:05 AM EDT (12:05 UTC): Cause found: the order file is late"
+`;
+
+exports[`every status × audience × channel > monitoring / leadership / email 1`] = `
+"[SEV2] Sales dashboard shows yesterday's numbers (Monitoring)
+Impact: Daily Sales dashboard and Regional Revenue report show out-of-date numbers, affecting Sales leadership and Finance since Mar 8, 1:30 AM EST (06:30 UTC). A fix is in place and we're watching to confirm it holds.
+Next update: by Mar 8, 1:00 PM EDT (17:00 UTC)"
+`;
+
+exports[`every status × audience × channel > monitoring / leadership / plain 1`] = `
+"[SEV2] Sales dashboard shows yesterday's numbers (Monitoring)
+Impact: Daily Sales dashboard and Regional Revenue report show out-of-date numbers, affecting Sales leadership and Finance since Mar 8, 1:30 AM EST (06:30 UTC). A fix is in place and we're watching to confirm it holds.
+Next update: by Mar 8, 1:00 PM EDT (17:00 UTC)"
+`;
+
+exports[`every status × audience × channel > monitoring / leadership / slack 1`] = `
+"*[SEV2] Sales dashboard shows yesterday's numbers (Monitoring)*
+*Impact:* Daily Sales dashboard and Regional Revenue report show out-of-date numbers, affecting Sales leadership and Finance since Mar 8, 1:30 AM EST (06:30 UTC). A fix is in place and we're watching to confirm it holds.
+*Next update:* by Mar 8, 1:00 PM EDT (17:00 UTC)"
+`;
+
+exports[`every status × audience × channel > resolved / business / email 1`] = `
+"[SEV2] Sales dashboard shows yesterday's numbers
+Status: Resolved
+What's affected: Daily Sales dashboard and Regional Revenue report
+Who's affected: Sales leadership and Finance
+Data affected: orders from Mar 7 onward
+What was fixed: The late order file was loaded and both reports rebuilt.
+Correct now: All orders from Mar 7 onward are correct as of 11:40 AM.
+What you need to do: Refresh the dashboard in your browser; nobody needs to rerun anything."
+`;
+
+exports[`every status × audience × channel > resolved / business / plain 1`] = `
+"[SEV2] Sales dashboard shows yesterday's numbers
+Status: Resolved
+What's affected: Daily Sales dashboard and Regional Revenue report
+Who's affected: Sales leadership and Finance
+Data affected: orders from Mar 7 onward
+What was fixed: The late order file was loaded and both reports rebuilt.
+Correct now: All orders from Mar 7 onward are correct as of 11:40 AM.
+What you need to do: Refresh the dashboard in your browser; nobody needs to rerun anything."
+`;
+
+exports[`every status × audience × channel > resolved / business / slack 1`] = `
+"*[SEV2] Sales dashboard shows yesterday's numbers*
+*Status:* Resolved
+*What's affected:* Daily Sales dashboard and Regional Revenue report
+*Who's affected:* Sales leadership and Finance
+*Data affected:* orders from Mar 7 onward
+*What was fixed:* The late order file was loaded and both reports rebuilt.
+*Correct now:* All orders from Mar 7 onward are correct as of 11:40 AM.
+*What you need to do:* Refresh the dashboard in your browser; nobody needs to rerun anything."
+`;
+
+exports[`every status × audience × channel > resolved / engineering / email 1`] = `
+"[SEV2] Sales dashboard shows yesterday's numbers
+Status: Resolved
+Severity: SEV2: Important reports wrong or late; fix today.
+What's affected: Daily Sales dashboard and Regional Revenue report
+Who's affected: Sales leadership and Finance
+Data affected: orders from Mar 7 onward
+Problem: Stale data
+Started: Mar 8, 1:30 AM EST (06:30 UTC)
+Detected: Mar 8, 7:15 AM EDT (11:15 UTC) (4 h 45 min after it started)
+Cause: A delayed source file from the order system.
+Workaround: Use the Finance extract from 9:00 AM instead.
+Resolved: Mar 8, 11:40 AM EDT (15:40 UTC)
+Corrected: The late order file was loaded and both reports rebuilt.
+Correct now: All orders from Mar 7 onward are correct as of 11:40 AM.
+Rerun / refresh: Refresh the dashboard in your browser; nobody needs to rerun anything.
+Owner: Data platform on-call
+Ticket: DATA-1234
+Timeline:
+- Mar 8, 1:30 AM EST (06:30 UTC): Order file did not arrive
+- Mar 8, 7:15 AM EDT (11:15 UTC): Freshness check failed on daily_sales
+- Mar 8, 8:05 AM EDT (12:05 UTC): Cause found: the order file is late
+- Mar 8, 11:40 AM EDT (15:40 UTC): Reports rebuilt and checked"
+`;
+
+exports[`every status × audience × channel > resolved / engineering / plain 1`] = `
+"[SEV2] Sales dashboard shows yesterday's numbers
+Status: Resolved
+Severity: SEV2: Important reports wrong or late; fix today.
+What's affected: Daily Sales dashboard and Regional Revenue report
+Who's affected: Sales leadership and Finance
+Data affected: orders from Mar 7 onward
+Problem: Stale data
+Started: Mar 8, 1:30 AM EST (06:30 UTC)
+Detected: Mar 8, 7:15 AM EDT (11:15 UTC) (4 h 45 min after it started)
+Cause: A delayed source file from the order system.
+Workaround: Use the Finance extract from 9:00 AM instead.
+Resolved: Mar 8, 11:40 AM EDT (15:40 UTC)
+Corrected: The late order file was loaded and both reports rebuilt.
+Correct now: All orders from Mar 7 onward are correct as of 11:40 AM.
+Rerun / refresh: Refresh the dashboard in your browser; nobody needs to rerun anything.
+Owner: Data platform on-call
+Ticket: DATA-1234
+Timeline:
+- Mar 8, 1:30 AM EST (06:30 UTC): Order file did not arrive
+- Mar 8, 7:15 AM EDT (11:15 UTC): Freshness check failed on daily_sales
+- Mar 8, 8:05 AM EDT (12:05 UTC): Cause found: the order file is late
+- Mar 8, 11:40 AM EDT (15:40 UTC): Reports rebuilt and checked"
+`;
+
+exports[`every status × audience × channel > resolved / engineering / slack 1`] = `
+"*[SEV2] Sales dashboard shows yesterday's numbers*
+*Status:* Resolved
+*Severity:* SEV2: Important reports wrong or late; fix today.
+*What's affected:* Daily Sales dashboard and Regional Revenue report
+*Who's affected:* Sales leadership and Finance
+*Data affected:* orders from Mar 7 onward
+*Problem:* Stale data
+*Started:* Mar 8, 1:30 AM EST (06:30 UTC)
+*Detected:* Mar 8, 7:15 AM EDT (11:15 UTC) (4 h 45 min after it started)
+*Cause:* A delayed source file from the order system.
+*Workaround:* Use the Finance extract from 9:00 AM instead.
+*Resolved:* Mar 8, 11:40 AM EDT (15:40 UTC)
+*Corrected:* The late order file was loaded and both reports rebuilt.
+*Correct now:* All orders from Mar 7 onward are correct as of 11:40 AM.
+*Rerun / refresh:* Refresh the dashboard in your browser; nobody needs to rerun anything.
+*Owner:* Data platform on-call
+*Ticket:* DATA-1234
+*Timeline:*
+• Mar 8, 1:30 AM EST (06:30 UTC): Order file did not arrive
+• Mar 8, 7:15 AM EDT (11:15 UTC): Freshness check failed on daily_sales
+• Mar 8, 8:05 AM EDT (12:05 UTC): Cause found: the order file is late
+• Mar 8, 11:40 AM EDT (15:40 UTC): Reports rebuilt and checked"
+`;
+
+exports[`every status × audience × channel > resolved / leadership / email 1`] = `
+"[SEV2] Sales dashboard shows yesterday's numbers (Resolved)
+Impact: Daily Sales dashboard and Regional Revenue report showed out-of-date numbers, affecting Sales leadership and Finance for 9 h 10 min.
+Now: Fixed. All orders from Mar 7 onward are correct as of 11:40 AM.
+Action: Refresh the dashboard in your browser; nobody needs to rerun anything."
+`;
+
+exports[`every status × audience × channel > resolved / leadership / plain 1`] = `
+"[SEV2] Sales dashboard shows yesterday's numbers (Resolved)
+Impact: Daily Sales dashboard and Regional Revenue report showed out-of-date numbers, affecting Sales leadership and Finance for 9 h 10 min.
+Now: Fixed. All orders from Mar 7 onward are correct as of 11:40 AM.
+Action: Refresh the dashboard in your browser; nobody needs to rerun anything."
+`;
+
+exports[`every status × audience × channel > resolved / leadership / slack 1`] = `
+"*[SEV2] Sales dashboard shows yesterday's numbers (Resolved)*
+*Impact:* Daily Sales dashboard and Regional Revenue report showed out-of-date numbers, affecting Sales leadership and Finance for 9 h 10 min.
+*Now:* Fixed. All orders from Mar 7 onward are correct as of 11:40 AM.
+*Action:* Refresh the dashboard in your browser; nobody needs to rerun anything."
+`;

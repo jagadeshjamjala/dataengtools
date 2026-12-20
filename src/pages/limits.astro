@@ -41,6 +41,12 @@ const perTool: [string, string[]][] = [
     'Poor pruning (PQ09) is judged from row-group min/max overlap only, and only with 3 or more row groups; it can’t know which columns you filter on.',
     'The DuckDB DDL is run in tests; the Snowflake, BigQuery and Databricks DDL follow their type docs but were not run there.',
   ]],
+  ['incident-update', [
+    'Templates and rules only, no AI: it rewords nothing you type, so check your own text reads well for each audience.',
+    'Nothing is stored. Download the incident (.json) to continue later; closing the tab loses it.',
+    'Jargon and blame checks look for a fixed list of words and phrases. No hint does not mean the wording is fine.',
+    'Slack formatting was checked against Slack’s formatting rules but not by pasting into Slack.',
+  ]],
   ['csv-autopsy', [
     'Files over 50 MB are refused.',
     'Reads UTF-8, UTF-16 and Windows-1252. Other encodings are not detected.',
