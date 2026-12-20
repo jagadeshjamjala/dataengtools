@@ -1,0 +1,237 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`DDL > bigquery: snapshot, lossy types marked 1`] = `
+"-- snappy
+-- BigQuery table for this Parquet file. Lossy or widened types are marked with a comment.
+CREATE TABLE orders (
+  order_id INT64,
+  customer STRING,
+  amount NUMERIC(12, 2),
+  placed_at TIMESTAMP,
+  status STRING
+);
+
+-- nested
+-- BigQuery table for this Parquet file. Lossy or widened types are marked with a comment.
+CREATE TABLE orders (
+  order_id INT64,
+  customer STRUCT<name STRING, address STRUCT<city STRING, zip STRING>>,
+  items ARRAY<STRUCT<sku STRING, qty INT64>>,
+  tags ARRAY<STRUCT<key STRING, value STRING>> -- BigQuery has no MAP: written as an array of key/value structs
+);
+
+-- int96
+-- BigQuery table for this Parquet file. Lossy or widened types are marked with a comment.
+CREATE TABLE orders (
+  order_id INT64,
+  customer STRING,
+  amount NUMERIC(12, 2),
+  placed_at TIMESTAMP, -- INT96 (legacy): usually written as UTC by Spark; check the time zone; nanoseconds truncated to microseconds
+  status STRING
+);
+
+-- nanos
+-- BigQuery table for this Parquet file. Lossy or widened types are marked with a comment.
+CREATE TABLE orders (
+  id INT64,
+  event_ns TIMESTAMP -- nanoseconds truncated to microseconds
+);
+
+-- unsigned
+-- BigQuery table for this Parquet file. Lossy or widened types are marked with a comment.
+CREATE TABLE orders (
+  id NUMERIC(20, 0), -- unsigned 64-bit: no unsigned type, widened to a 20-digit decimal
+  flags INT64
+);
+
+-- decimal
+-- BigQuery table for this Parquet file. Lossy or widened types are marked with a comment.
+CREATE TABLE orders (
+  small NUMERIC(5, 2),
+  wide BIGNUMERIC(38, 6)
+);
+
+-- local_ts
+-- BigQuery table for this Parquet file. Lossy or widened types are marked with a comment.
+CREATE TABLE orders (
+  id INT64,
+  shift_start DATETIME
+);"
+`;
+
+exports[`DDL > databricks: snapshot, lossy types marked 1`] = `
+"-- snappy
+-- Databricks table for this Parquet file. Lossy or widened types are marked with a comment.
+CREATE TABLE orders (
+  order_id BIGINT,
+  customer STRING,
+  amount DECIMAL(12, 2),
+  placed_at TIMESTAMP,
+  status STRING
+);
+
+-- nested
+-- Databricks table for this Parquet file. Lossy or widened types are marked with a comment.
+CREATE TABLE orders (
+  order_id BIGINT,
+  customer STRUCT<name: STRING, address: STRUCT<city: STRING, zip: STRING>>,
+  items ARRAY<STRUCT<sku: STRING, qty: INT>>,
+  tags MAP<STRING, STRING>
+);
+
+-- int96
+-- Databricks table for this Parquet file. Lossy or widened types are marked with a comment.
+CREATE TABLE orders (
+  order_id BIGINT,
+  customer STRING,
+  amount DECIMAL(12, 2),
+  placed_at TIMESTAMP, -- INT96 (legacy): usually written as UTC by Spark; check the time zone; nanoseconds truncated to microseconds
+  status STRING
+);
+
+-- nanos
+-- Databricks table for this Parquet file. Lossy or widened types are marked with a comment.
+CREATE TABLE orders (
+  id INT,
+  event_ns TIMESTAMP -- nanoseconds truncated to microseconds
+);
+
+-- unsigned
+-- Databricks table for this Parquet file. Lossy or widened types are marked with a comment.
+CREATE TABLE orders (
+  id DECIMAL(20, 0), -- unsigned 64-bit: no unsigned type, widened to a 20-digit decimal
+  flags SMALLINT -- unsigned: widened to the next signed type
+);
+
+-- decimal
+-- Databricks table for this Parquet file. Lossy or widened types are marked with a comment.
+CREATE TABLE orders (
+  small DECIMAL(5, 2),
+  wide DECIMAL(38, 6)
+);
+
+-- local_ts
+-- Databricks table for this Parquet file. Lossy or widened types are marked with a comment.
+CREATE TABLE orders (
+  id INT,
+  shift_start TIMESTAMP_NTZ
+);"
+`;
+
+exports[`DDL > duckdb: snapshot, lossy types marked 1`] = `
+"-- snappy
+-- DuckDB table for this Parquet file. Lossy or widened types are marked with a comment.
+CREATE TABLE orders (
+  order_id BIGINT,
+  customer VARCHAR,
+  amount DECIMAL(12, 2),
+  placed_at TIMESTAMPTZ,
+  status VARCHAR
+);
+
+-- nested
+-- DuckDB table for this Parquet file. Lossy or widened types are marked with a comment.
+CREATE TABLE orders (
+  order_id BIGINT,
+  customer STRUCT(name VARCHAR, address STRUCT(city VARCHAR, zip VARCHAR)),
+  items STRUCT(sku VARCHAR, qty INTEGER)[],
+  tags MAP(VARCHAR, VARCHAR)
+);
+
+-- int96
+-- DuckDB table for this Parquet file. Lossy or widened types are marked with a comment.
+CREATE TABLE orders (
+  order_id BIGINT,
+  customer VARCHAR,
+  amount DECIMAL(12, 2),
+  placed_at TIMESTAMPTZ, -- INT96 (legacy): usually written as UTC by Spark; check the time zone; nanoseconds truncated to microseconds
+  status VARCHAR
+);
+
+-- nanos
+-- DuckDB table for this Parquet file. Lossy or widened types are marked with a comment.
+CREATE TABLE orders (
+  id INTEGER,
+  event_ns TIMESTAMPTZ -- nanoseconds truncated to microseconds
+);
+
+-- unsigned
+-- DuckDB table for this Parquet file. Lossy or widened types are marked with a comment.
+CREATE TABLE orders (
+  id UBIGINT,
+  flags UTINYINT
+);
+
+-- decimal
+-- DuckDB table for this Parquet file. Lossy or widened types are marked with a comment.
+CREATE TABLE orders (
+  small DECIMAL(5, 2),
+  wide DECIMAL(38, 6)
+);
+
+-- local_ts
+-- DuckDB table for this Parquet file. Lossy or widened types are marked with a comment.
+CREATE TABLE orders (
+  id INTEGER,
+  shift_start TIMESTAMP
+);"
+`;
+
+exports[`DDL > snowflake: snapshot, lossy types marked 1`] = `
+"-- snappy
+-- Snowflake table for this Parquet file. Lossy or widened types are marked with a comment.
+CREATE TABLE orders (
+  order_id BIGINT,
+  customer VARCHAR,
+  amount NUMBER(12, 2),
+  placed_at TIMESTAMP_TZ(6),
+  status VARCHAR
+);
+
+-- nested
+-- Snowflake table for this Parquet file. Lossy or widened types are marked with a comment.
+CREATE TABLE orders (
+  order_id BIGINT,
+  customer OBJECT,
+  items ARRAY,
+  tags OBJECT
+);
+
+-- int96
+-- Snowflake table for this Parquet file. Lossy or widened types are marked with a comment.
+CREATE TABLE orders (
+  order_id BIGINT,
+  customer VARCHAR,
+  amount NUMBER(12, 2),
+  placed_at TIMESTAMP_TZ(9), -- INT96 (legacy): usually written as UTC by Spark; check the time zone
+  status VARCHAR
+);
+
+-- nanos
+-- Snowflake table for this Parquet file. Lossy or widened types are marked with a comment.
+CREATE TABLE orders (
+  id INTEGER,
+  event_ns TIMESTAMP_TZ(9)
+);
+
+-- unsigned
+-- Snowflake table for this Parquet file. Lossy or widened types are marked with a comment.
+CREATE TABLE orders (
+  id NUMBER(20, 0), -- unsigned 64-bit: no unsigned type, widened to a 20-digit decimal
+  flags INTEGER
+);
+
+-- decimal
+-- Snowflake table for this Parquet file. Lossy or widened types are marked with a comment.
+CREATE TABLE orders (
+  small NUMBER(5, 2),
+  wide NUMBER(38, 6)
+);
+
+-- local_ts
+-- Snowflake table for this Parquet file. Lossy or widened types are marked with a comment.
+CREATE TABLE orders (
+  id INTEGER,
+  shift_start TIMESTAMP_NTZ(3)
+);"
+`;

@@ -56,6 +56,9 @@ export function detect({ text = '', files = [] }: PasteInput): Suggestion[] {
     out.push({ toolId: 'csv-autopsy', reason: 'A CSV file: check it for broken records, quoting and encoding problems.' });
   }
 
+  if (files.length && files.every((f) => /\.parquet$/i.test(f.name))) {
+    out.push({ toolId: 'parquet-inspector', reason: `Parquet file${files.length > 1 ? 's' : ''}: see the schema, sizes, row groups and what will hurt downstream, from the footer only.` });
+  }
   if (files.length === 1 && /\.(json|jsonl|ndjson)$/i.test(files[0].name)) {
     out.push({ toolId: 'json-flattener', reason: 'A JSON file: see its nested structure and flatten it into a table, with the SQL.' });
   }

@@ -11,6 +11,7 @@ const tools: { id: string; input: (p: Page) => ReturnType<Page['locator']> }[] =
   { id: 'schema-drift', input: (p) => p.locator('input[type=file]').first() },
   { id: 'sql-edge-cases', input: (p) => p.locator('input[type=file]').first() },
   { id: 'json-flattener', input: (p) => p.getByLabel(/Or a JSON file/) },
+  { id: 'parquet-inspector', input: (p) => p.getByLabel(/Parquet files/) },
 ];
 
 for (const t of tools) {

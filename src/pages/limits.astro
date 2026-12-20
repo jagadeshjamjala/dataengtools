@@ -34,6 +34,13 @@ const perTool: [string, string[]][] = [
     'The DuckDB SQL is run against the preview in tests. The Snowflake and Databricks SQL follow their docs but were not run there; the BigQuery SQL is not yet checked against Google’s docs.',
     'Integers beyond 2^53 are kept as text. Numbers with more digits than a 64-bit integer may still be rounded by the warehouse.',
   ]],
+  ['parquet-inspector', [
+    'Reads only the footer, so it shows what the writer recorded: a column without statistics has no min, max or null count here. Rows are never read or shown.',
+    'Encrypted footers are not supported.',
+    'Size thresholds (32 MB files, 16 MB row groups, 1 GB row groups) are guidance, not rules.',
+    'Poor pruning (PQ09) is judged from row-group min/max overlap only, and only with 3 or more row groups; it can’t know which columns you filter on.',
+    'The DuckDB DDL is run in tests; the Snowflake, BigQuery and Databricks DDL follow their type docs but were not run there.',
+  ]],
   ['csv-autopsy', [
     'Files over 50 MB are refused.',
     'Reads UTF-8, UTF-16 and Windows-1252. Other encodings are not detected.',

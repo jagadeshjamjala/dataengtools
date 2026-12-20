@@ -186,6 +186,20 @@ export const tools: Tool[] = [
     ],
   },
   {
+    id: 'parquet-inspector',
+    name: 'Parquet Inspector',
+    oneLiner: "See what's really inside a Parquet file, and what will hurt you downstream.",
+    moment: 'inspecting',
+    keywords: ['parquet', 'footer', 'metadata', 'row group', 'schema', 'compression', 'snappy', 'zstd', 'int96', 'statistics', 'small files', 'ddl', 'pyarrow', 'spark'],
+    accepts: { exts: ['parquet'], max: 500 },
+    status: 'live',
+    related: [
+      { id: 'duckdb', why: "parquet_metadata() and parquet_schema() show the same footer from SQL, and it reads the rows too." },
+      { id: 'delta-lake', why: 'OPTIMIZE compacts small files and Z-ORDER sorts them for pruning: the fixes for small files and poor pruning.' },
+      { id: 'iceberg', why: 'rewrite_data_files and sort orders fix small files and pruning for tables, not one file at a time.' },
+    ],
+  },
+  {
     id: 'sql-flow-diagram',
     name: 'SQL Flow Diagram',
     oneLiner: 'See how a long query with CTEs fits together.',

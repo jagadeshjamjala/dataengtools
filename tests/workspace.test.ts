@@ -25,7 +25,8 @@ describe('workspace (files in this tab, memory only)', () => {
     const ids = (files: string[], cur = 'csv-autopsy') => targets(files.map((name) => ({ name })), cur).map((t) => t.id).sort();
     expect(ids(['a.csv'])).toEqual(['data-masking', 'data-quality', 'schema-drift', 'sql-edge-cases']);
     expect(ids(['a.csv', 'b.csv'])).toEqual(['csv-autopsy', 'data-masking', 'join-explosion', 'mismatch', 'schema-drift', 'sql-edge-cases'].filter((x) => x !== 'csv-autopsy'));
-    expect(ids(['a.parquet'], 'mismatch')).toEqual(['data-quality']);
+    expect(ids(['a.parquet'], 'mismatch')).toEqual(['data-quality', 'parquet-inspector']);
+    expect(ids(['a.json'], 'mismatch')).toContain('json-flattener');
     expect(ids(['a.sql'], 'data-quality')).toEqual(['schema-drift']);
     expect(ids(['a.xlsx'])).toEqual([]);
     expect(ids([])).toEqual([]);

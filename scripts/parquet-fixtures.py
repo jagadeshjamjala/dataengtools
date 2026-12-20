@@ -1,0 +1,98 @@
+"""Writes the Parquet Inspector test fixtures (invented orders; no real data).
+
+Run from the repo root with pyarrow installed, e.g. in a throwaway venv:
+    python3 -m venv /tmp/pq && /tmp/pq/bin/pip install pyarrow && /tmp/pq/bin/python scripts/parquet-fixtures.py
+Writes src/tools/parquet-inspector/fixtures/*.parquet and example.ts (the "Try an example" file, base64).
+The files are committed; re-run only to change a fixture. pyarrow is needed only here, never by the site.
+"""
+import base64
+import datetime as dt
+import decimal
+import pathlib
+import random
+
+import pyarrow as pa
+import pyarrow.parquet as pq
+
+OUT = pathlib.Path("src/tools/parquet-inspector/fixtures")
+OUT.mkdir(parents=True, exist_ok=True)
+rng = random.Random(7)
+N = 2000
+UTC = dt.timezone.utc
+base_ts = dt.datetime(2026, 3, 1, tzinfo=UTC)
+
+
+def orders(n=N):
+    return {
+        "order_id": pa.array(range(1, n + 1), pa.int64()),
+        "customer": pa.array([f"cust-{rng.randint(1, 300):04d}" for _ in range(n)], pa.string()),
+        "amount": pa.array([decimal.Decimal(rng.randint(100, 99999)) / 100 for _ in range(n)], pa.decimal128(12, 2)),
+        "placed_at": pa.array([base_ts + dt.timedelta(minutes=7 * i) for i in range(n)], pa.timestamp("us", tz="UTC")),
+        "status": pa.array([rng.choice(["new", "paid", "shipped"]) for _ in range(n)], pa.string()),
+    }
+
+
+def write(name, table, **kw):
+    pq.write_table(table, OUT / name, **kw)
+
+
+t = pa.table(orders())
+write("snappy.parquet", t, compression="snappy")
+write("zstd.parquet", t, compression="zstd")
+write("uncompressed.parquet", t, compression="none")
+write("no_stats.parquet", t, write_statistics=False)
+write("tiny_row_groups.parquet", t, row_group_size=100)
+write("int96.parquet", t, use_deprecated_int96_timestamps=True)
+
+ns = pa.array([1_772_323_200_000_000_001 + i * 1_000 for i in range(50)], pa.timestamp("ns", tz="UTC"))
+write("nanos.parquet", pa.table({"id": pa.array(range(50), pa.int32()), "event_ns": ns}), coerce_timestamps=None, version="2.6")
+
+local = pa.array([dt.datetime(2026, 3, 8, 1, 30) + dt.timedelta(hours=i) for i in range(50)], pa.timestamp("ms"))
+write("local_ts.parquet", pa.table({"id": pa.array(range(50), pa.int32()), "shift_start": local}))
+
+nested = pa.table({
+    "order_id": pa.array([1, 2, 3], pa.int64()),
+    "customer": pa.array([{"name": "Ada", "address": {"city": "Leeds", "zip": "LS1"}}, {"name": "Ben", "address": {"city": "Porto", "zip": None}}, None],
+                         pa.struct([("name", pa.string()), ("address", pa.struct([("city", pa.string()), ("zip", pa.string())]))])),
+    "items": pa.array([[{"sku": "TEA", "qty": 2}], [], None], pa.list_(pa.struct([("sku", pa.string()), ("qty", pa.int32())]))),
+    "tags": pa.array([{"a": "1"}, {}, None], pa.map_(pa.string(), pa.string())),
+})
+write("nested.parquet", nested)
+
+write("decimal.parquet", pa.table({
+    "small": pa.array([decimal.Decimal("1.25"), decimal.Decimal("-3.50")], pa.decimal128(5, 2)),
+    "wide": pa.array([decimal.Decimal("12345678901234567890.123456"), None], pa.decimal128(38, 6)),
+}))
+
+write("all_null.parquet", pa.table({"id": pa.array(range(100), pa.int64()), "promo_code": pa.array([None] * 100, pa.string())}))
+
+write("money_float.parquet", pa.table({"order_id": pa.array(range(10), pa.int64()), "unit_price": pa.array([rng.random() * 50 for _ in range(10)], pa.float64()), "weight_kg": pa.array([rng.random() for _ in range(10)], pa.float64())}))
+
+write("unsigned.parquet", pa.table({"id": pa.array(range(10), pa.uint64()), "flags": pa.array(range(10), pa.uint8())}))
+
+# PQ09: the same dates sorted (each row group covers its own days) and shuffled (every row group covers them all).
+days = [dt.date(2026, 1, 1) + dt.timedelta(days=i // 20) for i in range(1000)]
+write("sorted.parquet", pa.table({"event_date": pa.array(days, pa.date32())}), row_group_size=200)
+shuffled = days[:]
+rng.shuffle(shuffled)
+write("unsorted.parquet", pa.table({"event_date": pa.array(shuffled, pa.date32())}), row_group_size=200)
+
+# A footer bigger than the reader's first 64 KB tail read (800 columns).
+write("wide.parquet", pa.table({f"col_{i:03d}": pa.array([i, i + 1], pa.int32()) for i in range(800)}))
+
+# The example: several findings at once (small row groups, a float price, a local timestamp, a nested column).
+ex = pa.table({
+    **orders(1200),
+    "unit_price": pa.array([round(rng.random() * 40, 2) for _ in range(1200)], pa.float64()),
+    "shift_start": pa.array([dt.datetime(2026, 3, 8) + dt.timedelta(minutes=i) for i in range(1200)], pa.timestamp("ms")),
+    "items": pa.array([[{"sku": f"SKU-{rng.randint(1, 40)}", "qty": rng.randint(1, 5)}] for _ in range(1200)],
+                      pa.list_(pa.struct([("sku", pa.string()), ("qty", pa.int32())]))),
+})
+pq.write_table(ex, OUT / "example.parquet", row_group_size=300, compression="snappy")
+b64 = base64.b64encode((OUT / "example.parquet").read_bytes()).decode()
+(OUT / "example.parquet").unlink()
+(OUT / "example.ts").write_text(
+    "// Generated by scripts/parquet-fixtures.py: invented orders, written by pyarrow. Do not edit.\n"
+    f"export const EXAMPLE_NAME = 'orders_example.parquet';\nexport const EXAMPLE_BASE64 = '{b64}';\n"
+)
+print("pyarrow", pa.__version__, "->", sorted(p.name for p in OUT.iterdir()))

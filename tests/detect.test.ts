@@ -8,7 +8,9 @@ describe('detect', () => {
   it('two CSV/Parquet files -> mismatch', () => {
     expect(ids(detect({ files: [{ name: 'a.csv' }, { name: 'b.PARQUET' }] }))).toEqual(['mismatch']);
     expect(ids(detect({ files: [{ name: 'a.csv' }] }))).toEqual(['csv-autopsy']);
-    expect(ids(detect({ files: [{ name: 'a.parquet' }] }))).toEqual([]);
+    expect(ids(detect({ files: [{ name: 'a.parquet' }] }))).toEqual(['parquet-inspector']);
+    expect(ids(detect({ files: [{ name: 'a.parquet' }, { name: 'b.parquet' }] }))).toEqual(['mismatch', 'parquet-inspector']);
+    expect(ids(detect({ files: [{ name: 'a.parquet' }, { name: 'b.parquet' }, { name: 'c.parquet' }] }))).toEqual(['parquet-inspector']);
     expect(ids(detect({ text: 'CREATE TABLE a (x INT);\nCREATE TABLE a (x BIGINT);' }))).toContain('schema-drift');
     expect(ids(detect({ text: 'CREATE TABLE a (x INT);' }))).not.toContain('schema-drift');
     expect(ids(detect({ files: [{ name: 'a.csv' }, { name: 'b.txt' }] }))).toEqual([]);

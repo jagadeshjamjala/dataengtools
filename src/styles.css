@@ -287,3 +287,10 @@ main:has(> .home) { max-width: 80rem; }
 .jf-ex { margin-left: 0.3rem; }
 .jf-explode { padding: 0.1rem 0.5rem; font-size: 0.85rem; }
 .jf-stats { font-size: 0.85rem; }
+
+/* Parquet Inspector */
+.pq-tabs { flex-wrap: wrap; }
+.pq-rgs { padding-left: 1.5rem; }
+.pq-rgs li { margin: 0.4rem 0; }
+.pq-bar { display: block; height: 0.6rem; background: var(--line); border-radius: 3px; max-width: 24rem; margin-top: 0.2rem; }
+.pq-bar span { display: block; height: 100%; background: var(--accent); border-radius: 3px; }

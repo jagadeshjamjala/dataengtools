@@ -7,6 +7,7 @@ const PATHS: Record<string, string> = {
   understanding: 'M4 5h6v4H4zM14 15h6v4h-6zM7 9v4h10v2',
   inspecting: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M21 21l-5-5',
   'json-flattener': 'M8 4c-2 0-3 1-3 3v2c0 1-1 2-2 3c1 1 2 2 2 3v2c0 2 1 3 3 3M16 4c2 0 3 1 3 3v2c0 1 1 2 2 3c-1 1-2 2-2 3v2c0 2-1 3-3 3',
+  'parquet-inspector': 'M4 5h16v14H4zM4 10h16M4 15h16M10 5v14',
   sharing: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',
   learning: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',
   'migration-landmines': 'M4 7h13l-3-3M20 17H7l3 3',

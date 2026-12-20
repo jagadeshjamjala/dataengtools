@@ -92,6 +92,12 @@ resume). Work one phase at a time, commit, then stop for review. The name and UR
 - `logic/sql.ts` renders the Plan per dialect; doc links and what was checked are in its header comment. The DuckDB SQL is run on every fixture in `tests/json-flattener.test.ts` and must return the preview's rows (text and JSON column, outer and not). Snowflake, Databricks and BigQuery are snapshots. Databricks uses VARIANT (`variant_explode_outer`, Runtime 15.4 LTS+) because the docs don't say `from_json(…, 'ARRAY<STRING>')` keeps objects as JSON text.
 - Limits in `logic/limits.ts` (1,000 records, files over 100 MB sampled to 16 MB, tree collapsed above 500 paths). Files are read in `flatten.worker.ts`; pasted text on the page.
 
+## Parquet Inspector (src/tools/parquet-inspector)
+- Footer only, no DuckDB (owner 2026-12-20): `logic/footer.ts` reads the first 4 bytes and the last 64 KB (one more slice if the footer is bigger), checks PAR1, and decodes FileMetaData with `logic/thrift.ts` (Thrift compact protocol, bounds-checked; any decoding failure is `NotParquet`). Legacy converted types are normalized into logical types there.
+- `logic/inspect.ts`: schema tree, per-column totals and statistics as readable values (`statValue`), findings PQ01–PQ12 with thresholds in `THRESHOLDS` (guidance), and drift across files. `logic/ddl.ts`: CREATE TABLE per warehouse; lossy or widened types get a comment; unsafe column names are skipped and never printed.
+- Fixtures are written by `scripts/parquet-fixtures.py` (pyarrow, run from a throwaway venv; the files and `fixtures/example.ts` are committed). Adding a finding: its logic in `findings()`, and a fires / stays-quiet pair in `CASES` in `tests/parquet-inspector.test.ts` (a test fails if a finding has none). The DuckDB DDL is run in DuckDB in tests.
+- No sample rows: reading rows would load the 35 MB engine after a file is dropped (the brief made it optional).
+
 ## Backfill Planner (src/tools/backfill-planner)
 - Dates are integers (days since epoch) in `logic/dates.ts`: never Date objects or UTC, so DST can't move them. Only the blackout window uses a time zone (`logic/zone.ts`, Intl only).
 - Command syntax and end-date inclusivity are checked against the docs linked in `logic/plan.ts`. Airflow 2 and dbt don't document end inclusivity: the UI says what is assumed.
