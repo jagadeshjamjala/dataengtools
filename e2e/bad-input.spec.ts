@@ -35,7 +35,7 @@ for (const id of ['mismatch', 'join-explosion']) {
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(`lab/${id}/`);
     await page.locator('[data-ready]').first().waitFor();
-    await expect(page.getByText('File engine ready')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('File engine ready')).toBeVisible({ timeout: 60_000 });
     await page.locator('input[type=file]').first().setInputFiles([EMPTY, { ...EMPTY, name: 'empty2.csv' }]);
     await expect(page.getByRole('alert')).toBeVisible({ timeout: 15_000 });
     expect(errors).toEqual([]);

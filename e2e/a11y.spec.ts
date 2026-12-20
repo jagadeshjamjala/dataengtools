@@ -3,12 +3,14 @@ import { expect, test } from '@playwright/test';
 
 // WCAG 2.1 A/AA rules from axe-core on every page in the sitemap, light and dark, plus each tool after its example.
 const wcag = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+// axe runs 2-3x slower in Firefox and WebKit, so their time budgets are larger.
+const slow = (browserName: string) => (browserName === 'chromium' ? 1 : 3);
 const summary = (v: { id: string; nodes: { target: unknown[] }[] }[]) => v.map((x) => `${x.id}: ${x.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
 
-test('every page passes axe (WCAG 2.1 AA) in light and dark', async ({ page, request }) => {
+test('every page passes axe (WCAG 2.1 AA) in light and dark', async ({ page, request, browserName }) => {
   const xml = await (await request.get('sitemap.xml')).text();
   const pages = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname.replace(/^\/dataengtools\//, './'));
-  test.setTimeout(pages.length * 2 * 4000);
+  test.setTimeout(pages.length * 2 * 4000 * slow(browserName));
   const found: string[] = [];
   for (const theme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme: theme as 'light' | 'dark' });
@@ -22,8 +24,8 @@ test('every page passes axe (WCAG 2.1 AA) in light and dark', async ({ page, req
   expect(found).toEqual([]);
 });
 
-for (const theme of ['light', 'dark'] as const) test(`tools with their example results shown pass axe (${theme})`, async ({ page }) => {
-  test.setTimeout(120_000);
+for (const theme of ['light', 'dark'] as const) test(`tools with their example results shown pass axe (${theme})`, async ({ page, browserName }) => {
+  test.setTimeout(120_000 * slow(browserName));
   await page.emulateMedia({ colorScheme: theme });
   const found: string[] = [];
   for (const id of ['migration-landmines', 'mismatch', 'join-explosion', 'error-translator', 'csv-autopsy', 'schema-drift', 'data-quality', 'sql-edge-cases', 'data-masking', 'backfill-planner']) {

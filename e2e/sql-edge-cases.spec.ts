@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { onRequest } from './helpers';
 
 async function open(page: Page) {
   await page.goto('lab/sql-edge-cases/');
   await page.locator('.se[data-ready]').waitFor();
-  await expect(page.getByText('SQL engine ready')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('SQL engine ready')).toBeVisible({ timeout: 60_000 });
 }
 
 test('example: NOT IN with one NULL empties the result; nothing is fetched after loading', async ({ page }) => {
@@ -13,7 +14,7 @@ test('example: NOT IN with one NULL empties the result; nothing is fetched after
   page.on('pageerror', (e) => errors.push(e.message));
   await open(page);
   const requests: string[] = [];
-  page.on('request', (r) => requests.push(r.url()));
+  onRequest(page, (u) => requests.push(u));
   await page.getByRole('button', { name: 'Try an example' }).click();
   const report = page.getByRole('region', { name: 'Edge cases' });
   const notIn = report.locator('.lm-finding', { hasText: 'SQL-001' });

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { onRequest } from './helpers';
 
 async function open(page: Page) {
   await page.goto('lab/data-quality/');
@@ -67,7 +68,7 @@ test('a chosen CSV file is checked with zero network requests', async ({ page })
   await open(page);
   await page.waitForLoadState('networkidle');
   const requests: string[] = [];
-  page.on('request', (r) => requests.push(r.url()));
+  onRequest(page, (u) => requests.push(u));
   await page.getByLabel(/Data file/).setInputFiles({ name: 'm.csv', mimeType: 'text/csv', buffer: Buffer.from('id,email\n1,a@x.com\n2,b@x\n3,c@x.com\n') });
   await expect(page.getByText('email: 1 of 3 values are not shaped like an email address.')).toBeVisible();
   expect(requests).toEqual([]);
@@ -75,7 +76,7 @@ test('a chosen CSV file is checked with zero network requests', async ({ page })
 
 test('Parquet loads through the self-hosted engine', async ({ page }) => {
   const external: string[] = [];
-  page.on('request', (r) => !r.url().startsWith('http://localhost') && external.push(r.url()));
+  onRequest(page, (u) => !u.startsWith('http://localhost') && external.push(u));
   await open(page);
   await page.getByLabel(/Data file/).setInputFiles('e2e/fixtures/customers.parquet');
   await expect(page.getByText('3 rows, 4 columns')).toBeVisible({ timeout: 30_000 });

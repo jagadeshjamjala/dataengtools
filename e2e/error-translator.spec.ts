@@ -1,15 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
+import { allowClipboard } from './helpers';
 
 async function open(page: Page) {
   await page.goto('lab/error-translator/');
   await page.locator('.lm[data-ready]').waitFor();
 }
 
-test('example explains the database error first, the wrapper last; copy leaves the log out', async ({ page, context }) => {
+test('example explains the database error first, the wrapper last; copy leaves the log out', async ({ page, context, browserName }) => {
   const errors: string[] = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await allowClipboard(page, context, browserName);
   await open(page);
   await page.getByRole('button', { name: 'Try an example' }).click();
   await expect(page.getByRole('heading', { name: 'Recognized 2 errors' })).toBeVisible();

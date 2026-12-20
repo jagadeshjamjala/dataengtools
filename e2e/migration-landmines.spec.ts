@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { allowClipboard } from './helpers';
 
 // The page is server-rendered; wait until React has hydrated the tool before interacting.
 async function open(page: Page) {
@@ -12,11 +13,11 @@ const ACCEPTANCE = `SEL store_id,
 FROM sales  -- don't flag 9/4 in here
 QUALIFY ROW_NUMBER() OVER (PARTITION BY store_id ORDER BY returned_dt) = 1;`;
 
-test('tool page: example, findings, copy, no console errors', async ({ page, context }) => {
+test('tool page: example, findings, copy, no console errors', async ({ page, context, browserName }) => {
   const errors: string[] = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await allowClipboard(page, context, browserName);
   await open(page);
   await page.getByRole('button', { name: 'Try an example' }).click();
   await expect(page.getByRole('heading', { name: /findings?:/ })).toBeVisible();

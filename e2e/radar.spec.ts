@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { allowClipboard } from './helpers';
 
 test('search and filters work by keyboard alone', async ({ page }) => {
   await page.goto('radar/');
@@ -77,8 +78,8 @@ test('alternative finder: pick a tool, see Radar tools for the same jobs', async
   await expect(page.locator('.card h3 a', { hasText: /^Apache Airflow$/ })).toHaveCount(0);
 });
 
-test('stack builder: pick jobs, swap a tool, copy as Markdown', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+test('stack builder: pick jobs, swap a tool, copy as Markdown', async ({ page, context, browserName }) => {
+  await allowClipboard(page, context, browserName);
   await page.goto('radar/');
   await page.getByRole('link', { name: 'Stack Builder' }).click();
   await page.locator('.rd[data-ready]').waitFor();

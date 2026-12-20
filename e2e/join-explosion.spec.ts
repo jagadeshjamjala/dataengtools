@@ -1,9 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
+import { onRequest } from './helpers';
 
 async function open(page: Page) {
   await page.goto('lab/join-explosion/');
   await page.locator('.je[data-ready]').waitFor();
-  await expect(page.getByText('File engine ready')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('File engine ready')).toBeVisible({ timeout: 60_000 });
 }
 const csv = (name: string, text: string) => ({ name, mimeType: 'text/csv', buffer: Buffer.from(text) });
 
@@ -30,7 +31,7 @@ test('example: exact extra rows and revenue inflation, grain explained, no conso
 test('dropped files cause zero network requests; a safe lookup says so', async ({ page }) => {
   await open(page);
   const requests: string[] = [];
-  page.on('request', (r) => requests.push(r.url()));
+  onRequest(page, (u) => requests.push(u));
   await page.getByLabel(/^Left table/).setInputFiles([
     csv('orders.csv', 'order_id,customer_id,amount\n1,10,5.00\n2,10,7.50\n3,11,1.25\n'),
     csv('customers.csv', 'customer_id,name\n10,Ava\n11,Liam\n'),

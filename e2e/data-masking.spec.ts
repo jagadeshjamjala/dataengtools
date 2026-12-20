@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { onRequest } from './helpers';
 
 async function open(page: Page) {
   await page.goto('lab/data-masking/');
@@ -13,7 +14,7 @@ test('example: mask two related files, joins kept, no originals in downloads, no
   page.on('pageerror', (e) => errors.push(e.message));
   await open(page);
   const requests: string[] = [];
-  page.on('request', (r) => requests.push(r.url()));
+  onRequest(page, (u) => requests.push(u));
   await page.getByRole('button', { name: 'Try an example' }).click();
   await expect(page.getByRole('region', { name: 'Rules for orders.csv' })).toBeVisible();
   await expect(page.getByText('orders.csv.customer_id → customers.csv.customer_id')).toBeVisible();

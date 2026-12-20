@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { onRequest } from './helpers';
 import { tools } from '../src/registry';
 import { config } from '../src/config';
 
@@ -13,7 +14,7 @@ function watchErrors(page: Page) {
 test('home loads under the base path with no console or CSP errors', async ({ page }) => {
   const errors = watchErrors(page);
   const urls: string[] = [];
-  page.on('request', (r) => urls.push(r.url()));
+  onRequest(page, (u) => urls.push(u));
   await page.goto('./');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Discover. Understand. Build.');
   await expect(page.locator('meta[http-equiv="content-security-policy"]')).toHaveAttribute('content', /connect-src 'self'/);
@@ -140,9 +141,10 @@ test('moment icons are colored in light, dark and toggled themes', async ({ page
   const color = () => page.locator('#m-failing .ico.solid').evaluate((e) => getComputedStyle(e).backgroundColor);
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('./');
+  await page.waitForLoadState('networkidle'); // the toggle works once hydrated (WebKit hydrates later than Chromium)
   expect(await color()).toBe('rgb(190, 18, 60)');
   await page.getByRole('button', { name: 'Switch to dark theme' }).click(); // the toggle sets data-theme
-  expect(await color()).toBe('rgb(255, 122, 154)');
+  await expect.poll(color).toBe('rgb(255, 122, 154)');
   await page.evaluate(() => { localStorage.clear(); delete document.documentElement.dataset.theme; });
   await page.emulateMedia({ colorScheme: 'dark' }); // the system setting alone
   expect(await color()).toBe('rgb(255, 122, 154)');

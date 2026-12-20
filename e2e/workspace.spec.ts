@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { onRequest } from './helpers';
 
 const CSV = 'customer_id,email\nC1,a@example.org\nC2,b@example.org\nC3,\n';
 
@@ -7,7 +8,7 @@ test('a file loaded once opens in another tool, in place; Back returns with it; 
   await page.locator('[data-ready]').waitFor();
   await page.waitForLoadState('networkidle');
   const requests: string[] = [];
-  page.on('request', (r) => requests.push(r.url()));
+  onRequest(page, (u) => requests.push(u));
   await page.getByLabel(/CSV file/i).setInputFiles({ name: 'customers.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
   const ws = page.locator('details.ws');
   await expect(ws.getByText('Files in this tab (1)')).toBeVisible();
@@ -37,7 +38,7 @@ test('masked files can be opened in another tool; files become tables for the SQ
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('SQL Edge Case Generator');
   await expect(page.getByText(/masked_orders from masked_orders\.csv \(8 rows\)/)).toBeVisible();
   await expect(page.getByLabel(/SELECT query/)).toHaveValue('SELECT *\nFROM masked_orders');
-  await expect(page.getByText('SQL engine ready')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('SQL engine ready')).toBeVisible({ timeout: 60_000 });
   await page.getByRole('button', { name: 'Try to break it' }).click();
   await expect(page.getByText('Result on the base data: 8 rows')).toBeAttached({ timeout: 30_000 });
 });

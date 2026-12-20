@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { onRequest } from './helpers';
 
 async function open(page: Page) {
   await page.goto('lab/csv-autopsy/');
@@ -40,7 +41,7 @@ test('a chosen file is read with zero network requests', async ({ page }) => {
   await open(page);
   await page.waitForLoadState('networkidle');
   const requests: string[] = [];
-  page.on('request', (r) => requests.push(r.url()));
+  onRequest(page, (u) => requests.push(u));
   const bom = Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('id;name\n1;Ava\n2;Lee\n')]);
   await page.getByLabel(/^CSV file/).setInputFiles({ name: 'people.csv', mimeType: 'text/csv', buffer: bom });
   const report = page.getByRole('region', { name: 'Autopsy' });

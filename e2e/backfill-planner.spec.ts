@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { allowClipboard } from './helpers';
 
 async function open(page: Page) {
   await page.goto('lab/backfill-planner/');
@@ -6,11 +7,11 @@ async function open(page: Page) {
   await expect(page.getByLabel('Start running on')).not.toHaveValue(''); // the mount effect has run
 }
 
-test('example gives 13 chunks in 100 minutes, copy works, no console errors', async ({ page, context }) => {
+test('example gives 13 chunks in 100 minutes, copy works, no console errors', async ({ page, context, browserName }) => {
   const errors: string[] = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await allowClipboard(page, context, browserName);
   await open(page);
   await page.getByRole('button', { name: 'Try an example' }).click();
   await expect(page.getByRole('heading', { name: '13 chunks, about 1h 40m (estimate)' })).toBeVisible();

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { onRequest } from './helpers';
 
 async function open(page: Page) {
   await page.goto('lab/schema-drift/');
@@ -33,7 +34,7 @@ test('data against a declared schema: confirmed losses with row numbers, zero ne
   await open(page);
   await page.waitForLoadState('networkidle');
   const requests: string[] = [];
-  page.on('request', (r) => requests.push(r.url()));
+  onRequest(page, (u) => requests.push(u));
   await page.getByLabel('Baseline (what readers expect today)').fill('CREATE TABLE orders (id INT NOT NULL, code VARCHAR(3));');
   await page.locator('.sd input[type=file]').nth(1).setInputFiles({ name: 'orders.csv', mimeType: 'text/csv', buffer: Buffer.from('id,code\n1,abc\n2,abcd\n,ab\n') });
   const report = page.getByRole('region', { name: 'Drift report' });
