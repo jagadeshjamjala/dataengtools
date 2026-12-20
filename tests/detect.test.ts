@@ -14,6 +14,25 @@ describe('detect', () => {
     expect(ids(detect({ files: [{ name: 'a.csv' }, { name: 'b.txt' }] }))).toEqual([]);
   });
 
+  it('JSON pasted or one JSON file -> json-flattener; two JSON files still mismatch first', () => {
+    for (const text of ['{"id": 1, "items": [{"sku": "A"}]}', '  [{"a": 1}, {"a": 2}]', '{"a": 1}\n{"a": 2}\n', '[1, 2, 3]']) {
+      expect(ids(detect({ text })), text).toEqual(['json-flattener']);
+    }
+    for (const name of ['orders.json', 'events.JSONL', 'e.ndjson']) expect(ids(detect({ files: [{ name }] }))).toEqual(['json-flattener']);
+    expect(ids(detect({ files: [{ name: 'a.json' }, { name: 'b.json' }] }))).toEqual(['mismatch']);
+  });
+
+  it.each([
+    `SELECT PARSE_JSON('{"id": 1}') AS j`,
+    `INSERT INTO t VALUES ('[{"a": 1}]');`,
+    'SELECT * FROM [dbo].[orders]',
+    '{"a": 1,',
+    '[not json]',
+    '{a: 1}',
+  ])('not JSON as a whole -> no json-flattener: %s', (text) => {
+    expect(ids(detect({ text }))).not.toContain('json-flattener');
+  });
+
   it.each([
     'CREATE MULTISET TABLE t (a INT)',
     'CREATE VOLATILE TABLE t AS (SELECT 1) WITH DATA',

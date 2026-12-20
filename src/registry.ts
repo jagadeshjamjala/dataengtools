@@ -1,4 +1,4 @@
-export type Moment = 'migrating' | 'numbers-wrong' | 'failing' | 'backfilling' | 'understanding' | 'sharing' | 'learning';
+export type Moment = 'migrating' | 'numbers-wrong' | 'failing' | 'backfilling' | 'understanding' | 'inspecting' | 'sharing' | 'learning';
 
 export type Tool = {
   id: string;
@@ -19,6 +19,7 @@ export const moments: { id: Moment; label: string }[] = [
   { id: 'failing', label: 'My pipeline failed' },
   { id: 'backfilling', label: "I'm backfilling" },
   { id: 'understanding', label: 'What does this query do?' },
+  { id: 'inspecting', label: "What's in this file?" },
   { id: 'sharing', label: 'I need to share data' },
   { id: 'learning', label: "I'm learning" },
 ];
@@ -168,6 +169,20 @@ export const tools: Tool[] = [
     related: [
       { id: 'airflow', why: 'Runs the backfill. This tool writes its Airflow 2 and Airflow 3 backfill commands.' },
       { id: 'dbt', why: 'Microbatch models backfill with --event-time-start and --event-time-end, which this tool writes per chunk.' },
+    ],
+  },
+  {
+    id: 'json-flattener',
+    name: 'JSON Flattener',
+    oneLiner: 'Turn nested JSON into a flat table, and the SQL that does it in your warehouse.',
+    moment: 'inspecting',
+    keywords: ['json', 'ndjson', 'jsonl', 'flatten', 'nested', 'explode', 'unnest', 'lateral flatten', 'variant', 'semi-structured', 'snowflake', 'bigquery', 'databricks', 'duckdb'],
+    accepts: { exts: ['json', 'ndjson', 'jsonl'], max: 1 },
+    status: 'live',
+    related: [
+      { id: 'duckdb', why: 'Reads JSON files directly with read_json and unnest; run the generated DuckDB SQL on files too big for a browser tab.' },
+      { id: 'dlt', why: 'Loads nested JSON from APIs and splits arrays into child tables automatically, when this is a pipeline rather than a one-off query.' },
+      { id: 'polars', why: 'Flattens JSON in Python (unnest and explode) when the data never goes through a warehouse.' },
     ],
   },
   {

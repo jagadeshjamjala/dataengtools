@@ -10,6 +10,7 @@ const tools: { id: string; input: (p: Page) => ReturnType<Page['locator']> }[] =
   { id: 'data-masking', input: (p) => p.getByLabel(/Files to mask/) },
   { id: 'schema-drift', input: (p) => p.locator('input[type=file]').first() },
   { id: 'sql-edge-cases', input: (p) => p.locator('input[type=file]').first() },
+  { id: 'json-flattener', input: (p) => p.getByLabel(/Or a JSON file/) },
 ];
 
 for (const t of tools) {

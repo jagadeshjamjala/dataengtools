@@ -1,5 +1,7 @@
 // Paste-box detection: pure, no DOM. Returns ranked suggestions with a reason; never decides for the user.
 
+import { parseRecords } from '../tools/json-flattener/logic/json';
+
 export type Suggestion = { toolId: string; reason: string };
 export type PasteInput = { text?: string; files?: { name: string }[] };
 
@@ -35,6 +37,13 @@ export function sqlDialect(text: string): 'teradata' | 'sqlserver' | null {
   return hits(text, TERADATA).length ? 'teradata' : hits(text, SQLSERVER).length ? 'sqlserver' : null;
 }
 
+/** Text that is JSON or NDJSON as a whole (SQL holding a JSON literal never starts with { or [). Capped so typing stays fast. */
+function isJson(text: string): boolean {
+  const t = text.trim();
+  if (!/^[[{]/.test(t) || t.length > 2_000_000) return false;
+  try { parseRecords(t, 1); return true; } catch { return false; }
+}
+
 const isDataFile = (name: string) => /\.(csv|parquet|json|ndjson|jsonl)$/i.test(name);
 
 export function detect({ text = '', files = [] }: PasteInput): Suggestion[] {
@@ -46,6 +55,11 @@ export function detect({ text = '', files = [] }: PasteInput): Suggestion[] {
   if (files.length === 1 && /\.(csv|tsv|psv)$/i.test(files[0].name)) {
     out.push({ toolId: 'csv-autopsy', reason: 'A CSV file: check it for broken records, quoting and encoding problems.' });
   }
+
+  if (files.length === 1 && /\.(json|jsonl|ndjson)$/i.test(files[0].name)) {
+    out.push({ toolId: 'json-flattener', reason: 'A JSON file: see its nested structure and flatten it into a table, with the SQL.' });
+  }
+  if (isJson(text)) out.push({ toolId: 'json-flattener', reason: 'Looks like JSON: flatten it into a table, with the SQL for your warehouse.' });
 
   const td = hits(text, TERADATA);
   const ms = hits(text, SQLSERVER);

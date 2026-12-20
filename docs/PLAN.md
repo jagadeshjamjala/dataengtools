@@ -551,3 +551,47 @@ Phase 21 done when:
 ### Later (not in the MVP)
 Oracle and PostgreSQL as Migration Landmines sources (owner: not now). Optional AI explanation layer (user's own key, findings only), CSV Health Check, Data Quality Rule Generator,
 Tool Comparison, Experiments.
+
+## Batch 2 (owner's brief `~/Downloads/BUILD-batch-2.md`, adopted 2026-12-20)
+Home: a new moment "What's in this file?" holds JSON Flattener and Parquet Inspector; Incident Update Writer goes under
+"My pipeline failed" (owner 2026-12-20). Three Lab tools, one per phase, each ending with its "Done when" list, a commit, and a stop for review.
+The brief's full text is the spec; below is only how it fits this repo.
+
+### Phase 22: JSON Flattener → SQL (`json-flattener`)
+- Lossless parsing: reuse `parseValue` from `src/tools/mismatch/logic/json.ts` (keeps each number's source text, so
+  9007199254740993 survives). It depends on `JSON.parse` source access (ES2025): Chromium has it; check Firefox/WebKit,
+  and fall back to a regex pre-pass that marks integers above 2^53 where it is missing. Error line/column come from our own
+  position scan, since browsers word `JSON.parse` errors differently.
+- Self-check: the generated DuckDB SQL runs in real DuckDB-Wasm in Node (`tests/helpers/duckdbNode.ts`) on every fixture and
+  must equal the JS preview. Snowflake, BigQuery and Databricks: snapshots, each pattern checked against vendor docs (link in a
+  comment). Names through `src/lib/sqlName.ts`.
+- Two-sibling-array cross product links to Join Explosion Detective.
+
+Phase 22 done when (2026-12-20):
+- [x] Fixtures pass: simple object, array of objects, NDJSON, array of scalars, nested array inside array, empty and missing arrays, mixed types, sparse field, keys with space/dot/quote, big integer 9007199254740993
+- [x] Big integer unchanged in the preview and typed as text, not a number
+- [x] Two sibling arrays exploded: cross-product warning with the right count (and an example record)
+- [x] Generated DuckDB SQL returns the preview's rows for every fixture (no arrays / all exploded, outer and not, text and JSON column)
+- [x] Snapshot tests for Snowflake, BigQuery and Databricks
+- [x] Malformed JSON shows line and column, never a crash (also empty, binary and 100,000-deep input)
+- [ ] BigQuery syntax checked against Google's docs (the docs couldn't be fetched from this machine: the UI says "not yet checked")
+Departures: our own parser instead of JSON.parse + regex pre-pass (lossless in every browser, with line/column); Databricks
+uses VARIANT (`variant_explode_outer`) rather than from_json ARRAY<STRING>; reserved-word aliases get a trailing `_` instead
+of quotes; arrays not exploded are ticked by default as a JSON-text column, so no data is dropped silently.
+
+### Phase 23: Parquet Inspector (`parquet-inspector`)
+- Footer only: `File.slice` the last 8 bytes, then the metadata, read by our own small pure-TS Thrift footer reader
+  (owner 2026-12-20; departs from the brief's DuckDB-first: instant, no 35 MB engine, testable in Node with a mocked
+  `File.slice` log, no dependency). DuckDB-Wasm loads only for "Show sample rows".
+- Fixtures need pyarrow (INT96, no statistics, nanosecond timestamps; DuckDB can't write those). Owner OK'd a throwaway venv
+  (2026-12-20): commit the script in `scripts/` and the generated files, not the venv.
+- Two files dropped: detection still suggests File Difference Investigator first.
+
+### Phase 24: Incident Update Writer (`incident-update`)
+- Times: reuse the Intl-only zone code in `src/tools/backfill-planner/logic/zone.ts`; DST fixture 2026-03-08 America/New_York.
+- State never stored; download/open `.json` round trip, validated on open (trust boundary).
+- Slack paste check is manual (noted in the commit).
+
+### After all three
+Home counts, README list, share images (`pnpm og`), `/limits/`, a CLAUDE.md section per tool, 2+ Radar `related` profiles per
+tool (tested), axe checks, and what was learned about Parquet loading.

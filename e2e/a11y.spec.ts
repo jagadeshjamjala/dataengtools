@@ -28,7 +28,7 @@ for (const theme of ['light', 'dark'] as const) test(`tools with their example r
   test.setTimeout(120_000 * slow(browserName));
   await page.emulateMedia({ colorScheme: theme });
   const found: string[] = [];
-  for (const id of ['migration-landmines', 'mismatch', 'join-explosion', 'error-translator', 'csv-autopsy', 'schema-drift', 'data-quality', 'sql-edge-cases', 'data-masking', 'backfill-planner']) {
+  for (const id of ['migration-landmines', 'mismatch', 'join-explosion', 'error-translator', 'csv-autopsy', 'schema-drift', 'data-quality', 'sql-edge-cases', 'data-masking', 'backfill-planner', 'json-flattener']) {
     await page.goto(`lab/${id}/`);
     await page.locator('[data-ready]').first().waitFor();
     await page.waitForLoadState('networkidle');

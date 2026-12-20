@@ -6,7 +6,7 @@ const base = import.meta.env.BASE_URL;
 const name = (id: string) => tools.find((t) => t.id === id)!.name;
 
 const everywhere = [
-  'Only Chromium-based browsers are tested. Safari and Firefox should work but are untested.',
+  'The browser tests run on the Chromium, Firefox and WebKit engines, not on the branded browsers or on phones.',
   'Everything runs in your browser tab, so the tab’s memory is the limit. Most file tools refuse files over 50 MB; very large files can still be slow.',
   'A click or keystroke in the first moment, before a tool page has finished loading, can be lost.',
   'Findings are observations about the input you gave. "Confirmed" means the input proves it; "suspected" means check it. Neither is a guarantee about your production data.',
@@ -26,6 +26,13 @@ const perTool: [string, string[]][] = [
   ['join-explosion', ['Counts are exact for the files given. A sample shows what the sample holds, not the full tables.']],
   ['error-translator', [
     'Covers Airflow, dbt, Spark, Snowflake, PostgreSQL and Python. An error outside its catalog is “Not recognized”: it never guesses.',
+  ]],
+  ['json-flattener', [
+    'The schema comes from the first 1,000 records; fields that only appear later are not listed.',
+    'Files over 100 MB are sampled: only the first 16 MB are read.',
+    'Nesting deeper than 10 levels is kept as JSON text.',
+    'The DuckDB SQL is run against the preview in tests. The Snowflake and Databricks SQL follow their docs but were not run there; the BigQuery SQL is not yet checked against Google’s docs.',
+    'Integers beyond 2^53 are kept as text. Numbers with more digits than a 64-bit integer may still be rounded by the warehouse.',
   ]],
   ['csv-autopsy', [
     'Files over 50 MB are refused.',
