@@ -14,12 +14,12 @@ export type Tool = {
 };
 
 export const moments: { id: Moment; label: string }[] = [
-  { id: 'migrating', label: "I'm migrating" },
+  { id: 'inspecting', label: "What's in this file?" },
   { id: 'numbers-wrong', label: "Numbers don't match" },
   { id: 'failing', label: 'My pipeline failed' },
   { id: 'backfilling', label: "I'm backfilling" },
   { id: 'understanding', label: 'What does this query do?' },
-  { id: 'inspecting', label: "What's in this file?" },
+  { id: 'migrating', label: "I'm migrating" },
   { id: 'sharing', label: 'I need to share data' },
   { id: 'learning', label: "I'm learning" },
 ];
