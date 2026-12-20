@@ -186,6 +186,15 @@ describe('SQL for the other dialects', () => {
     });
   }
 
+  test('BigQuery notes a key with a double quote or backslash (escape not in its docs), and only then', () => {
+    const keys = load(FIXTURES['key with space, dot and quote']).root;
+    const odd = (n: string[]) => n.some((x) => x.includes("double quote or backslash"));
+    const a = toSql(plan(keys, defaultChoice(keys)), opts('bigquery'));
+    const b = toSql(plan(root, defaultChoice(root)), opts('bigquery'));
+    expect('notes' in a && odd(a.notes)).toBe(true);
+    expect('notes' in b && odd(b.notes)).toBe(false);
+  });
+
   test('names are checked; quoted names use the dialect\'s quotes', () => {
     const p = plan(root, defaultChoice(root));
     expect(toSql(p, { ...opts('duckdb'), table: 'orders; DROP TABLE x' })).toHaveProperty('error');

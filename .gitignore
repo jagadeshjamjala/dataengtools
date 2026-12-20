@@ -5,3 +5,4 @@ test-results/
 playwright-report/
 .DS_Store
 public/duckdb/
+.claude/settings.local.json

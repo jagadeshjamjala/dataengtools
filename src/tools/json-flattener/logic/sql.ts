@@ -17,11 +17,15 @@ export type Sql = { select: string; ctas: string; notes: string[] } | { error: s
 //   (one row of NULLs for an empty or NULL array; Databricks Runtime 15.4 LTS+ for VARIANT). Chosen over from_json(...,
 //   'ARRAY<STRING>'), whose docs don't say an object element stays JSON text.
 // DuckDB: run on every test fixture (tests/json-flattener.test.ts).
-// BigQuery: written to the documented functions JSON_VALUE / JSON_QUERY_ARRAY / UNNEST, but NOT yet checked against the
-//   docs page (it couldn't be fetched from this machine): https://cloud.google.com/bigquery/docs/reference/standard-sql/json_functions
+// BigQuery (docs read 2026-12-20): https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/json_functions
+//   #json_value (STRING or JSON input; NULL for an object, array or JSON null), #json_query (JSON-formatted STRING from a
+//   STRING, JSON from JSON: hence TO_JSON_STRING), #json_query_array, #JSONPath_format ("double quotes to escape invalid
+//   JSONPath characters", e.g. $."a.b"; a " or \ inside a quoted key has no documented escape: noted when used),
+//   query-syntax#unnest_operator ("NULL and empty arrays produce zero rows": LEFT JOIN keeps the row, CROSS JOIN drops it),
+//   conversion_functions#safe_casting. Not run in BigQuery.
 export const DOCS: Record<Dialect, string> = {
   snowflake: 'https://docs.snowflake.com/en/sql-reference/functions/flatten',
-  bigquery: 'https://cloud.google.com/bigquery/docs/reference/standard-sql/json_functions',
+  bigquery: 'https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/json_functions',
   databricks: 'https://docs.databricks.com/aws/en/sql/language-manual/functions/variant_explode_outer',
   duckdb: 'https://duckdb.org/docs/stable/data/json/json_functions',
 };
@@ -111,7 +115,12 @@ export function toSql(p: Plan, o: Options): Sql {
   };
   p.explodes.forEach(join);
 
-  if (d === 'bigquery') notes.push("BigQuery: not yet checked against Google's docs. Run it on a few rows first.");
+  if (d === 'bigquery') {
+    notes.push("BigQuery: follows Google's docs but was not run in BigQuery. Run it on a few rows first.");
+    const odd = (rel: string[]) => rel.some((k) => k.includes('"') || k.includes('\\'));
+    if (p.columns.some((c) => odd(c.rel)) || p.explodes.some(function any(e): boolean { return odd(e.rel) || e.children.some(any); }))
+      notes.push('BigQuery: a key with a double quote or backslash is escaped as \\" and \\\\ here; Google\'s docs don\'t say how to write those. Check that field.');
+  }
   if (d === 'databricks') notes.push('Databricks: uses the VARIANT type (Databricks Runtime 15.4 LTS or later).');
   if (d === 'snowflake') notes.push('Snowflake: JSON keys are case-sensitive; this SQL keeps them as written.');
   if (p.columns.some((c) => c.node.bigint)) notes.push('Integers beyond 2^53 are read as text, so no digit is lost. Check the warehouse keeps them exact before casting.');

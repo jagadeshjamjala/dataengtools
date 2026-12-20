@@ -574,7 +574,7 @@ Phase 22 done when (2026-12-20):
 - [x] Generated DuckDB SQL returns the preview's rows for every fixture (no arrays / all exploded, outer and not, text and JSON column)
 - [x] Snapshot tests for Snowflake, BigQuery and Databricks
 - [x] Malformed JSON shows line and column, never a crash (also empty, binary and 100,000-deep input)
-- [ ] BigQuery syntax checked against Google's docs (the docs couldn't be fetched from this machine: the UI says "not yet checked")
+- [x] BigQuery syntax checked against Google's docs (2026-12-20; sources in `logic/sql.ts`). Not run in BigQuery. A key with " or \ inside has no documented escape: the SQL notes it when used
 Departures: our own parser instead of JSON.parse + regex pre-pass (lossless in every browser, with line/column); Databricks
 uses VARIANT (`variant_explode_outer`) rather than from_json ARRAY<STRING>; reserved-word aliases get a trailing `_` instead
 of quotes; arrays not exploded are ticked by default as a JSON-text column, so no data is dropped silently.

@@ -31,7 +31,7 @@ const perTool: [string, string[]][] = [
     'The schema comes from the first 1,000 records; fields that only appear later are not listed.',
     'Files over 100 MB are sampled: only the first 16 MB are read.',
     'Nesting deeper than 10 levels is kept as JSON text.',
-    'The DuckDB SQL is run against the preview in tests. The Snowflake and Databricks SQL follow their docs but were not run there; the BigQuery SQL is not yet checked against Google’s docs.',
+    'The DuckDB SQL is run against the preview in tests. The Snowflake and Databricks SQL follow their docs but were not run there; the BigQuery SQL follows Google’s docs (checked 2026-12-20) but was not run in BigQuery either; a key with a double quote or backslash uses an escape those docs don’t describe.',
     'Integers beyond 2^53 are kept as text. Numbers with more digits than a 64-bit integer may still be rounded by the warehouse.',
   ]],
   ['parquet-inspector', [
