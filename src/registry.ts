@@ -1,4 +1,4 @@
-export type Moment = 'migrating' | 'numbers-wrong' | 'failing' | 'backfilling' | 'understanding' | 'inspecting' | 'sharing' | 'learning';
+export type Moment = 'migrating' | 'numbers-wrong' | 'failing' | 'backfilling' | 'understanding' | 'inspecting' | 'sharing' | 'practising' | 'learning';
 
 export type Tool = {
   id: string;
@@ -21,6 +21,7 @@ export const moments: { id: Moment; label: string }[] = [
   { id: 'understanding', label: 'What does this query do?' },
   { id: 'migrating', label: "I'm migrating" },
   { id: 'sharing', label: 'I need to share data' },
+  { id: 'practising', label: 'I want to practise' },
   { id: 'learning', label: "I'm learning" },
 ];
 

@@ -618,3 +618,20 @@ learned about DuckDB-Wasm: Parquet Inspector reads footers without it.
 ### After all three
 Home counts, README list, share images (`pnpm og`), `/limits/`, a CLAUDE.md section per tool, 2+ Radar `related` profiles per
 tool (tested), axe checks, and what was learned about Parquet loading.
+
+## Batch 3: Practice (owner's brief `~/Downloads/BUILD-batch-3.md`, adopted 2026-12-25)
+Two practice tools under a new home moment "I want to practise" (`practising`, after the tool groups). One phase per
+session, each ending with its "Done when" list, a commit, and a stop for review. The brief's full text is the spec.
+
+### Phase 25 (brief's Phase A): shared setup
+- CLAUDE.md: practice progress (puzzle numbers, scenario IDs, guess results, streak dates) may be stored, never typed SQL; try/catch, works with storage blocked.
+- Moment `practising` in the registry, with its color (`.m-practising`) and icon; hidden on Home until a tool uses it.
+- Cause catalog `src/practice/causes.ts`: label + live tool id. "Schedule checker" doesn't exist, so TIMEZONE links to
+  File Difference Investigator (the brief's alternative).
+
+Phase 25 done when (2026-12-25):
+- [x] CLAUDE.md updated and committed
+- [x] Cause catalog exists with a test that every link points to a live registry tool or is empty (`tests/practice.test.ts`)
+
+### Phase 26 (brief's Phase B): Daily Data Bug
+### Phase 27 (brief's Phase C): Broken Warehouse Lab

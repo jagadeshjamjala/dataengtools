@@ -241,12 +241,13 @@ tr.dk-failed td:first-child { color: #b91c1c; font-weight: 600; }
 .m-understanding { --ink-l: #1d4ed8; --tint-l: #e6eeff; --ink-d: #7fa7ff; --tint-d: #172645; }
 .m-inspecting { --ink-l: #92400e; --tint-l: #fdf1dc; --ink-d: #f2b866; --tint-d: #34270f; }
 .m-sharing { --ink-l: #4d7c0f; --tint-l: #eef7df; --ink-d: #a6d96a; --tint-d: #1f2b12; }
+.m-practising { --ink-l: #475569; --tint-l: #edf1f6; --ink-d: #aebcd0; --tint-d: #222a35; }
 .m-learning { --ink-l: #a21caf; --tint-l: #fbe8ff; --ink-d: #e58af0; --tint-d: #35173a; }
-:is(.m-migrating, .m-numbers-wrong, .m-failing, .m-backfilling, .m-understanding, .m-inspecting, .m-sharing, .m-learning) { --ink: var(--ink-l); --tint: var(--tint-l); }
+:is(.m-migrating, .m-numbers-wrong, .m-failing, .m-backfilling, .m-understanding, .m-inspecting, .m-sharing, .m-practising, .m-learning) { --ink: var(--ink-l); --tint: var(--tint-l); }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) :is(.m-migrating, .m-numbers-wrong, .m-failing, .m-backfilling, .m-understanding, .m-inspecting, .m-sharing, .m-learning) { --ink: var(--ink-d); --tint: var(--tint-d); }
+  :root:not([data-theme='light']) :is(.m-migrating, .m-numbers-wrong, .m-failing, .m-backfilling, .m-understanding, .m-inspecting, .m-sharing, .m-practising, .m-learning) { --ink: var(--ink-d); --tint: var(--tint-d); }
 }
-:root[data-theme='dark'] :is(.m-migrating, .m-numbers-wrong, .m-failing, .m-backfilling, .m-understanding, .m-inspecting, .m-sharing, .m-learning) { --ink: var(--ink-d); --tint: var(--tint-d); }
+:root[data-theme='dark'] :is(.m-migrating, .m-numbers-wrong, .m-failing, .m-backfilling, .m-understanding, .m-inspecting, .m-sharing, .m-practising, .m-learning) { --ink: var(--ink-d); --tint: var(--tint-d); }
 main:has(> .home) { max-width: 80rem; }
 .home { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
 @media (min-width: 56rem) { .home { grid-template-columns: 14rem minmax(0, 1fr); gap: 2rem; } .home-side { position: sticky; top: 1rem; align-self: start; } }

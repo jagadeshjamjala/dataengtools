@@ -6,7 +6,7 @@ resume). Work one phase at a time, commit, then stop for review. The name and UR
 
 ## Standing rules
 - **User data never leaves the browser.** No backend, analytics on input, AI calls or third-party scripts. Enforced by the CSP (`connect-src 'self'`, set in `astro.config.ts`). Self-host fonts, WASM and workers.
-- **Never put user input in a URL, localStorage or a log.** Only favorites, recents (tool IDs) and theme may be stored, via `src/lib/prefs.ts` (try/catch).
+- **Never put user input in a URL, localStorage or a log.** Only favorites, recents (tool IDs) and theme may be stored, via `src/lib/prefs.ts` (try/catch), plus practice progress (puzzle numbers, scenario IDs, guess results, streak dates; never the SQL a user typed), also in try/catch, and every page works with storage blocked.
 - **Tool logic is pure TypeScript with no DOM access**, under `src/tools/<id>/logic/`, and has Vitest tests. UI only calls it.
 - **Never overclaim.** A finding is "certain" only when the input proves it. Otherwise say "check this" and why.
 - **Render user input as text**, never as HTML (no `dangerouslySetInnerHTML`, no `set:html` on input).
@@ -24,6 +24,7 @@ resume). Work one phase at a time, commit, then stop for review. The name and UR
 - Shared findings (`src/lib/findings.ts`): the spec's `InvestigationFinding`. The five investigation tools map their findings with `toFindings` (in `logic/report.ts`, masking in `logic/export.ts`) and download them as "Findings (JSON)"; `tests/helpers/findings.ts` checks the shape. Evidence holds positions and counts, never cell values.
 - Known limitations: `src/pages/limits.astro` (`/limits/`). Update it when a tool's limit changes.
 - Workspace (`src/lib/workspace.ts`): files the user chose in this tab, in memory only, offered by ToolMount's "Files in this tab" to every tool whose registry `accepts` takes them; a tool opened from it gets them as `initialInput.files`. File inputs inside `[data-no-workspace]` (rule imports) are not captured.
+- Practice (`src/practice/`, batch 3): `causes.ts` is the cause catalog shared by Daily Data Bug and Broken Warehouse Lab (label + live tool id, tested).
 - Site sections: Lab (`/lab/<id>/`, the tools; old `/tools/<id>/` URLs redirect via `astro.config.ts`) and Radar (open-source directory, Phase 6+). No AI in either (owner's decision A1).
 - Adding a tool: one registry entry + `src/tools/<id>/ui.tsx` (default export, prop `initialInput`). Set `status: 'live'` to publish it. Tools hosted elsewhere set `href` and get no page.
 - Never invent URLs for SQL Flow Diagram (still unknown): ask the owner. SkillSpider and DE Anatomy link out via `href`.
