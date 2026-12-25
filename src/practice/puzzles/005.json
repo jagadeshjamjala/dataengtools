@@ -1,0 +1,25 @@
+{
+  "id": 5,
+  "title": "Zero returns",
+  "level": "junior",
+  "dialect": "sqlserver",
+  "story": "The return-rate tile says 0%. We had 3 returns out of 40 orders.",
+  "setupSql": "CREATE TABLE orders (order_id INTEGER, is_returned INTEGER);\nINSERT INTO orders VALUES (1, 0), (2, 0), (3, 0), (4, 0), (5, 0), (6, 0), (7, 1), (8, 0), (9, 0), (10, 0), (11, 0), (12, 0), (13, 0), (14, 0), (15, 0), (16, 0), (17, 0), (18, 0), (19, 1), (20, 0), (21, 0), (22, 0), (23, 0), (24, 0), (25, 0), (26, 0), (27, 0), (28, 0), (29, 0), (30, 0), (31, 0), (32, 0), (33, 1), (34, 0), (35, 0), (36, 0), (37, 0), (38, 0), (39, 0), (40, 0);",
+  "query": "SELECT SUM(is_returned) / COUNT(*) AS return_rate\nFROM orders;",
+  "testQuery": "SELECT SUM(is_returned) // COUNT(*) AS return_rate\nFROM orders;",
+  "got": "0",
+  "expected": "0.075",
+  "options": [
+    "INT_DIV",
+    "AGG_SKIPS_NULL",
+    "STATUS_FILTER",
+    "NULL_NOT_IN",
+    "DATE_BOUNDARY",
+    "DUP_LOAD"
+  ],
+  "answer": "INT_DIV",
+  "hint": "What type are both sides of the division?",
+  "explanation": "In SQL Server both sides are integers, so 3 / 40 is integer division and the fraction is thrown away: 0. Make one side a decimal before dividing.",
+  "fixedQuery": "SELECT SUM(is_returned) * 1.0 / COUNT(*) AS return_rate\nFROM orders;",
+  "note": "SQL Server, Teradata and Postgres truncate integer division. Snowflake and DuckDB don't. The answers were checked in DuckDB with its integer division operator //, which behaves like SQL Server's /."
+}

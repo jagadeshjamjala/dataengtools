@@ -213,6 +213,18 @@ export const tools: Tool[] = [
     ],
   },
   {
+    id: 'daily-data-bug',
+    name: 'Daily Data Bug',
+    oneLiner: 'One broken query a day. Three guesses to name the bug.',
+    moment: 'practising',
+    keywords: ['puzzle', 'daily', 'practice', 'practise', 'quiz', 'game', 'sql', 'bug', 'interview', 'learn'],
+    status: 'live',
+    related: [
+      { id: 'duckdb', why: 'Every puzzle was run in DuckDB: paste the tables and the query into it to try your own fix.' },
+      { id: 'dbt', why: 'Its unique, not_null and relationships tests catch several of these bugs in a pipeline, before a stakeholder does.' },
+    ],
+  },
+  {
     id: 'sql-flow-diagram',
     name: 'SQL Flow Diagram',
     oneLiner: 'See how a long query with CTEs fits together.',

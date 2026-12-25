@@ -1,0 +1,23 @@
+{
+  "id": 3,
+  "title": "The missing customers",
+  "level": "junior",
+  "dialect": "any",
+  "story": "I asked for every customer with their 2026 order count, including zeros. Two customers are missing.",
+  "setupSql": "CREATE TABLE customers (id INTEGER, name VARCHAR);\nINSERT INTO customers VALUES (1, 'Asha'), (2, 'Ben'), (3, 'Chen');\nCREATE TABLE orders (order_id INTEGER, customer_id INTEGER, order_date DATE);\nINSERT INTO orders VALUES (100, 1, '2026-03-05'), (101, 2, '2025-11-20');",
+  "query": "SELECT c.name, COUNT(o.order_id) AS orders_2026\nFROM customers c\nLEFT JOIN orders o ON c.id = o.customer_id\nWHERE o.order_date >= '2026-01-01'\nGROUP BY c.name\nORDER BY c.name;",
+  "got": "'Asha' | 1",
+  "expected": "'Asha' | 1\n'Ben' | 0\n'Chen' | 0",
+  "options": [
+    "LEFT_TO_INNER",
+    "FANOUT",
+    "NULL_NOT_IN",
+    "DATE_BOUNDARY",
+    "LATE_DATA",
+    "AGG_SKIPS_NULL"
+  ],
+  "answer": "LEFT_TO_INNER",
+  "hint": "What does the WHERE clause do to rows where o.order_date is NULL?",
+  "explanation": "The LEFT JOIN keeps Chen with NULL order columns, and Ben with his 2025 order. The WHERE clause runs after the join: NULL >= '2026-01-01' is not true, so Chen's row is dropped, and so is Ben's 2025 row. Put the date condition in the ON clause so it filters orders, not customers.",
+  "fixedQuery": "SELECT c.name, COUNT(o.order_id) AS orders_2026\nFROM customers c\nLEFT JOIN orders o ON c.id = o.customer_id AND o.order_date >= '2026-01-01'\nGROUP BY c.name\nORDER BY c.name;"
+}

@@ -41,6 +41,12 @@ const perTool: [string, string[]][] = [
     'Poor pruning (PQ09) is judged from row-group min/max overlap only, and only with 3 or more row groups; it can’t know which columns you filter on.',
     'The DuckDB DDL is run in tests; the Snowflake, BigQuery and Databricks DDL follow their type docs but were not run there.',
   ]],
+  ['daily-data-bug', [
+    'The puzzles ship with the page, so the answers are in its source: it is practice, not a test.',
+    'Every puzzle was run in DuckDB. A puzzle in another dialect (SQL Server, Snowflake) was run with a DuckDB equivalent, which the puzzle says.',
+    'Progress (puzzle numbers and the causes you picked) stays in this browser. With storage blocked it lasts until you reload.',
+    'The day changes at midnight on your device’s clock; a page left open past midnight shows the new bug after a reload.',
+  ]],
   ['incident-update', [
     'Templates and rules only, no AI: it rewords nothing you type, so check your own text reads well for each audience.',
     'Nothing is stored. Download the incident (.json) to continue later; closing the tab loses it.',

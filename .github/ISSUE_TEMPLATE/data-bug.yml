@@ -1,0 +1,73 @@
+name: Submit a Data Bug
+description: A broken query for Daily Data Bug. Invented tables only, never employer or client SQL or data.
+title: "Data Bug: "
+labels: [data-bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Puzzles are checked by running them: the setup and query must run in DuckDB and return exactly "Got", and the fix
+        must return exactly "Expected". Tables have 5–8 rows each. Use invented customers and orders.
+  - type: input
+    id: title
+    attributes: { label: Title, description: 'Short, e.g. "The extra shipment"' }
+    validations: { required: true }
+  - type: dropdown
+    id: level
+    attributes: { label: Level, options: [junior, mid, senior] }
+    validations: { required: true }
+  - type: dropdown
+    id: dialect
+    attributes: { label: Dialect, description: Where the bug happens as written, options: [any, snowflake, sqlserver, postgres, duckdb] }
+    validations: { required: true }
+  - type: textarea
+    id: story
+    attributes: { label: Story, description: "1–2 sentences: the stakeholder's complaint, with the two numbers" }
+    validations: { required: true }
+  - type: textarea
+    id: setup
+    attributes: { label: Setup SQL, description: "CREATE TABLE … and INSERT INTO … VALUES … only (DuckDB-compatible)", render: sql }
+    validations: { required: true }
+  - type: textarea
+    id: query
+    attributes: { label: The buggy query, render: sql }
+    validations: { required: true }
+  - type: input
+    id: got
+    attributes: { label: Got, description: What the query returns }
+    validations: { required: true }
+  - type: input
+    id: expected
+    attributes: { label: Expected, description: What it should return }
+    validations: { required: true }
+  - type: dropdown
+    id: answer
+    attributes:
+      label: The cause
+      options: [FANOUT, LEFT_TO_INNER, NULL_NOT_IN, AGG_SKIPS_NULL, INT_DIV, TIMEZONE, DUP_LOAD, DATE_BOUNDARY, SCD_HISTORY, TEXT_VARIANTS, LATE_DATA, STATUS_FILTER]
+    validations: { required: true }
+  - type: input
+    id: options
+    attributes: { label: Five wrong options, description: Plausible causes from the same list, comma-separated }
+    validations: { required: true }
+  - type: input
+    id: hint
+    attributes: { label: Hint, description: A nudge that doesn't give the answer away }
+    validations: { required: true }
+  - type: textarea
+    id: explanation
+    attributes: { label: Explanation, description: 2–4 sentences }
+    validations: { required: true }
+  - type: textarea
+    id: fixed
+    attributes: { label: Fixed query, render: sql }
+    validations: { required: true }
+  - type: checkboxes
+    id: own
+    attributes:
+      label: Checks
+      options:
+        - label: The tables and data are invented, not from an employer or client.
+          required: true
+        - label: I ran the setup, the query and the fix, and they return Got and Expected.
+          required: true

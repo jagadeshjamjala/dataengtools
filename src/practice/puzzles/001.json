@@ -1,0 +1,23 @@
+{
+  "id": 1,
+  "title": "The extra shipment",
+  "level": "junior",
+  "dialect": "any",
+  "story": "Finance says order revenue is $150. The dashboard says $250.",
+  "setupSql": "CREATE TABLE orders (order_id INTEGER, amount INTEGER);\nINSERT INTO orders VALUES (1, 100), (2, 50);\nCREATE TABLE shipments (shipment_id INTEGER, order_id INTEGER);\nINSERT INTO shipments VALUES (10, 1), (11, 1), (12, 2);",
+  "query": "SELECT SUM(o.amount)\nFROM orders o\nJOIN shipments s ON o.order_id = s.order_id;",
+  "got": "250",
+  "expected": "150",
+  "options": [
+    "FANOUT",
+    "DUP_LOAD",
+    "AGG_SKIPS_NULL",
+    "STATUS_FILTER",
+    "TEXT_VARIANTS",
+    "DATE_BOUNDARY"
+  ],
+  "answer": "FANOUT",
+  "hint": "How many shipments does order 1 have?",
+  "explanation": "Order 1 has two shipments, so the join returns it twice and its $100 is counted twice. A join to a table with several rows per key repeats the other side once per match. Sum at the grain of orders: sum orders alone, or join to one row per order.",
+  "fixedQuery": "SELECT SUM(o.amount)\nFROM orders o\nJOIN (SELECT DISTINCT order_id FROM shipments) s ON o.order_id = s.order_id;"
+}

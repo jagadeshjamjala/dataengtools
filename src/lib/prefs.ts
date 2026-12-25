@@ -1,4 +1,5 @@
-// The only things ever stored: favorite tool IDs, recent tool IDs, theme. Never user input.
+// The only things ever stored: favorite tool IDs, recent tool IDs, theme, and practice progress (puzzle numbers, guess
+// results, streak dates). Never user input, never typed SQL.
 import type { Tool } from '../registry';
 
 const read = (key: string): string[] => {
@@ -16,6 +17,14 @@ const write = (key: string, ids: string[]) => {
     /* storage blocked or full: preferences just don't persist */
   }
 };
+
+/** Practice progress (Daily Data Bug). The caller validates what comes back: storage is untrusted. */
+export function readPractice(key: string): unknown {
+  try { return JSON.parse(localStorage.getItem(key) ?? 'null'); } catch { return null; }
+}
+export function writePractice(key: string, value: unknown) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage blocked: progress lasts until reload */ }
+}
 
 export const getFavorites = () => read('det:favorites');
 export const getRecents = () => read('det:recents');

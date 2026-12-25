@@ -304,3 +304,23 @@ main:has(> .home) { max-width: 80rem; }
 .iu-out { white-space: pre-wrap; overflow-wrap: anywhere; }
 .se-grow { flex: 1 1 14rem; }
 .se-grow input { max-width: none; width: 100%; }
+
+/* Daily Data Bug */
+.db-top h2 { margin-bottom: 0.2rem; }
+.db-story { margin: 0.75rem 0; padding: 0.5rem 0.9rem; border-left: 4px solid var(--line); font-style: italic; }
+.db-sql, .db-result pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 0.6rem; font-size: 0.85rem; margin: 0; }
+.db-table { overflow-x: auto; margin: 0.5rem 0 1rem; }
+.db-table table { border-collapse: collapse; font-size: 0.85rem; }
+.db-table caption { text-align: left; font-weight: 600; font-family: ui-monospace, monospace; padding-bottom: 0.2rem; }
+.db-table th, .db-table td { border: 1px solid var(--line); padding: 0.25rem 0.6rem; text-align: left; white-space: pre; }
+.db-options { list-style: none; padding: 0; display: grid; gap: 0.4rem; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); }
+.db-options .btn { width: 100%; justify-content: flex-start; text-align: left; }
+.db-options .btn.wrong { text-decoration: line-through; border-style: dashed; }
+.db-options .btn.right { border-width: 2px; border-color: var(--accent); font-weight: 600; opacity: 1; }
+.db-answer { margin: 1rem 0; }
+.db-stats { display: flex; flex-wrap: wrap; gap: 1rem 2rem; margin: 0.5rem 0; }
+.db-stats dd { margin: 0; font-size: 1.5rem; font-weight: 600; }
+.db-dist { list-style: none; padding: 0; display: grid; gap: 0.25rem; max-width: 28rem; }
+.db-dist li { display: grid; grid-template-columns: 1.5rem 1fr 2rem; align-items: center; gap: 0.5rem; }
+.db-dist .pq-bar { margin: 0; }
+.db-archive ul { list-style: none; padding: 0; }

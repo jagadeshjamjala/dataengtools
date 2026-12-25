@@ -24,7 +24,7 @@ resume). Work one phase at a time, commit, then stop for review. The name and UR
 - Shared findings (`src/lib/findings.ts`): the spec's `InvestigationFinding`. The five investigation tools map their findings with `toFindings` (in `logic/report.ts`, masking in `logic/export.ts`) and download them as "Findings (JSON)"; `tests/helpers/findings.ts` checks the shape. Evidence holds positions and counts, never cell values.
 - Known limitations: `src/pages/limits.astro` (`/limits/`). Update it when a tool's limit changes.
 - Workspace (`src/lib/workspace.ts`): files the user chose in this tab, in memory only, offered by ToolMount's "Files in this tab" to every tool whose registry `accepts` takes them; a tool opened from it gets them as `initialInput.files`. File inputs inside `[data-no-workspace]` (rule imports) are not captured.
-- Practice (`src/practice/`, batch 3): `causes.ts` is the cause catalog shared by Daily Data Bug and Broken Warehouse Lab (label + live tool id, tested).
+- Practice (`src/practice/`, batch 3): `causes.ts` is the cause catalog shared by Daily Data Bug and Broken Warehouse Lab (label + live tool id, tested). Progress goes through `readPractice`/`writePractice` in `prefs.ts` and is validated on read.
 - Site sections: Lab (`/lab/<id>/`, the tools; old `/tools/<id>/` URLs redirect via `astro.config.ts`) and Radar (open-source directory, Phase 6+). No AI in either (owner's decision A1).
 - Adding a tool: one registry entry + `src/tools/<id>/ui.tsx` (default export, prop `initialInput`). Set `status: 'live'` to publish it. Tools hosted elsewhere set `href` and get no page.
 - Never invent URLs for SQL Flow Diagram (still unknown): ask the owner. SkillSpider and DE Anatomy link out via `href`.
@@ -114,6 +114,13 @@ resume). Work one phase at a time, commit, then stop for review. The name and UR
 - `engine.ts` (dynamically imported) loads DuckDB-Wasm 1.32.0 ("eh", single-threaded) from `public/duckdb/`, copied at build by `scripts/copy-duckdb.mjs` with the vendored, hash-pinned Parquet, json and icu extensions (`vendor/duckdb-extensions/`). Never fetch extensions from DuckDB's CDN. Bump the package and the extension together.
 - JSON (array, single object, or NDJSON) is parsed in TS (`logic/json.ts`, keeps number source text). Columns holding lists of objects are compared item by item (`logic/nested.ts`): child tables keyed by parent key + an item key (ID-like field unique per parent, else list position `#`), compared recursively (2 levels) into `Report.nested`. `logic/profile.ts` infers types (number/date/boolean/text) and profiles columns; shifts are "check this", never causes. `Report.totals` splits a numeric total's A − B into keys only in A/B, duplicate keys, each cause and unexplained, and the parts must sum to the difference (tested).
 - The engine, the Parquet extension and `compare.worker.ts` all load when the tool opens, so nothing is fetched after files are dropped.
+
+## Daily Data Bug (src/tools/daily-data-bug)
+- Puzzles are `src/practice/puzzles/NNN.json` in launch order (file number = id = Data Bug number before cycling). `logic/puzzles.ts` loads them and reads the shown tables out of `setupSql` (CREATE TABLE / INSERT … VALUES only).
+- `got`/`expected` are written as DuckDB prints them: one row per line, cells joined by " | ", text in single quotes. `tests/daily-data-bug.test.ts` runs every puzzle in DuckDB-Wasm (Node) and must reproduce both exactly, plus the shown tables. A puzzle in another dialect carries `testQuery`/`testFixedQuery` (DuckDB variants) and says so in its `note`. Results must not depend on the session time zone (it is the machine's in tests).
+- `logic/daily.ts`: number = local calendar days since `config.dataBugLaunch` + 1 (never below 1; DST-safe, tested in America/New_York); cycles with "replay". `logic/game.ts`: guesses, share text (squares only, never the cause), stats over plays made on their own day; stored progress (`det:databug`: cause IDs, hint, daily flag) is validated on read.
+- The page renders the puzzle only after hydration (the date is the visitor's). Notes that would give the answer away show with the answer.
+- Adding a puzzle: the next NNN.json (id = number), 6 catalog causes, no answer equal to the previous or next puzzle's. Contributors use the "Submit a Data Bug" issue template.
 
 ## Commands
 `pnpm dev` · `pnpm test` (Vitest) · `pnpm build` (astro check + build) · `pnpm e2e` (Playwright on the built site, under the base path; build first; includes axe WCAG 2.1 AA checks in `e2e/a11y.spec.ts` via @axe-core/playwright).

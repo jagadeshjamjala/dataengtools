@@ -1,0 +1,24 @@
+{
+  "id": 8,
+  "title": "The order that moved days",
+  "level": "mid",
+  "dialect": "any",
+  "story": "The business reports in Eastern time. The dashboard says Feb 28 sales were $65; the store says $100.",
+  "setupSql": "CREATE TABLE orders (order_id INTEGER, created_at TIMESTAMP, amount INTEGER);\nINSERT INTO orders VALUES (1, '2026-02-28 15:00', 40), (2, '2026-02-28 23:10', 25), (3, '2026-03-01 02:30', 35);",
+  "query": "SELECT CAST(created_at AS DATE) AS sale_date, SUM(amount)\nFROM orders\nGROUP BY sale_date\nORDER BY sale_date;",
+  "got": "2026-02-28 | 65\n2026-03-01 | 35",
+  "expected": "2026-02-28 | 100",
+  "options": [
+    "TIMEZONE",
+    "LATE_DATA",
+    "DATE_BOUNDARY",
+    "DUP_LOAD",
+    "FANOUT",
+    "STATUS_FILTER"
+  ],
+  "answer": "TIMEZONE",
+  "hint": "What time was order 3 in New York?",
+  "explanation": "created_at is stored in UTC. Order 3 at 02:30 UTC on Mar 1 was 21:30 on Feb 28 in New York (EST, UTC−5), so taking the date in UTC moves it to the wrong day. Convert to the reporting time zone first, then take the date.",
+  "fixedQuery": "SELECT CAST(timezone('America/New_York', created_at AT TIME ZONE 'UTC') AS DATE) AS sale_date, SUM(amount)\nFROM orders\nGROUP BY sale_date\nORDER BY sale_date;",
+  "note": "The fix is written for DuckDB. In Snowflake: CAST(CONVERT_TIMEZONE('UTC', 'America/New_York', created_at) AS DATE)."
+}

@@ -1,0 +1,23 @@
+{
+  "id": 9,
+  "title": "Double Wednesday",
+  "level": "mid",
+  "dialect": "any",
+  "story": "Dec 3 sales doubled overnight. Nothing changed in the source system.",
+  "setupSql": "CREATE TABLE daily_sales (sale_date DATE, store_id INTEGER, amount INTEGER, load_id INTEGER);\nINSERT INTO daily_sales VALUES ('2026-12-02', 1, 500, 100), ('2026-12-03', 1, 700, 101), ('2026-12-03', 1, 700, 102);",
+  "query": "SELECT sale_date, SUM(amount)\nFROM daily_sales\nGROUP BY sale_date\nORDER BY sale_date;",
+  "got": "2026-12-02 | 500\n2026-12-03 | 1400",
+  "expected": "2026-12-02 | 500\n2026-12-03 | 700",
+  "options": [
+    "DUP_LOAD",
+    "FANOUT",
+    "LATE_DATA",
+    "TIMEZONE",
+    "TEXT_VARIANTS",
+    "STATUS_FILTER"
+  ],
+  "answer": "DUP_LOAD",
+  "hint": "Compare the load_id values for Dec 3.",
+  "explanation": "Dec 3 was loaded twice (load 101 and load 102): a retried job appended its rows instead of replacing them. The query can keep only the latest load per day, but the real fix is an idempotent load: delete-then-insert or MERGE per date, so a rerun replaces what it wrote.",
+  "fixedQuery": "SELECT sale_date, SUM(amount)\nFROM daily_sales d\nWHERE load_id = (SELECT MAX(load_id) FROM daily_sales x WHERE x.sale_date = d.sale_date)\nGROUP BY sale_date\nORDER BY sale_date;"
+}

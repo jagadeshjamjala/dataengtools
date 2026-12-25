@@ -1,0 +1,23 @@
+{
+  "id": 4,
+  "title": "The generous discount",
+  "level": "junior",
+  "dialect": "any",
+  "story": "Average discount per order shows $10. Finance says it's $4.",
+  "setupSql": "CREATE TABLE orders (order_id INTEGER, discount INTEGER);\nINSERT INTO orders VALUES (1, 10), (2, 10), (3, NULL), (4, NULL), (5, NULL);",
+  "query": "SELECT AVG(discount)\nFROM orders;",
+  "got": "10.0",
+  "expected": "4.0",
+  "options": [
+    "AGG_SKIPS_NULL",
+    "INT_DIV",
+    "FANOUT",
+    "NULL_NOT_IN",
+    "STATUS_FILTER",
+    "DUP_LOAD"
+  ],
+  "answer": "AGG_SKIPS_NULL",
+  "hint": "How many rows does AVG actually divide by?",
+  "explanation": "AVG ignores NULLs: it divides $20 by the 2 orders that have a discount, not by all 5. Here NULL means no discount, so those orders should count as zero. Confirm what NULL means before replacing it: sometimes it really is unknown.",
+  "fixedQuery": "SELECT AVG(COALESCE(discount, 0))\nFROM orders;"
+}

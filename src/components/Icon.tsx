@@ -11,6 +11,7 @@ const PATHS: Record<string, string> = {
   'incident-update': 'M3 10v4h4l6 5V5L7 10zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12',
   sharing: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',
   practising: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M10 8l6 4-6 4z',
+  'daily-data-bug': 'M9 7a3 3 0 0 1 6 0M8 8h8v6a4 4 0 0 1-8 0zM12 10v8M4 11h4M16 11h4M5 17l3-1M19 17l-3-1',
   learning: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',
   'migration-landmines': 'M4 7h13l-3-3M20 17H7l3 3',
   mismatch: 'M4 4h7v16H4zM13 4h7v16h-7zM6 9h3M15 13h3',

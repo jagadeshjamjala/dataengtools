@@ -7,7 +7,12 @@ Thanks for helping. Three kinds of contribution are most useful:
    with the SQL, what the source returns, what Snowflake returns, and an evidence link (vendor docs, or a note that
    you ran it). Rules ship only with evidence.
 2. **A false alarm or a miss** in any tool: the smallest input that shows it, and what you expected.
-3. **A tool idea**: [suggest it](https://github.com/jagadeshjamjala/dataengtools/issues/new?title=Tool%20suggestion%3A%20)
+3. **A Data Bug** for the daily puzzle:
+   [Submit a Data Bug](https://github.com/jagadeshjamjala/dataengtools/issues/new?template=data-bug.yml) with the puzzle's
+   fields (title, level, dialect, story, setup SQL, query, got, expected, the cause and five wrong options, hint,
+   explanation, fixed query). Each one becomes `src/practice/puzzles/NNN.json`, and `tests/daily-data-bug.test.ts` runs
+   it in DuckDB: the query must return exactly "got" and the fix exactly "expected".
+4. **A tool idea**: [suggest it](https://github.com/jagadeshjamjala/dataengtools/issues/new?title=Tool%20suggestion%3A%20)
    in the words you'd use when you hit the problem.
 
 ## Rules for code

@@ -633,5 +633,22 @@ Phase 25 done when (2026-12-25):
 - [x] CLAUDE.md updated and committed
 - [x] Cause catalog exists with a test that every link points to a live registry tool or is empty (`tests/practice.test.ts`)
 
-### Phase 26 (brief's Phase B): Daily Data Bug
+### Phase 26 (brief's Phase B): Daily Data Bug (`daily-data-bug`)
+Phase 26 done when (2026-12-25):
+- [x] All 10 puzzles pass the verification test: query → "got", fix → "expected", in DuckDB-Wasm (Node); the shown tables equal DuckDB's; 6 unique catalog options with the answer; no answer twice in a row (cycling included). The brief's numbers were all right
+- [x] Puzzle number changes at local midnight: tested either side of midnight and across both 2027 DST changes (America/New_York)
+- [x] Share text matches the format exactly (win, hint, loss) and never contains a cause ID, label or the title (unit + e2e)
+- [x] Stats and streak survive reload (e2e checks the stored value); the page works with storage blocked (e2e)
+- [x] Every puzzle at 375px: no sideways page scroll (tables scroll in their own box, queries wrap), all 10 checked in e2e
+- [x] `CONTRIBUTING.md` links a "Submit a Data Bug" issue template (`.github/ISSUE_TEMPLATE/data-bug.yml`) with the Puzzle fields
+Decisions and departures:
+- Files are in launch order (brief's 1, 9, 2, 7, 4, 3, 6, 5, 8, 10), so "Data Bug #2" is the brief's #9 ("November ended early").
+- `got`/`expected` are exact DuckDB output (AVG shows 10.0 and 4.0; text in quotes so 'Boston ' shows its space).
+  Brief's #2 query got `ORDER BY c.name`, so the three expected rows have a fixed order.
+- Extra optional fields: `testQuery`/`testFixedQuery` (SQL Server // for #4 as the brief says; DuckDB has no INITCAP, so
+  #6's fix is checked with an equivalent), `note` (dialect notes, shown with the answer since #4's names the bug), `seeAlso`.
+- #5 fix in DuckDB uses `timezone('America/New_York', created_at AT TIME ZONE 'UTC')`, independent of the session zone; the Snowflake form is in its note. No `sessionSetup` needed.
+- Archive is a section of the tool page, not a separate page. Before launch day the page shows #1.
+- No "Try an example" button: the day's puzzle is the example. "Copy your result" is the copy button.
+- Launch date `config.dataBugLaunch` = 2026-12-26: set it to the day it goes live. 10 puzzles last 10 days, then replays.
 ### Phase 27 (brief's Phase C): Broken Warehouse Lab

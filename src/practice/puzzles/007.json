@@ -1,0 +1,26 @@
+{
+  "id": 7,
+  "title": "Two Bostons",
+  "level": "junior",
+  "dialect": "snowflake",
+  "story": "Customers by city shows Boston with 2 customers. Sales says there are 4.",
+  "setupSql": "CREATE TABLE customers (id INTEGER, city VARCHAR);\nINSERT INTO customers VALUES (1, 'Boston'), (2, 'Boston'), (3, 'boston'), (4, 'Boston '), (5, 'Hartford');",
+  "query": "SELECT city, COUNT(*)\nFROM customers\nGROUP BY city\nORDER BY city;",
+  "got": "'Boston' | 2\n'Boston ' | 1\n'Hartford' | 1\n'boston' | 1",
+  "expected": "'Boston' | 4\n'Hartford' | 1",
+  "options": [
+    "TEXT_VARIANTS",
+    "DUP_LOAD",
+    "FANOUT",
+    "AGG_SKIPS_NULL",
+    "NULL_NOT_IN",
+    "LEFT_TO_INNER"
+  ],
+  "answer": "TEXT_VARIANTS",
+  "hint": "Copy each city value exactly, including what you can't see.",
+  "explanation": "Snowflake compares text exactly: 'boston' and 'Boston ' (with a trailing space) are different values from 'Boston', so each gets its own group. Normalize case and spaces for the report, and clean the values when they are loaded so every query doesn't have to.",
+  "fixedQuery": "SELECT INITCAP(TRIM(city)) AS city, COUNT(*)\nFROM customers\nGROUP BY INITCAP(TRIM(city))\nORDER BY city;",
+  "testFixedQuery": "SELECT upper(trim(city)[1]) || lower(trim(city)[2:]) AS city, COUNT(*)\nFROM customers\nGROUP BY ALL\nORDER BY city;",
+  "note": "Teradata and SQL Server usually ignore case and trailing spaces here. Snowflake doesn't. The answers were checked in DuckDB, which has no INITCAP, so the fix was run with an equivalent expression.",
+  "seeAlso": "migration-landmines"
+}

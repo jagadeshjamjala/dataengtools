@@ -7,6 +7,8 @@ export const config = {
   site: 'https://jagadeshjamjala.github.io',
   base: '/dataengtools/',
   repo: 'https://github.com/jagadeshjamjala/dataengtools',
+  // Daily Data Bug #1 is this local date; each later day is the next number.
+  dataBugLaunch: '2026-12-26',
   sisters: {
     tube: { name: 'DataEngTube', url: 'https://dataengtube.com/' },
     reads: { name: 'DataEngReads', url: 'https://jagadeshjamjala.github.io/dataengreads/' },

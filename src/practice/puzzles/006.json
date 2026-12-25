@@ -1,0 +1,23 @@
+{
+  "id": 6,
+  "title": "Nobody is inactive?",
+  "level": "junior",
+  "dialect": "any",
+  "story": "Marketing wants customers who never ordered. The query says there are none, but Chen has never ordered.",
+  "setupSql": "CREATE TABLE customers (id INTEGER, name VARCHAR);\nINSERT INTO customers VALUES (1, 'Asha'), (2, 'Ben'), (3, 'Chen');\nCREATE TABLE orders (order_id INTEGER, customer_id INTEGER);\nINSERT INTO orders VALUES (100, 1), (101, 2), (102, NULL);",
+  "query": "SELECT COUNT(*)\nFROM customers\nWHERE id NOT IN (SELECT customer_id FROM orders);",
+  "got": "0",
+  "expected": "1",
+  "options": [
+    "NULL_NOT_IN",
+    "LEFT_TO_INNER",
+    "AGG_SKIPS_NULL",
+    "FANOUT",
+    "TEXT_VARIANTS",
+    "STATUS_FILTER"
+  ],
+  "answer": "NULL_NOT_IN",
+  "hint": "Look at the guest checkout row.",
+  "explanation": "Order 102 is a guest checkout with a NULL customer_id. 3 NOT IN (1, 2, NULL) asks whether 3 <> NULL, which is unknown, not true, so no customer ever passes. NOT EXISTS ignores the NULL; so does filtering NULLs out of the subquery.",
+  "fixedQuery": "SELECT COUNT(*)\nFROM customers c\nWHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id);"
+}

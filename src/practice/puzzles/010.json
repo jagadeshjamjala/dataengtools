@@ -1,0 +1,23 @@
+{
+  "id": 10,
+  "title": "The customer who moved",
+  "level": "senior",
+  "dialect": "any",
+  "story": "Revenue by region adds up to $600. Total revenue is $300.",
+  "setupSql": "CREATE TABLE customer_dim (customer_id INTEGER, region VARCHAR, valid_from DATE, valid_to DATE, is_current BOOLEAN);\nINSERT INTO customer_dim VALUES (7, 'East', '2025-01-01', '2026-06-30', false), (7, 'West', '2026-07-01', NULL, true);\nCREATE TABLE orders (order_id INTEGER, customer_id INTEGER, order_date DATE, amount INTEGER);\nINSERT INTO orders VALUES (500, 7, '2026-09-10', 300);",
+  "query": "SELECT d.region, SUM(o.amount)\nFROM orders o\nJOIN customer_dim d ON o.customer_id = d.customer_id\nGROUP BY d.region\nORDER BY d.region;",
+  "got": "'East' | 300\n'West' | 300",
+  "expected": "'West' | 300",
+  "options": [
+    "SCD_HISTORY",
+    "DUP_LOAD",
+    "TEXT_VARIANTS",
+    "TIMEZONE",
+    "LATE_DATA",
+    "STATUS_FILTER"
+  ],
+  "answer": "SCD_HISTORY",
+  "hint": "Which version of customer 7 was valid on Sep 10?",
+  "explanation": "customer_dim keeps history: customer 7 has one row for East (until Jun 30) and one for West. Joining on customer_id alone matches both versions, so the order counts once per region. Join to the version valid on the order date. Filtering on is_current would give today's region instead, which answers a different question.",
+  "fixedQuery": "SELECT d.region, SUM(o.amount)\nFROM orders o\nJOIN customer_dim d\n  ON o.customer_id = d.customer_id\n AND o.order_date >= d.valid_from\n AND (o.order_date <= d.valid_to OR d.valid_to IS NULL)\nGROUP BY d.region\nORDER BY d.region;"
+}
