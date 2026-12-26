@@ -651,4 +651,24 @@ Decisions and departures:
 - Archive is a section of the tool page, not a separate page. Before launch day the page shows #1.
 - No "Try an example" button: the day's puzzle is the example. "Copy your result" is the copy button.
 - Launch date `config.dataBugLaunch` = 2026-12-26: set it to the day it goes live. 10 puzzles last 10 days, then replays.
-### Phase 27 (brief's Phase C): Broken Warehouse Lab
+### Phase 27 (brief's Phase C): Broken Warehouse Lab (`broken-warehouse`)
+Phase 27 done when (2026-12-25):
+- [x] Each scenario's reference query, run against its planted data, gives the expected result, and an obvious wrong query fails grading (both tested in DuckDB-Wasm in Node)
+- [x] Scenario 3: fixing only one cause still fails: only the history join → "Your result has 4 rows; expected 5."; only the LEFT JOIN → "Row 'East' is off by …"
+- [x] Brief numbers come from the data; a test recomputes Scenario 1's % from the generated TS data (17.3%)
+- [x] Database builds in under 3 seconds (asserted in Chromium e2e, engine download included; ~0.3–0.4 s per build in Node); progress shown while loading
+- [x] A runaway query (a triple cross join of orders) is stopped at 10 seconds and the lab rebuilds (e2e, three browsers)
+- [x] Reset restores every table after `DROP TABLE orders` (e2e)
+- [x] No requests while querying, submitting and checking; nothing typed is stored (e2e checks localStorage)
+After both phases: Home's "I want to practise" group holds both tools, with today's Data Bug title; README section on
+submitting a puzzle or scenario; `PRACTICE_BACKLOG.md`.
+Decisions and departures:
+- `plant(w, rng)` changes the generated TS data before loading (pure, testable), plus `views` SQL, instead of `plant(db)`.
+- Expected results are computed once when the data is built; changing tables and then submitting compares with the
+  original data (the limits page says to Reset first).
+- Scenario 3: so the two problems nearly cancel (+1.4%), the ~80 customers with no dimension row are wholesale accounts
+  that order 3× as often (with equal weights the movers' double counting outweighs them: about +11%).
+- The follow-up `answer` is a list (Scenario 3 needs two). Scenario 2: 40 days planted (4 in November), all undercounted.
+- SQL editor: a textarea (the repo has no editor component; adding one would be a new dependency).
+- Reset and the 10-second stop start a fresh engine, which reloads its own files from the site (usually cached): the
+  only requests after load. Noted on /limits/.

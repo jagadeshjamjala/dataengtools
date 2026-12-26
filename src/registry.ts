@@ -225,6 +225,18 @@ export const tools: Tool[] = [
     ],
   },
   {
+    id: 'broken-warehouse',
+    name: 'Broken Warehouse Lab',
+    oneLiner: 'A real warehouse with real problems. Find them with SQL.',
+    moment: 'practising',
+    keywords: ['practice', 'practise', 'sql', 'warehouse', 'lab', 'exercise', 'interview', 'debug', 'scd', 'late data', 'learn'],
+    status: 'live',
+    related: [
+      { id: 'duckdb', why: 'The engine the lab runs in your browser. The same SQL works on your own files in DuckDB.' },
+      { id: 'dbt', why: 'Snapshots build history tables like customer_dim, and accepted_values and relationships tests catch the problems planted here.' },
+    ],
+  },
+  {
     id: 'sql-flow-diagram',
     name: 'SQL Flow Diagram',
     oneLiner: 'See how a long query with CTEs fits together.',

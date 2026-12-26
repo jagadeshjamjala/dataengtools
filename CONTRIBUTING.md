@@ -12,7 +12,10 @@ Thanks for helping. Three kinds of contribution are most useful:
    fields (title, level, dialect, story, setup SQL, query, got, expected, the cause and five wrong options, hint,
    explanation, fixed query). Each one becomes `src/practice/puzzles/NNN.json`, and `tests/daily-data-bug.test.ts` runs
    it in DuckDB: the query must return exactly "got" and the fix exactly "expected".
-4. **A tool idea**: [suggest it](https://github.com/jagadeshjamjala/dataengtools/issues/new?title=Tool%20suggestion%3A%20)
+4. **A Broken Warehouse scenario**: [suggest it](https://github.com/jagadeshjamjala/dataengtools/issues/new?title=Lab%20scenario%3A%20)
+   with the stakeholder's message, the problem to plant, the task and the reference query. Scenarios live in
+   `src/practice/lab/scenarios/`; `tests/warehouse-lab.test.ts` checks the reference passes and a wrong query fails.
+5. **A tool idea**: [suggest it](https://github.com/jagadeshjamjala/dataengtools/issues/new?title=Tool%20suggestion%3A%20)
    in the words you'd use when you hit the problem.
 
 ## Rules for code

@@ -47,6 +47,13 @@ const perTool: [string, string[]][] = [
     'Progress (puzzle numbers and the causes you picked) stays in this browser. With storage blocked it lasts until you reload.',
     'The day changes at midnight on your device’s clock; a page left open past midnight shows the new bug after a reload.',
   ]],
+  ['broken-warehouse', [
+    'Three scenarios so far. The data is invented and the same for everyone (generated from a seed).',
+    'The SQL is DuckDB’s. A query that works here may need changes for your warehouse.',
+    'Answers are checked against the data as it was built: if you change or drop tables, use Reset before you submit.',
+    'A query is stopped after 10 seconds, and the warehouse is then rebuilt from the start (your SQL stays in the editor).',
+    'Reset and the 10-second stop start a fresh engine, which reloads the engine’s own files from this site (usually from the browser’s cache). Your SQL is never sent.',
+  ]],
   ['incident-update', [
     'Templates and rules only, no AI: it rewords nothing you type, so check your own text reads well for each audience.',
     'Nothing is stored. Download the incident (.json) to continue later; closing the tab loses it.',

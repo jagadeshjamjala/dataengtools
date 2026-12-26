@@ -22,15 +22,26 @@ Discover. Understand. Build. Practical tools for the problems data engineers hit
 | [Parquet Inspector](https://jagadeshjamjala.github.io/dataengtools/lab/parquet-inspector/) | Drop Parquet files. It reads only the footer (a 10 GB file opens instantly) and shows rows, row groups, codecs and the writer; the schema with logical types; which columns make the file big; min/max and nulls per column; key-value metadata; and CREATE TABLE for four warehouses. Twelve findings (small files and row groups, missing statistics, INT96, nanoseconds, poor pruning, money as float…), and schema drift across several files. |
 | [Incident Update Writer](https://jagadeshjamjala.github.io/dataengtools/lab/incident-update/) | Fill in a short form about a data incident and get the update three ways (leadership, business users, engineering) for Slack, email or plain text. Every time shows your zone and UTC, an update can't go out without "next update by", jargon and blame wording get hints, a Resolved update must say what's fixed and whether anyone has to refresh, and it writes a blameless postmortem outline. No AI; nothing stored (download the incident to continue later). |
 | [Daily Data Bug](https://jagadeshjamjala.github.io/dataengtools/lab/daily-data-bug/) | One broken query a day: a short story, the query, its tables, what it returned and what it should have. Three guesses to name the bug, an optional hint, then the explanation, the fix and the real tool for it. Every puzzle is run in DuckDB in the tests. Stats and streaks stay in your browser. Want to add one? See [CONTRIBUTING.md](CONTRIBUTING.md). |
+| [Broken Warehouse Lab](https://jagadeshjamjala.github.io/dataengtools/lab/broken-warehouse/) | A small invented warehouse (customers, an SCD type 2 customer_dim, 20,000 orders, payments, a nightly snapshot) built in your browser from a seed, with a problem planted in it. Read the stakeholder's message, explore with SQL in DuckDB, submit your answer and name the cause. Three hints, Reset, and Give up; a runaway query stops after 10 seconds. Only which scenarios you solved is stored, never your SQL. |
 
 Paste SQL, a command, or drop two files on the home page and it suggests the right tool.
+
+## Practice: submit a puzzle or a scenario
+
+- **A Data Bug:** open a [Submit a Data Bug](https://github.com/jagadeshjamjala/dataengtools/issues/new?template=data-bug.yml)
+  issue. Each puzzle is a JSON file in `src/practice/puzzles/`, and the tests run it in DuckDB: the query must return
+  exactly what the puzzle says it returned, and the fix exactly what it should.
+- **A Broken Warehouse scenario:** [suggest it](https://github.com/jagadeshjamjala/dataengtools/issues/new?title=Lab%20scenario%3A%20)
+  with the stakeholder's message, what is planted in the data, what to submit, and the reference query. A scenario is
+  a file in `src/practice/lab/scenarios/`; its reference must pass and an obvious wrong query must fail (tested).
+- Invented data only: never employer or client SQL, names or data.
 
 ## Privacy
 
 Your SQL and files never leave your browser. There is no backend, no analytics on what you paste, no AI calls and
 no third-party scripts. A Content Security Policy (`connect-src 'self'`) blocks the page's scripts from connecting
 to any other site. Pasted input is never put in a URL, in storage or in a log; only favorite tools,
-recently used tools, your theme and Daily Data Bug progress (puzzle numbers and the causes you picked) are stored.
+recently used tools, your theme and practice progress (Daily Data Bug numbers and the causes you picked; which lab scenarios you solved) are stored, never the SQL you type.
 
 **Check it yourself:** open your browser's developer tools, go to the **Network** tab, then paste SQL or drop files.
 Nothing is sent. (File Difference Investigator loads its file engine from this site when the tool opens, before you choose

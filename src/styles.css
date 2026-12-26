@@ -324,3 +324,19 @@ main:has(> .home) { max-width: 80rem; }
 .db-dist li { display: grid; grid-template-columns: 1.5rem 1fr 2rem; align-items: center; gap: 0.5rem; }
 .db-dist .pq-bar { margin: 0; }
 .db-archive ul { list-style: none; padding: 0; }
+
+/* Broken Warehouse Lab */
+.bw-pick { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1rem; }
+.bw-grid { display: grid; gap: 1rem 1.5rem; grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr); grid-template-areas: 'side main' 'results results'; }
+.bw-side { grid-area: side; min-width: 0; }
+.bw-main { grid-area: main; min-width: 0; }
+.bw-results { grid-area: results; min-width: 0; }
+@media (max-width: 52rem) { .bw-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'side' 'main' 'results'; } }
+.bw-main textarea { font-family: ui-monospace, monospace; }
+.bw-schema, .bw-schema ul { list-style: none; padding-left: 0; }
+.bw-schema ul { padding-left: 1rem; margin: 0.2rem 0 0.5rem; }
+.bw-schema summary { cursor: pointer; }
+.bw-table { max-height: 28rem; overflow: auto; }
+.bw-follow { border: 1px solid var(--line); border-radius: 8px; margin: 0.75rem 0; display: grid; gap: 0.35rem; }
+.bw-follow label { display: block; }
+.bw-hints { margin: 0.5rem 0; }

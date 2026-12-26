@@ -85,3 +85,13 @@ for (const theme of ['light', 'dark'] as const) test(`passes axe with the answer
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
 });
+
+test("home shows the practise group with both tools and today's Data Bug title", async ({ page }) => {
+  await page.clock.setFixedTime(DAY(2));
+  await page.goto('./');
+  const group = page.locator('#m-practising');
+  await expect(group.getByRole('heading', { name: 'I want to practise' })).toBeVisible();
+  await expect(group.getByRole('link', { name: 'Daily Data Bug' })).toBeVisible();
+  await expect(group.getByRole('link', { name: 'Broken Warehouse Lab' })).toBeVisible();
+  await expect(group.getByText('Today: Data Bug #2, “November ended early”')).toBeVisible();
+});
