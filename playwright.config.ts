@@ -5,6 +5,8 @@ import { config } from './src/config';
 // WebKit stands in for Safari, Firefox for Firefox: the same engines, not the branded browsers.
 export default defineConfig({
   testDir: 'e2e',
+  // On CI, failures become run annotations, readable through the public API (job logs need admin).
+  reporter: process.env.CI ? [['github'], ['list']] : 'list',
   use: { baseURL: `http://localhost:4321${config.base}` },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
