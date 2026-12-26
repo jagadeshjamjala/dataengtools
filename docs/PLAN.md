@@ -656,7 +656,7 @@ Phase 27 done when (2026-12-25):
 - [x] Each scenario's reference query, run against its planted data, gives the expected result, and an obvious wrong query fails grading (both tested in DuckDB-Wasm in Node)
 - [x] Scenario 3: fixing only one cause still fails: only the history join → "Your result has 4 rows; expected 5."; only the LEFT JOIN → "Row 'East' is off by …"
 - [x] Brief numbers come from the data; a test recomputes Scenario 1's % from the generated TS data (17.3%)
-- [x] Database builds in under 3 seconds (asserted in Chromium e2e, engine download included; ~0.3–0.4 s per build in Node); progress shown while loading
+- [x] Database builds in under 3 seconds (asserted in Chromium e2e on local runs, not on CI's slower runners, engine download included; ~0.3–0.4 s per build in Node); progress shown while loading
 - [x] A runaway query (a triple cross join of orders) is stopped at 10 seconds and the lab rebuilds (e2e, three browsers)
 - [x] Reset restores every table after `DROP TABLE orders` (e2e)
 - [x] No requests while querying, submitting and checking; nothing typed is stored (e2e checks localStorage)
