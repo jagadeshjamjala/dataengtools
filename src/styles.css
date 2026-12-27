@@ -327,11 +327,11 @@ main:has(> .home) { max-width: 80rem; }
 
 /* Broken Warehouse Lab */
 .bw-pick { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1rem; }
-.bw-grid { display: grid; gap: 1rem 1.5rem; grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr); grid-template-areas: 'side main' 'results results'; }
+.bw-grid { display: grid; gap: 1rem 1.5rem; grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr); grid-template-areas: 'side main'; align-items: start; }
 .bw-side { grid-area: side; min-width: 0; }
 .bw-main { grid-area: main; min-width: 0; }
-.bw-results { grid-area: results; min-width: 0; }
-@media (max-width: 52rem) { .bw-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'side' 'main' 'results'; } }
+.bw-results { margin-top: 0.75rem; }
+@media (max-width: 52rem) { .bw-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'side' 'main'; } }
 .bw-main textarea { font-family: ui-monospace, monospace; }
 .bw-schema, .bw-schema ul { list-style: none; padding-left: 0; }
 .bw-schema ul { padding-left: 1rem; margin: 0.2rem 0 0.5rem; }

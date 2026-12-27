@@ -182,27 +182,26 @@ export default function BrokenWarehouse(_: ToolUIProps) {
                 {toolHref && <p>The real tool for this: <a href={toolHref}>{tool!.name}</a> ({causes[s.realTool].label.toLowerCase()}).</p>}
               </section>
             )}
-          </section>
-
-          <section className="bw-results" aria-label="Results">
-            {run && (
-              <>
-                <div className="lm-actions">
-                  <p className="muted">
-                    {run.changed && !run.columns.length ? 'Done.' : `${n0(run.total)} row${run.total === 1 ? '' : 's'}${run.total > MAX_SHOWN ? `, showing the first ${n0(MAX_SHOWN)}` : ''}`} · {Math.round(run.ms)} ms
-                  </p>
-                  {run.columns.length > 0 && <button type="button" className="btn" onClick={copy}>Copy results</button>}
-                </div>
-                {run.columns.length > 0 && (
-                  <div className="db-table bw-table" role="region" aria-label="Query results" tabIndex={0}>
-                    <table>
-                      <thead><tr>{run.columns.map((c, i) => <th key={i} scope="col">{c}</th>)}</tr></thead>
-                      <tbody>{run.rows.map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j}>{v === null ? <span className="muted">NULL</span> : v}</td>)}</tr>)}</tbody>
-                    </table>
+            <section className="bw-results" aria-label="Results">
+              {run && (
+                <>
+                  <div className="lm-actions">
+                    <p className="muted">
+                      {run.changed && !run.columns.length ? 'Done.' : `${n0(run.total)} row${run.total === 1 ? '' : 's'}${run.total > MAX_SHOWN ? `, showing the first ${n0(MAX_SHOWN)}` : ''}`} · {Math.round(run.ms)} ms
+                    </p>
+                    {run.columns.length > 0 && <button type="button" className="btn" onClick={copy}>Copy results</button>}
                   </div>
-                )}
-              </>
-            )}
+                  {run.columns.length > 0 && (
+                    <div className="db-table bw-table" role="region" aria-label="Query results" tabIndex={0}>
+                      <table>
+                        <thead><tr>{run.columns.map((c, i) => <th key={i} scope="col">{c}</th>)}</tr></thead>
+                        <tbody>{run.rows.map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j}>{v === null ? <span className="muted">NULL</span> : v}</td>)}</tr>)}</tbody>
+                      </table>
+                    </div>
+                  )}
+                </>
+              )}
+            </section>
           </section>
         </div>
       )}

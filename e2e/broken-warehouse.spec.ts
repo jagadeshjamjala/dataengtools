@@ -31,6 +31,10 @@ test('builds in under 3 seconds with progress shown, then a scenario solved end 
   await page.getByRole('button', { name: 'Try an example' }).click();
   await editor(page).press(process.platform === 'darwin' ? 'Meta+Enter' : 'Control+Enter');
   await expect(page.getByText(/^10 rows · \d+ ms/)).toBeVisible();
+  // Results sit right under the SQL box (owner 2026-12-27), not below the side panel.
+  const box = (await editor(page).boundingBox())!, res = (await page.getByRole('region', { name: 'Query results' }).boundingBox())!;
+  expect(res.y - (box.y + box.height)).toBeLessThan(200);
+  await page.screenshot({ path: test.info().outputPath('layout.png') });
   await page.getByRole('button', { name: 'Copy results' }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^order_id\tcustomer_id\tcreated_at/);
 
