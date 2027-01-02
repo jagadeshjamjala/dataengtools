@@ -326,6 +326,10 @@ main:has(> .home) { max-width: 80rem; }
 .db-archive ul { list-style: none; padding: 0; }
 
 /* Broken Warehouse Lab */
+.sd-plan { border: 1px solid var(--line); border-radius: 8px; margin: 0.75rem 0; display: grid; gap: 0.5rem; }
+.sd-plan label, .sd-ack { display: block; }
+.sd-plan input { max-width: 100%; }
+.sd-ack { margin: 0.75rem 0; }
 .bw-pick { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1rem; }
 .bw-grid { display: grid; gap: 1rem 1.5rem; grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr); grid-template-areas: 'side main'; align-items: start; }
 .bw-side { grid-area: side; min-width: 0; }

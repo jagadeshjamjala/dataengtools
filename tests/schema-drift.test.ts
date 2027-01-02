@@ -7,7 +7,8 @@ import { parseJsonSchema } from '../src/tools/schema-drift/logic/jsonschema';
 import { typeText, walk, type Dialect } from '../src/tools/schema-drift/logic/model';
 import { detectFormat } from '../src/tools/schema-drift/logic/read';
 import { toJson, toMarkdown } from '../src/tools/schema-drift/logic/report';
-import { migration, validationQueries } from '../src/tools/schema-drift/logic/sql';
+import { backfillProblem, columnSql, migration, migrationText, validationQueries, type MigrationOptions } from '../src/tools/schema-drift/logic/sql';
+import { sql as duck } from './helpers/duckdbNode';
 import { BASELINE, INCOMING, USAGE } from '../src/tools/schema-drift/fixtures/example';
 
 const ddl = (cols: string, d: Dialect = 'postgres') => parseDdl(`CREATE TABLE t (${cols});`, d);
@@ -205,17 +206,16 @@ describe('Example, SQL and exports', () => {
     expect(cast).toContain('SAFE_CAST(a AS INT64) IS NULL');
   });
   it('writes migrations within each dialect\'s documented limits', () => {
-    const m = (dl: Dialect) => migration(d, a, b, 'sales.orders', dl).statements.map((s) => s.sql).join('\n');
+    const o = { renames: { customer_id: 'rename' as const }, backfill: { status: "'new'" }, allowDestructive: true };
+    const m = (dl: Dialect) => migrationText(migration(d, a, b, 'sales.orders', dl, o));
     expect(m('postgres')).toContain('ALTER TABLE sales.orders RENAME COLUMN customer_id TO cust_id;');
     expect(m('postgres')).toContain("ALTER TABLE sales.orders ALTER COLUMN created_at TYPE TIMESTAMPTZ USING created_at AT TIME ZONE 'UTC';");
     expect(m('snowflake')).toMatch(/status: Snowflake can't make this change in place/);
     expect(m('snowflake')).toContain('ALTER TABLE sales.orders ALTER COLUMN discount SET DATA TYPE NUMBER(7,2);');
     expect(m('bigquery')).toMatch(/BigQuery's DDL has no statement to make an existing column NOT NULL/);
-    expect(m('bigquery')).toMatch(/BigQuery can't add a REQUIRED/);
     expect(m('databricks')).toMatch(/column mapping/);
-    expect(migration(d, a, b, 'sales.orders', 'postgres').statements.filter((s) => s.destructive).map((s) => s.sql)).toEqual([
-      expect.stringContaining('ALTER COLUMN status TYPE'), expect.stringContaining('ALTER COLUMN amount TYPE'),
-      'ALTER TABLE sales.orders DROP COLUMN customer_id;', 'ALTER TABLE sales.orders DROP COLUMN note;',
+    expect(migration(d, a, b, 'sales.orders', 'postgres', o).statements.filter((s) => s.destructive).map((s) => s.sql)).toEqual([
+      expect.stringContaining('ALTER COLUMN status TYPE'), expect.stringContaining('ALTER COLUMN amount TYPE'), 'ALTER TABLE sales.orders DROP COLUMN note;',
     ]);
   });
   it('exports hold no data values', () => {
@@ -231,5 +231,112 @@ describe('Example, SQL and exports', () => {
     expect(() => parseDdl(`CREATE TABLE t (a ${'<'.repeat(50000)}`, 'postgres')).toThrow();
     parseDdl(`CREATE TABLE t (a ARRAY${'<'.repeat(50000)})`, 'postgres');
     expect(performance.now() - t).toBeLessThan(3000);
+  });
+});
+
+// DET-001 / DET-002: one plan, nothing destructive or unfinished by default.
+describe('Migration plan', () => {
+  const plan = (a: string, b: string, d: Dialect = 'postgres', o: MigrationOptions = {}) => {
+    const A = ddl(a, d), B = ddl(b, d);
+    const m = migration(diffSchemas(A, B), A, B, 't', d, o);
+    return { m, text: migrationText(m), runnable: migrationText(m).split('\n').filter((l) => !l.startsWith('--')).join('\n') };
+  };
+  const OLD = 'customer_id INT, full_name VARCHAR(100)', NEW = 'customer_id INT, name VARCHAR(100)';
+
+  it('writes nothing for a possible rename until it is chosen, and never both alternatives', () => {
+    const none = plan(OLD, NEW);
+    expect(none.m.unresolved).toEqual(['full_name']);
+    expect(none.runnable).toBe('');
+    expect(none.text).toMatch(/full_name → name: possibly a rename \(not confirmed\)/);
+    const ren = plan(OLD, NEW, 'postgres', { renames: { full_name: 'rename' } });
+    expect(ren.runnable).toBe('ALTER TABLE t RENAME COLUMN full_name TO name;');
+    const rep = plan(OLD, NEW, 'postgres', { renames: { full_name: 'replace' }, allowDestructive: true });
+    expect(rep.runnable).toBe('ALTER TABLE t DROP COLUMN full_name; -- DESTRUCTIVE\nALTER TABLE t ADD COLUMN name VARCHAR(100);');
+    expect(rep.text).not.toMatch(/RENAME/);
+  });
+  it('decides each candidate rename on its own', () => {
+    const two = ['id INT, first_nm VARCHAR(50), last_nm VARCHAR(50)', 'id INT, first_name VARCHAR(50), last_name VARCHAR(50)'] as const;
+    const p = plan(...two, 'postgres', { renames: { first_nm: 'rename' } });
+    expect(p.m.unresolved).toEqual(['last_nm']);
+    expect(p.runnable).toBe('ALTER TABLE t RENAME COLUMN first_nm TO first_name;');
+  });
+  it('comments out destructive statements until acknowledged', () => {
+    const p = plan('id INT, note TEXT, code VARCHAR(50)', 'id INT, code VARCHAR(10)');
+    expect(p.m.destructive).toBe(2);
+    expect(p.runnable).not.toMatch(/^(ALTER|UPDATE)/m);
+    expect(p.text).toContain('-- ALTER TABLE t DROP COLUMN note; -- DESTRUCTIVE: not included until you acknowledge it');
+    expect(p.text).toMatch(/2 DESTRUCTIVE statements are commented out/);
+    expect(plan('id INT, note TEXT, code VARCHAR(50)', 'id INT, code VARCHAR(10)', 'postgres', { allowDestructive: true }).runnable)
+      .toContain('ALTER TABLE t DROP COLUMN note; -- DESTRUCTIVE');
+  });
+  it('puts preflight queries first and says what cannot be undone', () => {
+    const p = plan('id INT, code VARCHAR(50)', 'id INT, code VARCHAR(10)', 'postgres', { allowDestructive: true });
+    const lines = p.text.split('\n');
+    expect(lines[0]).toMatch(/It has not been run on PostgreSQL/);
+    expect(lines.findIndex((l) => l.includes('LENGTH(CAST(code'))).toBeLessThan(lines.findIndex((l) => l.startsWith('ALTER TABLE')));
+    expect(p.text).toMatch(/can't be undone from this script: back the table up first/);
+  });
+
+  it('never enforces NOT NULL without a backfill, in any dialect', () => {
+    for (const d of ['postgres', 'snowflake', 'databricks', 'bigquery'] as Dialect[]) {
+      const p = plan('id INT, email VARCHAR(100)', 'id INT, email VARCHAR(100) NOT NULL, tier VARCHAR(10) NOT NULL', d);
+      expect(p.runnable, d).not.toMatch(/NOT NULL/);
+      expect(p.runnable, d).toMatch(/ADD COLUMN tier VARCHAR\(10\);/);
+      if (d !== 'bigquery') expect(p.m.needsBackfill, d).toEqual(['email', 'tier']);
+      else expect(p.text).toMatch(/BigQuery can't add a REQUIRED/);
+    }
+  });
+  it('backfills with the expression given, then enforces (where the dialect can)', () => {
+    const o = { backfill: { email: "'unknown@example.com'", tier: "'basic'" } };
+    for (const d of ['postgres', 'snowflake', 'databricks'] as Dialect[]) {
+      const p = plan('id INT, email VARCHAR(100)', 'id INT, email VARCHAR(100) NOT NULL, tier VARCHAR(10) NOT NULL', d, o);
+      expect(p.runnable.split('\n'), d).toEqual([
+        'SELECT COUNT(*) AS affected_rows', 'FROM t', 'WHERE email IS NULL;',
+        "UPDATE t SET email = 'unknown@example.com' WHERE email IS NULL;", 'ALTER TABLE t ALTER COLUMN email SET NOT NULL;',
+        'ALTER TABLE t ADD COLUMN tier VARCHAR(10);', "UPDATE t SET tier = 'basic' WHERE tier IS NULL;", 'ALTER TABLE t ALTER COLUMN tier SET NOT NULL;',
+      ]);
+    }
+    const bq = plan('id INT64, email STRING', 'id INT64, email STRING NOT NULL', 'bigquery', { backfill: { email: "'x'" } });
+    expect(bq.runnable).not.toMatch(/UPDATE|NOT NULL/);
+    expect(bq.text).toMatch(/BigQuery's DDL has no statement/);
+  });
+  it('keeps a backfill to one expression', () => {
+    expect(backfillProblem("'basic'; DROP TABLE t")).toMatch(/one expression/);
+    expect(backfillProblem('x -- y')).toMatch(/one expression/);
+    expect(backfillProblem("'it''s")).toBe('unbalanced quote');
+    expect(backfillProblem("COALESCE(nick, 'n/a')")).toBeNull();
+    const p = plan('id INT, email VARCHAR(100)', 'id INT, email VARCHAR(100) NOT NULL', 'postgres', { backfill: { email: "'a'; DROP TABLE t" } });
+    expect(p.runnable).not.toMatch(/DROP TABLE|UPDATE/);
+    expect(p.m.needsBackfill).toEqual(['email']);
+  });
+
+  it('quotes names the way the table was made, per dialect', () => {
+    expect(columnSql('Order', true, 'postgres')).toBe('"Order"');
+    expect(columnSql('a"b', true, 'snowflake')).toBe('"a""b"');
+    expect(columnSql('a`b', true, 'databricks')).toBe('`a``b`');
+    expect(columnSql('a`b', true, 'bigquery')).toBe('`a\\`b`');
+    expect(columnSql('customer_id', false, 'snowflake')).toBe('customer_id'); // bare stays bare: Snowflake folds it to CUSTOMER_ID, as the table did
+    expect(columnSql('order', false, 'postgres')).toBeNull(); // reserved and never quoted: depends on how the table was made
+    expect(columnSql('we ird', false, 'postgres')).toBeNull();
+    expect(plan('id INT, "Order" INT', 'id INT, "order_no" INT', 'postgres', { renames: { Order: 'rename' } }).runnable).toBe('ALTER TABLE t RENAME COLUMN "Order" TO "order_no";');
+    expect(plan('id INT, "we ird" BIGINT', 'id INT, "we ird" INT', 'postgres', { allowDestructive: true }).runnable).toContain('ALTER TABLE t ALTER COLUMN "we ird" TYPE INT;');
+    expect(plan('id INT, "user" INT', 'id INT, "User" INT').text).toMatch(/Name case changed: no single statement/);
+    const fromData = inferCsv('id,order\n1,2\n');
+    const m = migration(diffSchemas(fromData, ddl('id INT')), fromData, ddl('id INT'), 't', 'postgres', { allowDestructive: true });
+    expect(migrationText(m)).toMatch(/order: the name needs quoting that depends on how the table was created/);
+  });
+
+  it('runs in DuckDB, in order, on a table with rows (syntax check for the PostgreSQL output; not a PostgreSQL run)', async () => {
+    const A = 'id INTEGER, full_name VARCHAR(100), email VARCHAR(100), "Order" INTEGER, amount DECIMAL(12,2), note VARCHAR(20)';
+    const B = 'id INTEGER, name VARCHAR(100), email VARCHAR(100) NOT NULL, "order_no" INTEGER, amount DECIMAL(10,2), tier VARCHAR(10) NOT NULL';
+    const p = plan(A, B, 'postgres', { renames: { full_name: 'rename', Order: 'rename' }, backfill: { email: "'unknown'", tier: "'basic'" }, allowDestructive: true });
+    expect(p.m.unresolved).toEqual([]);
+    const t = `mig_${Date.now()}`;
+    await duck(`CREATE TABLE ${t} (${A}); INSERT INTO ${t} VALUES (1, 'Asha', NULL, 7, 12.50, 'x'), (2, 'Ben', 'b@example.com', 8, 3.25, NULL);`);
+    for (const st of p.runnable.replace(/--[^\n]*/g, '').split(';').map((x) => x.trim()).filter(Boolean)) await duck(st.replace(/\bt\b/, t) + ';');
+    expect((await duck(`SELECT column_name, data_type, is_nullable FROM information_schema.columns WHERE table_name = '${t}' ORDER BY ordinal_position`) as { rows: unknown }).rows).toEqual([
+      ['id', 'INTEGER', 'YES'], ['name', 'VARCHAR', 'YES'], ['email', 'VARCHAR', 'NO'], ['order_no', 'INTEGER', 'YES'], ['amount', 'DECIMAL(10,2)', 'YES'], ['tier', 'VARCHAR', 'NO'],
+    ]);
+    expect((await duck(`SELECT name, email, tier FROM ${t} ORDER BY id`) as { rows: unknown }).rows).toEqual([['Asha', 'unknown', 'basic'], ['Ben', 'b@example.com', 'basic']]);
   });
 });

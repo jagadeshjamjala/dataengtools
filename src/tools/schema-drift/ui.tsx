@@ -4,7 +4,7 @@ import { diffSchemas, type Change, type Compat } from './logic/diff';
 import { DIALECTS, type Dialect, type Format, type Schema } from './logic/model';
 import { detectFormat, FORMAT_NAME, readSchema } from './logic/read';
 import { summary, toJson, toMarkdown } from './logic/report';
-import { DOCS, migration, validationQueries } from './logic/sql';
+import { DOCS, migration, migrationText, validationQueries, type RenameChoice } from './logic/sql';
 import { BASELINE, INCOMING, USAGE } from './fixtures/example';
 
 const MAX_BYTES = 20 * 1024 * 1024;
@@ -169,9 +169,15 @@ function SideInput({ label, side, set, error, schema, id }: { label: string; sid
 function ReportView({ diff, base, inc, dialect, table, onCopy }: { diff: ReturnType<typeof diffSchemas>; base: Schema; inc: Schema; dialect: Dialect; table: string; onCopy: (t: string, w: string) => void }) {
   const s = summary(diff);
   const v = validationQueries(diff, table, dialect);
-  const m = migration(diff, base, inc, table, dialect);
+  const id = useId();
+  const [renames, setRenames] = useState<Record<string, RenameChoice>>({});
+  const [backfill, setBackfill] = useState<Record<string, string>>({});
+  const [ack, setAck] = useState(false);
+  const m = migration(diff, base, inc, table, dialect, { renames, backfill, allowDestructive: ack });
+  const renamed = diff.changes.filter((c) => c.rename && c.what.startsWith('Removed'));
+  const nn = diff.changes.filter((c) => !c.path.includes('.') && (c.what === 'Nullable → NOT NULL' || c.what === 'Added, required, no default') && dialect !== 'bigquery');
   const vText = v.queries.map((q) => `-- ${q.path}: ${q.what}\n${q.sql}`).join('\n\n');
-  const mText = m.statements.map((x) => (x.destructive ? `${x.sql} -- DESTRUCTIVE` : x.sql)).join('\n');
+  const mText = m.error ? '' : migrationText(m);
   const dname = DIALECTS.find((d) => d.id === dialect)!.name;
   return (
     <section aria-live="polite" aria-label="Drift report">
@@ -208,16 +214,54 @@ function ReportView({ diff, base, inc, dialect, table, onCopy }: { diff: ReturnT
       {v.skipped.length > 0 && <ul className="muted">{v.skipped.map((x) => <li key={x.path}>{x.path}: no query ({x.why}).</li>)}</ul>}
 
       <h2>Migration ({dname})</h2>
-      {m.error ? <p role="alert">✕ {m.error}</p> : m.statements.length ? (
+      {m.error ? <p role="alert">✕ {m.error}</p> : !diff.changes.length ? <p className="muted">Nothing to migrate.</p> : (
         <>
-          <p className="muted">Statements to move the table to the incoming schema, within what {dname} documents. Read every comment; statements marked DESTRUCTIVE remove or rewrite data. Never run automatically.</p>
+          <p className="muted">One plan, within what {dname} documents: preflight queries, then the changes, then what can be undone. It has not been run on {dname}. Never run automatically.</p>
+          {renamed.length > 0 && (
+            <fieldset className="sd-plan">
+              <legend>Possible renames (not confirmed: nothing is written for them until you choose)</legend>
+              {renamed.map((c) => (
+                <label key={c.path}>
+                  <code>{c.path}</code> → <code>{c.rename!.to}</code>{' '}
+                  <select value={renames[c.path] ?? ''} onChange={(e) => setRenames({ ...renames, [c.path]: e.target.value as RenameChoice })}>
+                    <option value="">Not decided (no statement)</option>
+                    <option value="rename">Renamed: RENAME COLUMN</option>
+                    <option value="replace">Different columns: DROP the old, ADD the new</option>
+                  </select>
+                </label>
+              ))}
+            </fieldset>
+          )}
+          {nn.length > 0 && (
+            <fieldset className="sd-plan">
+              <legend>Backfill for NOT NULL (what existing NULLs become: one SQL expression, kept in this tab only)</legend>
+              {nn.map((c) => (
+                <label key={c.path}>
+                  <code>{c.path}</code>{' '}
+                  <input value={backfill[c.path] ?? ''} placeholder="e.g. 'unknown' or other_column" spellCheck={false} onChange={(e) => setBackfill({ ...backfill, [c.path]: e.target.value })} />
+                </label>
+              ))}
+              <p className="muted small">Without one, the NOT NULL steps are written as a commented plan to finish by hand. This tool never invents a default.</p>
+            </fieldset>
+          )}
+          {m.destructive > 0 && (
+            <label className="sd-ack">
+              <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />{' '}
+              Include the {m.destructive} DESTRUCTIVE statement{m.destructive > 1 ? 's' : ''} (DROP COLUMN, narrowing types). I have a backup or can restore the table.
+            </label>
+          )}
+          {(m.unresolved.length > 0 || m.needsBackfill.length > 0 || (m.destructive > 0 && !ack)) && (
+            <p className="lm-finding sev-medium" role="status">
+              ⚠ Not ready to run as a whole: {[m.unresolved.length && `${m.unresolved.length} possible rename${m.unresolved.length > 1 ? 's' : ''} not decided`, m.needsBackfill.length && `${m.needsBackfill.length} NOT NULL without a backfill`, m.destructive > 0 && !ack && `${m.destructive} destructive statement${m.destructive > 1 ? 's' : ''} left out`].filter(Boolean).join(', ')}. Those parts stay commented out.
+            </p>
+          )}
           <pre className="bp-pre" tabIndex={0}><code>{mText}</code></pre>
           <p className="lm-actions">
             <button type="button" className="btn" onClick={() => onCopy(mText, 'Copied the migration.')}>Copy migration</button>
             <a href={DOCS[dialect]} target="_blank" rel="noopener noreferrer">{dname} ALTER TABLE docs</a>
           </p>
         </>
-      ) : <p className="muted">Nothing to migrate.</p>}
+      )}
 
       <h2>Download</h2>
       <p className="lm-actions">

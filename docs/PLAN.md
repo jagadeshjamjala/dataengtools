@@ -672,3 +672,21 @@ Decisions and departures:
 - SQL editor: a textarea (the repo has no editor component; adding one would be a new dependency).
 - Reset and the 10-second stop start a fresh engine, which reloads its own files from the site (usually cached): the
   only requests after load. Noted on /limits/.
+
+## Batch 4: Product review spec (owner's `~/Downloads/DataEngTools_Implementation_Spec.md`, adopted 2026-12-30)
+Tickets DET-001…033. The spec's Phases 1–6 are Phases 28–33 here. Phase 0 (audit, no code changes) was reported
+2026-12-30 and approved with Phase 1 on 2027-01-02; the owner took the recommended defaults for the open decisions.
+Each ticket group: reproduce, failing test, fix, `pnpm test` / `build` / `e2e`, report, review before the next.
+
+### Phase 28 (spec Phase 1): correctness and reliability
+Order: (1) DET-001 + DET-002 + unquoted names in migrations, (2) DET-004 clicks before hydration, (3) DET-003 engine
+progress, (4) DET-005 paste routing, (5) DET-006 dashboards job + DET-007 regression test.
+
+Group 1 done when (2027-01-02):
+- [x] DET-001 reproduced (RENAME and DROP + ADD printed together for `full_name` → `name` and the example's `customer_id` → `cust_id`); now a possible rename writes nothing until chosen, "renamed" gives only RENAME, "different columns" only DROP + ADD
+- [x] Candidate renames decided one by one; undecided ones stay unresolved and are listed
+- [x] Destructive statements commented out until acknowledged (in the copy and the download too)
+- [x] DET-002 reproduced (`SET NOT NULL` and `ADD COLUMN … NOT NULL` printed directly); now NOT NULL only after a backfill the user typed, in every dialect; none given → commented manual plan; BigQuery says it can't
+- [x] Preflight, changes and undo sections; header says the SQL was not run on the target
+- [x] Found in Phase 0: `"Order"` was written bare; names now quoted per dialect as in the DDL (tested: reserved, quoted, case-only, odd names)
+- [x] PostgreSQL output runs in order in DuckDB on a table with rows (tests)

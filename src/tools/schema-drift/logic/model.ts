@@ -13,6 +13,7 @@ export type Family = 'integer' | 'decimal' | 'float' | 'string' | 'boolean' | 'd
 
 export type Field = {
   name: string;
+  quoted?: boolean; // written as a quoted identifier in the DDL (its case and spelling are exact)
   path: string; // dotted from the root; array elements add "[]"
   family: Family;
   originalType: string;

@@ -127,7 +127,7 @@ function column(toks: Tok[], s: number, e: number, dialect: Dialect, parent: str
   if (j >= e) return null;
   const path = parent ? `${parent}.${nameTok.v}` : nameTok.v;
   const [p, next] = parseType(toks, j, e - 1, dialect, path);
-  const f: Field = { ...p, name: nameTok.v, path, position, nullable: true, constraints: [] };
+  const f: Field = { ...p, name: nameTok.v, path, position, nullable: true, constraints: [], ...(nameTok.t === 'ident' && { quoted: true }) };
   for (let k = next; k < e; k++) {
     const u = toks[k].u;
     if (u === 'NULL' && toks[k - 1]?.u === 'NOT') f.nullable = false;
